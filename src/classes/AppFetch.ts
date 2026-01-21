@@ -15,10 +15,10 @@ export class AppFetch {
     public static pixels() {
         return new Promise<HTMLImageElement>((resolve, reject) => {
             const img = new Image();
-            let url = config.url.api + "/pixels.png";
+            let url = new URL("/pixels.png", config.url.api);
 
             if (history.state?.skipPreload) {
-                url += "?z";
+                url.searchParams.append("z", "");
 
                 history.replaceState(
                     {
@@ -29,7 +29,7 @@ export class AppFetch {
                 );
             }
 
-            img.src = url;
+            img.src = url.href;
             img.crossOrigin = "anonymous";
 
             img.onload = () => resolve(img);
@@ -98,7 +98,7 @@ export class AppFetch {
             "Content-Type": "application/json"
         };
 
-        return fetch(config.url.api + options.url, {
+        return fetch(new URL(options.url, config.url.api), {
             method: options.method,
             headers: options.method === "GET" ? undefined : headers,
             body: options.body ? JSON.stringify(options.body) : undefined,

@@ -47,7 +47,7 @@ export const config = {
         scale: 1.2
     },
     url: {
-        api: (import.meta.env.VITE_BACKEND as string)!
+        api: new URL(import.meta.env.VITE_BACKEND as string)
     },
     snow: {
         size: 2,

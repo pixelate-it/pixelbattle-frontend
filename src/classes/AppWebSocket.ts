@@ -53,9 +53,12 @@ export class AppWebSocket {
     }
 
     private static createWebSocket() {
-        this.connection = new WebSocket(
-            config.url.api.replace("http", "ws") + "/socket?z=123123123123"
-        );
+        const url = new URL("/socket", config.url.api.origin);
+
+        url.protocol = url.protocol.replace("http", "ws");
+        url.searchParams.set("z", "123123123123");
+
+        this.connection = new WebSocket(url);
     }
 
     private static setupEventListeners() {
