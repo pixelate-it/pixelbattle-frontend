@@ -7,7 +7,14 @@ interface CookieMap {
 }
 
 export class AppCookie {
-    static readonly url = config.url.api.hostname;
+    private static get url(): string | undefined {
+        if (import.meta.env.DEV) return undefined;
+
+        const hostnameParts = config.url.api.hostname.split(".");
+        return hostnameParts.length > 2
+            ? `.${hostnameParts.slice(-2).join(".")}`
+            : undefined;
+    }
 
     public static get<K extends keyof CookieMap>(
         key: K
