@@ -19,22 +19,22 @@
     "dependencies": {
         "js-cookie": "^3.0.5",
         "pixi-viewport": "^6.0.3",
-        "pixi.js": "^8.14.0",
-        "preact": "^10.27.2",
-        "protobufjs": "^7.5.4",
+        "pixi.js": "^8.15.0",
+        "preact": "^10.28.2",
+        "protobufjs": "^8.0.0",
         "react-colorful": "^5.6.1",
-        "wouter-preact": "^3.7.1",
-        "zustand": "^5.0.8"
+        "wouter-preact": "^3.9.0",
+        "zustand": "^5.0.10"
     },
     "devDependencies": {
         "@preact/preset-vite": "^2.10.2",
-        "@rollup/plugin-alias": "^5.1.1",
+        "@rollup/plugin-alias": "^6.0.0",
         "@types/js-cookie": "^3.0.6",
         "@types/node": "22.18",
-        "lightningcss": "^1.30.2",
-        "prettier": "^3.6.2",
-        "terser": "^5.44.0",
+        "lightningcss": "^1.31.1",
+        "prettier": "^3.8.0",
+        "terser": "^5.46.0",
         "typescript": "^5.9.3",
-        "vite": "npm:rolldown-vite@7.1.19"
+        "vite": "npm:rolldown-vite@7.3.1"
     }
 }
