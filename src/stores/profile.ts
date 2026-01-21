@@ -36,8 +36,8 @@ export const useProfileStore = create<ProfileState>()((set, get) => ({
         return role >= UserRole.Moderator;
     },
     load: () => {
-        const token = AppCookie.get("token");
-        const id = AppCookie.get("id");
+        const token = AppCookie.get("next_token");
+        const id = AppCookie.get("next_id");
 
         if (token && id) {
             set({ profile: { token, id } });

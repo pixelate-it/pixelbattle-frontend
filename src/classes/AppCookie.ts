@@ -2,8 +2,8 @@ import cookie from "js-cookie";
 import { config } from "@config";
 
 interface CookieMap {
-    id: string;
-    token: string;
+    next_id: string;
+    next_token: string;
 }
 
 export class AppCookie {
