@@ -42,11 +42,6 @@ export const config = {
         maxLevel: 3,
         minLevelPx: 5
     },
-    discord: {
-        clientId: (import.meta.env.VITE_DISCORD_BOT_ID as string)!,
-        redirectUri: (import.meta.env.VITE_DISCORD_BOT_REDIRECT as string)!,
-        scope: ["identify", "guilds.join", "email"]
-    },
     hover: {
         outlineSize: 0.1,
         scale: 1.2
