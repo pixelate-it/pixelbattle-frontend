@@ -1,5 +1,4 @@
-import { Container, Sprite, Point } from "pixi.js";
-import { WHITE_TEXTURE } from "@utils";
+import { Container, Sprite, Point, Texture } from "pixi.js";
 import { usePlaceStore, usePaletteStore } from "@stores";
 import { config } from "@config";
 
@@ -14,8 +13,8 @@ export class PlacePointer extends Container {
 
     constructor() {
         super();
-        this.border = new Sprite(WHITE_TEXTURE);
-        this.background = new Sprite(WHITE_TEXTURE);
+        this.border = new Sprite(Texture.WHITE);
+        this.background = new Sprite(Texture.WHITE);
 
         this.setup();
     }

@@ -1,6 +1,5 @@
 import { FederatedPointerEvent, Point, Sprite, Texture } from "pixi.js";
 import { OverlayViewMode, useOverlayStore, type OverlayState } from "@stores";
-import { WHITE_TEXTURE } from "@utils";
 import type { Viewport } from "pixi-viewport";
 
 export class PlaceOverlay extends Sprite {
@@ -92,7 +91,7 @@ export class PlaceOverlay extends Sprite {
     private hide() {
         this.visible = false;
 
-        this.texture = WHITE_TEXTURE;
+        this.texture = Texture.WHITE;
     }
 
     private show() {

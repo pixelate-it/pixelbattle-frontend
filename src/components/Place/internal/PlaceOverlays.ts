@@ -1,8 +1,7 @@
-import { useOverlayStore, usePlaceStore, type OverlayState } from "@stores";
-import { Container, Sprite } from "pixi.js";
+import { useOverlayStore, type OverlayState } from "@stores";
+import { Container, Sprite, Texture } from "pixi.js";
 import { PlaceOverlay } from "./PlaceOverlay";
 import type { Viewport } from "pixi-viewport";
-import { WHITE_TEXTURE } from "@utils";
 
 export class PlaceOverlays extends Container {
     sprites: Sprite[] = [];
@@ -50,13 +49,13 @@ class Corner extends Container {
     constructor(size: number) {
         super();
 
-        this.background = new Sprite(WHITE_TEXTURE);
+        this.background = new Sprite(Texture.WHITE);
         this.background.width = size;
         this.background.height = size;
         this.background.tint = 0xb2d8d8;
         this.background.anchor.set(0.5);
 
-        this.border = new Sprite(WHITE_TEXTURE);
+        this.border = new Sprite(Texture.WHITE);
         this.border.width = size + 0.25;
         this.border.height = size + 0.25;
         this.border.tint = 0x000000;

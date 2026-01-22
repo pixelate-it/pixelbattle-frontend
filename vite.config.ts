@@ -64,7 +64,10 @@ export default defineConfig(({ mode }) => {
                     },
                     {
                         find: "@stores",
-                        replacement: resolve(import.meta.dirname, "./src/stores")
+                        replacement: resolve(
+                            import.meta.dirname,
+                            "./src/stores"
+                        )
                     },
                     {
                         find: "@utils",
