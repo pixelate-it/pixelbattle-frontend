@@ -1,3 +1,8 @@
 .canvas {
     cursor: crosshair;
+    image-rendering: pixelated;
+
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
 }
