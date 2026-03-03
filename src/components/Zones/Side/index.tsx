@@ -8,7 +8,7 @@ export function SideBar() {
     return (
         <div className={styles.sidebar}>
             <div className={styles.sidebar_container}>
-                <Tags />
+                {/* <Tags /> */}
                 <Overlays />
                 <Snapshot />
             </div>
