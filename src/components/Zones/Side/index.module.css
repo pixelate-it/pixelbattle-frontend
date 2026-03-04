@@ -25,7 +25,7 @@
     flex: 1 1 auto;
     border-radius: 8px;
     box-sizing: border-box;
-    pointer-events: auto;
+    pointer-events: none;
 }
 
 .sidebar_container {
@@ -41,6 +41,15 @@
         padding: 10px;
         overflow-x: auto;
         overflow-y: hidden;
+        pointer-events: auto;
+
+        mask-image: linear-gradient(
+            to right,
+            transparent 0%,
+            black 5%,
+            black 95%,
+            transparent 100%
+        );
 
         scrollbar-width: none;
         &::-webkit-scrollbar {
