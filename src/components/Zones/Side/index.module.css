@@ -25,6 +25,7 @@
     flex: 1 1 auto;
     border-radius: 8px;
     box-sizing: border-box;
+    pointer-events: auto;
 }
 
 .sidebar_container {
@@ -38,11 +39,19 @@
         flex-direction: row-reverse;
         align-items: flex-start;
         padding: 10px;
-        -webkit-overflow-scrolling: touch;
         overflow-x: auto;
+        overflow-y: hidden;
+
+        scrollbar-width: none;
+        &::-webkit-scrollbar {
+            display: none;
+        }
+
+        -webkit-overflow-scrolling: touch;
 
         & > * {
             flex: 0 0 auto;
+            pointer-events: auto;
         }
     }
 }
