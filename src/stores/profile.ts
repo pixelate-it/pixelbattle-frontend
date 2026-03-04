@@ -5,6 +5,7 @@ import { AppFetch } from "@classes";
 export interface ProfileState {
     user: ProfileInfo | null;
 
+    isInitialized: boolean;
     isAuthenticated: () => boolean;
     isBanned: () => boolean;
     isStaff: () => boolean;
@@ -17,6 +18,7 @@ export interface ProfileState {
 
 export const useProfileStore = create<ProfileState>()((set, get) => ({
     user: null,
+    isInitialized: false,
     isAuthenticated: () => {
         return !!get().user;
     },
@@ -37,8 +39,9 @@ export const useProfileStore = create<ProfileState>()((set, get) => ({
 
         try {
             const user = await AppFetch.profile();
-            set({ user });
+            set({ user, isInitialized: true });
         } catch (error: ApiErrorResponse | any) {
+            set({ isInitialized: true });
             if (error.reason?.includes("NotAuthorized")) {
                 get().logout();
             }

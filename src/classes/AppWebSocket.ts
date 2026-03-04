@@ -56,7 +56,7 @@ export class AppWebSocket {
         const url = new URL("/socket", config.url.api.origin);
 
         url.protocol = url.protocol.replace("http", "ws");
-        url.searchParams.set("z", "123123123123");
+        //url.searchParams.set("z", "123123123123");
 
         this.connection = new WebSocket(url);
     }
