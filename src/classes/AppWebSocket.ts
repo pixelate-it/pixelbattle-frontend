@@ -4,7 +4,7 @@ import {
     WebSocketStatus
 } from "@interfaces";
 import { PlaceView } from "@place-internal";
-import { AppColor } from "@classes";
+import { AppColor, AppFetch } from "@classes";
 //import { GeneralDaemon } from "./general";
 import { Envelope } from "@proto";
 import { Point } from "pixi.js";
@@ -216,8 +216,16 @@ export class AppWebSocket {
     private static reconnect() {
         if (!AppWebSocket.closed) return;
         if (AppWebSocket.state.attempts >= config.ws.reconnectAttempts) return;
-        setTimeout((() => this.connect()).bind(this), config.ws.reconnect);
+
         AppWebSocket.state.attempts++;
+
+        setTimeout(async () => {
+            try {
+                await AppFetch.refreshToken();
+            } catch {}
+
+            this.connect();
+        }, config.ws.reconnect);
     }
 
     private static setState(state: Partial<WebSocketState>) {
