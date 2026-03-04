@@ -98,7 +98,7 @@ export class AppWebSocket {
             this.rttSamples.push(rtt);
             if (this.rttSamples.length > 10) this.rttSamples.shift();
 
-            let jitter = 0;
+            let jitter = -1;
 
             if (this.rttSamples.length > 1) {
                 let sum = 0;

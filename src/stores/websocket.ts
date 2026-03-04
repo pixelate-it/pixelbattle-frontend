@@ -20,7 +20,7 @@ export const useWebsocketStore = create<WebsocketState>((set, get) => ({
     attempts: 0,
     error: null,
     rtt: -1,
-    jitter: 0,
+    jitter: -1,
 
     setError: (error) => set({ error }),
     setStatus: (status) => set({ status }),

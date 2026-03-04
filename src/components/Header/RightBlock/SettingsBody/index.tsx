@@ -9,8 +9,8 @@ export function SettingsBody() {
         <div className={styles.wrapper}>
             Что-то типа настроек
             <div className={styles.params}>
-                <Parameter value={Math.round(rtt)} label={"RTT"} />
-                <Parameter value={Math.round(jitter)} label={"Jitter"} />
+                <Parameter value={`${Math.round(rtt)}ms`} label={"RTT"} />
+                <Parameter value={`${Math.round(jitter)}ms`} label={"Jitter"} />
             </div>
             {/* <Button href="/logout">Сохранить</Button> */}
         </div>
