@@ -173,7 +173,7 @@ export class PlaceContainer extends Container {
             return this.emit("cant-place", { reason: "Cooldown" });
         }
 
-        if (useProfileStore.getState().profile === null) {
+        if (useProfileStore.getState().isAuthenticated() === false) {
             return this.emit("cant-place", { reason: "Not logged" });
         }
 
