@@ -3,6 +3,7 @@ import { useInfoStore } from "./info";
 import { useProfileStore } from "./profile";
 import { AppWebSocket } from "@classes";
 import { config } from "@config";
+import { useWebsocketStore } from "./websocket";
 
 export interface CooldownState {
     progress: number;
@@ -23,7 +24,7 @@ export const useCooldownStore = create<CooldownState>((set, get) => ({
         return get().progress > 0;
     },
     start: () => {
-        const startTime = performance.now() - AppWebSocket.rtt;
+        const startTime = performance.now() - useWebsocketStore.getState().rtt;
         set({ startTime });
 
         const reqId = requestAnimationFrame((time) => get().update(time));
@@ -40,9 +41,8 @@ export const useCooldownStore = create<CooldownState>((set, get) => ({
             return;
         }
 
-        console.log(info.cooldown);
         const cooldownDuration =
-            AppWebSocket.rtt +
+            useWebsocketStore.getState().rtt +
             (isStaff() ? config.cooldown.staff : info.cooldown);
 
         const progress = currentTime / cooldownDuration;

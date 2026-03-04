@@ -2,7 +2,7 @@ import styles from "./index.module.css";
 
 interface ParamProps {
     label: string;
-    value: string;
+    value: string | number;
 }
 
 export function Parameter({ label, value }: ParamProps) {

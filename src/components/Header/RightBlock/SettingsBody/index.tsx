@@ -1,11 +1,18 @@
-import { Button } from "@components";
+import { Button, Parameter } from "@components";
 import styles from "./index.module.css";
+import { useWebsocketStore } from "@stores";
 
 export function SettingsBody() {
+    const { rtt, jitter } = useWebsocketStore();
+
     return (
-        <div class={styles.wrapper}>
+        <div className={styles.wrapper}>
             Что-то типа настроек
-            <Button href="/logout">Сохранить</Button>
+            <div className={styles.params}>
+                <Parameter value={Math.round(rtt)} label={"RTT"} />
+                <Parameter value={Math.round(jitter)} label={"Jitter"} />
+            </div>
+            {/* <Button href="/logout">Сохранить</Button> */}
         </div>
     );
 }

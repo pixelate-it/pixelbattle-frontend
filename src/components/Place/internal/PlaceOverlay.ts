@@ -34,7 +34,6 @@ export class PlaceOverlay extends Sprite {
         this.dragOffset.set(pos.x - this.x, pos.y - this.y);
         this.alpha = 0.7;
         this.viewport.plugins.pause("drag");
-        console.log("Start?");
     }
 
     private onDragEnd() {
@@ -80,7 +79,6 @@ export class PlaceOverlay extends Sprite {
         if (this.loaded) this.show();
         this.width = curr.image.size.x;
         this.height = curr.image.size.y;
-        console.log(this.width, this.height);
     };
 
     private setup() {

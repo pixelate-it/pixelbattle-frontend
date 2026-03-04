@@ -5,7 +5,6 @@ import {
 } from "@interfaces";
 import { PlaceView } from "@place-internal";
 import { AppColor, AppFetch } from "@classes";
-//import { GeneralDaemon } from "./general";
 import { Envelope } from "@proto";
 import { Point } from "pixi.js";
 import {
@@ -89,31 +88,18 @@ export class AppWebSocket {
 
     private static resp: Map<number, number> = new Map();
     private static rttSamples: number[] = [];
-    public static get rtt() {
-        return this.rttSamples[0] ?? -1;
-    }
-    public static get jitter() {
-        let jitter = 0;
-        if (this.rttSamples.length > 1) {
-            let sum = 0;
-            for (let i = 1; i < this.rttSamples.length; i++) {
-                sum += Math.abs(this.rttSamples[i] - this.rttSamples[i - 1]);
-            }
-            jitter = sum / (this.rttSamples.length - 1);
-        } else {
-            jitter = 0;
-        }
-        return jitter;
-    }
 
     private static async onMessage(event: MessageEvent) {
         const data = Envelope.decode(new Uint8Array(event.data));
 
         if (data.pong) {
             const rtt = Date.now() - Number(data.pong.senderSendTime!);
-            let jitter;
+
             this.rttSamples.push(rtt);
             if (this.rttSamples.length > 10) this.rttSamples.shift();
+
+            let jitter = 0;
+
             if (this.rttSamples.length > 1) {
                 let sum = 0;
                 for (let i = 1; i < this.rttSamples.length; i++) {
@@ -122,10 +108,9 @@ export class AppWebSocket {
                     );
                 }
                 jitter = sum / (this.rttSamples.length - 1);
-            } else {
-                jitter = 0;
             }
-            console.log(`RTT: ${rtt} ms, Jitter: ${jitter} ms`);
+
+            useWebsocketStore.setState({ rtt, jitter });
         }
 
         if (data.pixel) {
