@@ -93,24 +93,32 @@ export class AppWebSocket {
         const data = Envelope.decode(new Uint8Array(event.data));
 
         if (data.pong) {
-            const rtt = Date.now() - Number(data.pong.senderSendTime!);
+            const lastRTT = Date.now() - Number(data.pong.senderSendTime!);
 
-            this.rttSamples.push(rtt);
-            if (this.rttSamples.length > 10) this.rttSamples.shift();
+            this.rttSamples.push(lastRTT);
+            if (this.rttSamples.length > 5) this.rttSamples.shift();
 
-            let jitter = -1;
+            const averageRTT = Math.round(
+                this.rttSamples.reduce((a, b) => a + b, 0) /
+                    this.rttSamples.length
+            );
 
+            let jitter = 0;
             if (this.rttSamples.length > 1) {
-                let sum = 0;
+                let sumDiff = 0;
                 for (let i = 1; i < this.rttSamples.length; i++) {
-                    sum += Math.abs(
+                    sumDiff += Math.abs(
                         this.rttSamples[i] - this.rttSamples[i - 1]
                     );
                 }
-                jitter = sum / (this.rttSamples.length - 1);
+                jitter = Math.round(sumDiff / (this.rttSamples.length - 1));
             }
 
-            useWebsocketStore.setState({ rtt, jitter });
+            useWebsocketStore.setState({
+                lastRTT,
+                averageRTT,
+                jitter
+            });
         }
 
         if (data.pixel) {

@@ -22,10 +22,12 @@
 .sidebar {
     display: flex;
     flex-direction: column;
-    flex: 1 1 auto;
+    flex: 1;
+    min-height: 0;
     border-radius: 8px;
     box-sizing: border-box;
     pointer-events: none;
+    overflow: hidden;
 }
 
 .sidebar_container {
@@ -34,6 +36,16 @@
     gap: 10px;
     align-items: flex-end;
 
+    overflow-x: hidden;
+    overflow-y: auto;
+
+    pointer-events: auto;
+
+    /* scrollbar-width: none; */
+    /* &::-webkit-scrollbar {
+        display: none;
+    } */
+
     @media screen and (max-width: 720px) {
         position: static;
         flex-direction: row-reverse;
@@ -41,7 +53,6 @@
         padding: 10px;
         overflow-x: auto;
         overflow-y: hidden;
-        pointer-events: auto;
 
         mask-image: linear-gradient(
             to right,
@@ -50,11 +61,6 @@
             black 95%,
             transparent 100%
         );
-
-        scrollbar-width: none;
-        &::-webkit-scrollbar {
-            display: none;
-        }
 
         -webkit-overflow-scrolling: touch;
 

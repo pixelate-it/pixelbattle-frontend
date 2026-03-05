@@ -6,7 +6,8 @@ import {
 } from "@interfaces";
 
 export interface WebsocketState extends WebSocketState {
-    rtt: number;
+    lastRTT: number;
+    averageRTT: number;
     jitter: number;
 
     setError: (error: WebSocketError | null) => void;
@@ -19,7 +20,9 @@ export const useWebsocketStore = create<WebsocketState>((set, get) => ({
     status: WebSocketStatus.CONNECTING,
     attempts: 0,
     error: null,
-    rtt: -1,
+
+    lastRTT: -1,
+    averageRTT: -1,
     jitter: -1,
 
     setError: (error) => set({ error }),

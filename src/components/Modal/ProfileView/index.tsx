@@ -3,6 +3,7 @@ import { Button, Parameter } from "@components";
 import { useProfileStore } from "@stores";
 import { UserRole, type ProfileInfo } from "@interfaces";
 import styles from "./index.module.css";
+import { AppFetch } from "@classes";
 
 interface ProfileViewProps {
     profile: ProfileInfo | Promise<ProfileInfo | null>;
@@ -13,6 +14,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
         profile instanceof Promise ? null : profile
     );
     const [loading, setLoading] = useState(profile instanceof Promise);
+    const { user } = useProfileStore();
 
     useEffect(() => {
         if (profile instanceof Promise) {
@@ -30,7 +32,9 @@ export function ProfileView({ profile }: ProfileViewProps) {
     }
 
     if (!resolvedProfile) {
-        return <div className={styles.wrapper}>Профиль не найден</div>;
+        return (
+            <div className={styles.wrapper}>Не удалось загрузить профиль</div>
+        );
     }
 
     const params = {
@@ -42,10 +46,12 @@ export function ProfileView({ profile }: ProfileViewProps) {
             : null,
         Роль: {
             [UserRole.User]: null,
-            [UserRole.RESERVED]: "Неизвестно",
+            [UserRole.RESERVED_1]: null,
+            [UserRole.RESERVED_2]: null,
+            [UserRole.RESERVED_3]: null,
+            [UserRole.Academy]: "Академия модерации",
             [UserRole.Moderator]: "Модератор",
-            [UserRole.Admin]: "Админ",
-            [UserRole.Developer]: "Разработчик"
+            [UserRole.Admin]: "Админ"
         }[resolvedProfile.role]
     };
 
@@ -59,8 +65,24 @@ export function ProfileView({ profile }: ProfileViewProps) {
                 )}
             </div>
 
-            {useProfileStore.getState().user?.id === resolvedProfile.id && (
-                <Button href="/logout" type="danger">Выйти из аккаунта</Button>
+            {/*user &&
+                user.id !== resolvedProfile.id &&
+                user.role >= UserRole.Moderator &&
+                user.role > resolvedProfile.role && (
+                    <Button
+                        onClick={() => {
+                            //AppFetch.banUser(resolvedProfile.id, 'gaaaaaaaaaay')
+                        }}
+                        type="primary"
+                    >
+                        Забанить
+                    </Button>
+                )*/}
+
+            {user?.id === resolvedProfile.id && (
+                <Button href="/logout" type="danger">
+                    Выйти из аккаунта
+                </Button>
             )}
         </div>
     );

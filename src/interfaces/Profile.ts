@@ -17,10 +17,12 @@ export interface ProfileInfo {
 
 export enum UserRole {
     User = 0,
-    RESERVED = 1,
-    Moderator = 2,
-    Admin = 3,
-    Developer = 4
+    RESERVED_1 = 1,
+    RESERVED_2 = 2,
+    RESERVED_3 = 3,
+    Academy = 4,
+    Moderator = 5,
+    Admin = 6
 }
 
 export interface BanInfo {

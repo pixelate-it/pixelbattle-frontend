@@ -74,6 +74,18 @@ export class AppFetch {
         );
     }
 
+    public static banUser(
+        id: string,
+        reason: string,
+        until?: Date
+    ): Promise<ApiResponse> {
+        return AppFetch.post("/bans", { id, reason, until }, true);
+    }
+
+    public static unbanUser(id: string): Promise<ApiResponse> {
+        return AppFetch.delete(`/bans/${id}`);
+    }
+
     public static refreshToken(): Promise<unknown> {
         return AppFetch.baseFetch({
             url: "/auth/refresh",
@@ -85,6 +97,9 @@ export class AppFetch {
     public static logout(): Promise<unknown> {
         return AppFetch.post("/auth/logout", {}, true);
     }
+
+    private static delete = <T extends object>(url: string) =>
+        AppFetch.fetch<T>({ url, method: "DELETE", withCredentials: true });
 
     private static post = <T extends object>(
         url: string,
@@ -99,7 +114,7 @@ export class AppFetch {
 
     private static async fetch<T extends object>(options: {
         url: string;
-        method: "POST" | "PUT" | "GET";
+        method: "POST" | "PUT" | "GET" | "DELETE";
         withCredentials: boolean;
         body?: unknown;
     }): Promise<T> {
@@ -170,7 +185,7 @@ export class AppFetch {
 
     private static baseFetch(options: {
         url: string;
-        method: "POST" | "PUT" | "GET";
+        method: "POST" | "PUT" | "GET" | "DELETE";
         withCredentials: boolean;
         body?: unknown;
     }) {
