@@ -17,7 +17,7 @@
     justify-self: start;
 
     @media screen and (max-width: 600px) {
-        margin-right: 10px;
+        margin-left: 5px;
     }
 }
 
@@ -30,7 +30,7 @@
     align-items: flex-end;
 
     @media screen and (max-width: 600px) {
-        margin-right: 10px;
+        margin-right: 5px;
     }
 }
 

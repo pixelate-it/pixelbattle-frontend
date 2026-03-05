@@ -33,7 +33,7 @@ export const config = {
         reconnect: 2500
     },
     cooldown: {
-        offset: 50,
+        buffer: 50,
         staff: 50
     },
     shakeAmount: 0.1,

@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import { useInfoStore } from "./info";
 import { useProfileStore } from "./profile";
-import { AppWebSocket } from "@classes";
 import { config } from "@config";
 import { useWebsocketStore } from "./websocket";
 
@@ -21,40 +20,44 @@ export const useCooldownStore = create<CooldownState>((set, get) => ({
     reqId: 0,
     startTime: 0,
     hasCooldown() {
-        return get().progress > 0;
+        return get().reqId !== 0;
     },
     start: () => {
-        const startTime = performance.now() - useWebsocketStore.getState().rtt;
-        set({ startTime });
+        const oldId = get().reqId;
+        if (oldId) cancelAnimationFrame(oldId);
 
-        const reqId = requestAnimationFrame((time) => get().update(time));
-        set({ reqId });
+        const startTime = performance.now();
+
+        const run = (time: number) => get().update(time);
+        const reqId = requestAnimationFrame(run);
+
+        set({ startTime, reqId });
     },
     update: (time: number) => {
         const { startTime, reqId } = get();
-        const currentTime = time - startTime;
-
         const { info } = useInfoStore.getState();
         const { isStaff } = useProfileStore.getState();
 
-        if (info === null) {
-            return;
-        }
+        if (!info || !reqId) return;
 
+        const baseCooldown = isStaff() ? config.cooldown.staff : info.cooldown;
         const cooldownDuration =
-            useWebsocketStore.getState().rtt +
-            (isStaff() ? config.cooldown.staff : info.cooldown);
+            config.cooldown.buffer +
+            useWebsocketStore.getState().averageRTT +
+            baseCooldown;
 
-        const progress = currentTime / cooldownDuration;
+        const elapsed = time - startTime;
+        const progress = Math.min(elapsed / cooldownDuration, 1);
 
         if (progress >= 1) {
-            set({ progress: 0 });
             cancelAnimationFrame(reqId);
+            set({ progress: 0, reqId: 0 });
             return;
         }
 
-        set({ progress: progress * 100 });
-
-        requestAnimationFrame((nextTime) => get().update(nextTime));
+        set({
+            progress: progress * 100,
+            reqId: requestAnimationFrame((nextTime) => get().update(nextTime))
+        });
     }
 }));
