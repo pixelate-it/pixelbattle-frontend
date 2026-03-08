@@ -10,8 +10,11 @@ let cleanup: (() => void) | null = null;
 export async function bootstrap() {
     if (cleanup) return cleanup;
 
-    usePlaceStore.getState().fetchImage();
-    await useProfileStore.getState().fetch();
+    await Promise.all([
+        usePlaceStore.getState().fetchImage(),
+        useProfileStore.getState().fetch()
+    ]);
+
     AppWebSocket.connect();
 
     cleanup = () => {
