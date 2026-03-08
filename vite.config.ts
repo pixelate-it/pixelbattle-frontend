@@ -193,7 +193,6 @@ export default defineConfig(({ mode }) => {
                 //     }
                 // }
             },
-            minify: "terser",
             chunkSizeWarningLimit: 1024,
             modulePreload: true,
             cssCodeSplit: true,

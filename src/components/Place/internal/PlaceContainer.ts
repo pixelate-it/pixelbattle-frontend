@@ -169,37 +169,43 @@ export class PlaceContainer extends Container {
     }
 
     public onWillPlace(point: Point) {
-        if (useCooldownStore.getState().hasCooldown()) {
+        const cooldownStore = useCooldownStore.getState();
+        const profileStore = useProfileStore.getState();
+        const infoStore = useInfoStore.getState();
+        const placeStore = usePlaceStore.getState();
+        const paletteStore = usePaletteStore.getState();
+
+        const image = placeStore.image;
+        const info = infoStore.info;
+
+        if (cooldownStore.hasCooldown()) {
             return this.emit("cant-place", { reason: "Cooldown" });
         }
 
-        if (useProfileStore.getState().isAuthenticated() === false) {
+        if (!profileStore.isAuthenticated()) {
             return this.emit("cant-place", { reason: "Not logged" });
         }
 
-        if (
-            useInfoStore.getState().info === null ||
-            usePlaceStore.getState().image === null
-        ) {
-            return;
-        }
-        if (useInfoStore.getState().info!.ended) {
+        if (!info || !image) return;
+
+        if (info.ended) {
             return this.emit("cant-place", { reason: "Game ended" });
         }
 
-        if (useProfileStore.getState().isBanned()) {
+        if (profileStore.isBanned()) {
             return this.emit("cant-place", { reason: "Banned" });
         }
 
-        const color = usePlaceStore.getState().image!.getPixel(point);
+        const color = image.getPixel(point);
 
-        this.place.setSquare(point, usePaletteStore.getState().selected);
+        this.place.setSquare(point, paletteStore.selected);
 
-        AppWebSocket.putPixel(point, usePaletteStore.getState().selected).catch(
-            (_e) => {
-                this.place.setSquare(point, color);
-            }
-        );
+        AppWebSocket.putPixel(
+            point.x + point.y * image.size.x,
+            paletteStore.selected
+        ).catch(() => {
+            this.place.setSquare(point, color);
+        });
     }
 
     public onPlace(point: Point) {
@@ -211,7 +217,7 @@ export class PlaceContainer extends Container {
     }
 
     public onHover(point: Point) {
-        useCoordinatesStore.getState().setCoordinates(point);
+        useCoordinatesStore.setState({ coordinates: point.clone() });
         this.pointer.hover(point);
 
         if (this.pixelInfo.lastPoint.equals(point)) return;

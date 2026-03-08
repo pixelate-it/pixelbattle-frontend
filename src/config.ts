@@ -1,4 +1,4 @@
-import { AppColor } from "./classes/AppColor";
+import { AppColor } from "@classes";
 
 export const config = {
     defaults: {
@@ -21,7 +21,7 @@ export const config = {
     },
     time: {
         update: {
-            tags: 30000,
+            //tags: 30000,
             info: 30000
         },
         shake: 200,

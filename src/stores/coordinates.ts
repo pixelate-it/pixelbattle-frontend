@@ -7,7 +7,6 @@ export interface CoordinatesState {
     coordinates: Point;
     info: PixelInfo | "loading" | null;
 
-    setCoordinates: (point: Point) => void;
     removeCoordinates: () => void;
     fetchInfo: () => Promise<void>;
 }
@@ -15,9 +14,6 @@ export interface CoordinatesState {
 export const useCoordinatesStore = create<CoordinatesState>((set, get) => ({
     coordinates: new Point(-1, -1),
     info: null,
-    setCoordinates: (point: Point) => {
-        set({ coordinates: point });
-    },
     removeCoordinates: () => {
         set({ coordinates: new Point(-1, -1), info: null });
     },

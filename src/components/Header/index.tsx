@@ -4,7 +4,7 @@ import { useProfileStore } from "@stores";
 import styles from "./index.module.css";
 
 export function Header() {
-    const isBanned = useProfileStore((state) => state.isBanned());
+    const isBanned = useProfileStore((state) => !!state.user?.banned);
 
     return (
         <header

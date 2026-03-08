@@ -1,4 +1,3 @@
-import { Tags } from "./Tags";
 import { Overlays } from "./Overlays";
 import { Snapshot } from "./Snapshot";
 import { Notifications } from "@components";

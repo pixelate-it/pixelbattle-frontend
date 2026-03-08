@@ -23,14 +23,14 @@ export const useProfileStore = create<ProfileState>()((set, get) => ({
         return !!get().user;
     },
     isBanned: () => {
-        return !!get().user?.banned || false;
+        return !!get().user?.banned ?? false;
     },
     isStaff: () => {
-        const role = get().user?.role || UserRole.User;
+        const role = get().user?.role ?? UserRole.User;
         return role >= UserRole.Moderator;
     },
     isModerator: () => {
-        const role = get().user?.role || UserRole.User;
+        const role = get().user?.role ?? UserRole.User;
         return role >= UserRole.Moderator;
     },
     fetch: async () => {
@@ -60,9 +60,3 @@ export const useProfileStore = create<ProfileState>()((set, get) => ({
         }));
     }
 }));
-
-if (typeof window !== "undefined") {
-    const profile = useProfileStore.getState();
-
-    profile.fetch();
-}

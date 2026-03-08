@@ -1,5 +1,5 @@
 {
-    "name": "pixelbattle",
+    "name": "pixelbattle-frontend",
     "type": "module",
     "scripts": {
         "dev": "vite",
@@ -17,7 +17,7 @@
         "url": "git+https://github.com/pixelate-it/pixelbattle-frontend.git"
     },
     "dependencies": {
-        "js-cookie": "^3.0.5",
+        "mitt": "^3.0.1",
         "pixi-viewport": "^6.0.3",
         "pixi.js": "^8.15.0",
         "preact": "^10.28.2",
@@ -29,11 +29,9 @@
     "devDependencies": {
         "@preact/preset-vite": "^2.10.2",
         "@rollup/plugin-alias": "^6.0.0",
-        "@types/js-cookie": "^3.0.6",
-        "@types/node": "22.18",
+        "@types/node": "24.12",
         "lightningcss": "^1.31.1",
         "prettier": "^3.8.0",
-        "terser": "^5.46.0",
         "typescript": "^5.9.3",
         "vite": "npm:rolldown-vite@7.3.1"
     }

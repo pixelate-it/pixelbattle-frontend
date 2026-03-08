@@ -3,7 +3,6 @@ import { Viewport } from "pixi-viewport";
 import type { RefObject } from "preact";
 import type { PlaceState } from "@stores";
 import { PlaceContainer } from "./PlaceContainer";
-import { AppWebSocket } from "@classes";
 import { config } from "@config";
 
 export class PlaceApp {
@@ -73,17 +72,20 @@ export class PlaceApp {
         const instance = new PlaceApp(canvasRef, app, viewport, container);
 
         place.setContainer(container);
-        AppWebSocket.connect();
 
-        window.addEventListener(
-            "resize",
-            instance.onWindowResize.bind(instance)
-        );
+        window.addEventListener("resize", instance.onResize);
 
         return instance;
     }
 
-    private onWindowResize() {
+    destroy() {
+        window.removeEventListener("resize", this.onResize);
+
+        this.viewport.destroy();
+        this.app.destroy(true);
+    }
+
+    private onResize = () => {
         const rect = this.canvasRef.current!.getBoundingClientRect();
 
         const realWidth = rect.width * window.devicePixelRatio;
@@ -91,5 +93,5 @@ export class PlaceApp {
 
         this.app.renderer.resize(realWidth, realHeight);
         this.viewport.resize(realWidth, realHeight);
-    }
+    };
 }

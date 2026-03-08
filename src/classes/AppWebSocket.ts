@@ -1,34 +1,23 @@
-import {
-    WebSocketError,
-    type WebSocketState,
-    WebSocketStatus
-} from "@interfaces";
-import { PlaceView } from "@place-internal";
+import { bus } from "@utils/events";
+import { WebSocketError, WebSocketStatus } from "@interfaces";
 import { AppColor, AppFetch } from "@classes";
 import { Envelope } from "@proto";
-import { Point } from "pixi.js";
-import {
-    useNotificationsStore,
-    useWebsocketStore,
-    useCooldownStore,
-    usePlaceStore
-} from "@stores";
-import { objectsEqual, ConnectionNotificationMap } from "@utils";
+import { ConnectionNotificationMap } from "@utils";
 import { config } from "@config";
 
 export class AppWebSocket {
     private static connection: WebSocket;
     private static interval: NodeJS.Timeout;
+    private static attempts = 0;
 
     public static connect() {
-        AppWebSocket.setState({
-            status: WebSocketStatus.CONNECTING
-        });
+        bus.emit("socket:status", WebSocketStatus.CONNECTING);
         this.createWebSocket();
         this.setupEventListeners();
+
         if (this.interval) clearInterval(this.interval);
         this.interval = setInterval(() => {
-            if (AppWebSocket.state.status === WebSocketStatus.ACTIVE) {
+            if (this.connection.readyState === WebSocket.OPEN) {
                 const time = Date.now();
                 const id = this.nextId;
                 const data = Envelope.encode({
@@ -55,34 +44,36 @@ export class AppWebSocket {
         const url = new URL("/socket", config.url.api.origin);
 
         url.protocol = url.protocol.replace("http", "ws");
-        //url.searchParams.set("z", "123123123123");
 
         this.connection = new WebSocket(url);
     }
 
     private static setupEventListeners() {
+        AppWebSocket.connection.binaryType = "arraybuffer";
         AppWebSocket.connection.onopen = this.onOpen.bind(this);
         AppWebSocket.connection.onmessage = this.onMessage.bind(this);
         AppWebSocket.connection.onclose = this.onClose.bind(this);
         AppWebSocket.connection.onerror = this.onError.bind(this);
-        AppWebSocket.connection.binaryType = "arraybuffer";
     }
 
-    private static send(obj: ArrayBufferLike) {}
+    private static send(data: Uint8Array) {
+        if (this.connection.readyState === WebSocket.OPEN) {
+            this.connection.send(data);
+        }
+    }
 
-    public static async putPixel(coordinates: Point, color: AppColor) {
+    public static async putPixel(id: number, color: AppColor) {
         const data = Envelope.encode({
             id: this.nextId,
             timestamp: Date.now(),
             pixel: {
-                id:
-                    coordinates.x +
-                    coordinates.y * usePlaceStore.getState().image!.size.x,
+                id,
                 color: color.toNumber()
             }
         });
-        if (AppWebSocket.state.status === WebSocketStatus.ACTIVE) {
-            AppWebSocket.connection.send(data.finish());
+
+        if (this.connection.readyState === WebSocket.OPEN) {
+            AppWebSocket.send(data.finish());
         }
     }
 
@@ -114,31 +105,19 @@ export class AppWebSocket {
                 jitter = Math.round(sumDiff / (this.rttSamples.length - 1));
             }
 
-            useWebsocketStore.setState({
-                lastRTT,
-                averageRTT,
-                jitter
-            });
+            bus.emit("socket:metrics", { lastRTT, averageRTT, jitter });
         }
 
         if (data.pixel) {
-            usePlaceStore
-                .getState()
-                .image!.setPixel(
-                    new Point(
-                        data.pixel.id! % usePlaceStore.getState().image!.size.x,
-                        Math.floor(
-                            data.pixel.id! /
-                                usePlaceStore.getState().image!.size.x
-                        )
-                    ),
-                    new AppColor(data.pixel.color ?? 0)
-                );
+            bus.emit("socket:pixel", {
+                id: data.pixel.id!,
+                color: data.pixel.color!
+            });
         }
 
         if (data.error) {
             if (ConnectionNotificationMap[data.error.code])
-                useNotificationsStore.getState().addNotification({
+                bus.emit("ui:notify", {
                     ...ConnectionNotificationMap[data.error.code],
                     type: "error"
                 });
@@ -146,57 +125,45 @@ export class AppWebSocket {
     }
 
     private static onOpen() {
-        AppWebSocket.setState({
-            status: WebSocketStatus.ACTIVE,
-            error: undefined
-        });
-        //GeneralDaemon.sync();
+        bus.emit("socket:status", WebSocketStatus.ACTIVE);
     }
 
     private static onError(_: Event) {
-        AppWebSocket.setState({
-            status: WebSocketStatus.CLOSED,
-            error: WebSocketError.CONNECTION
-        });
-        AppWebSocket.reconnect();
+        bus.emit("socket:error", WebSocketError.CONNECTION);
+        bus.emit("socket:status", WebSocketStatus.CLOSED);
+
+        this.reconnect();
     }
 
     private static onClose(event: CloseEvent) {
+        let error: WebSocketError | null = null;
+        let shouldReconnect = false;
+
         switch (event.code) {
             case 1000:
-                AppWebSocket.setState({ status: WebSocketStatus.CLOSED });
                 return;
             case 1001:
-                AppWebSocket.setState({
-                    status: WebSocketStatus.CLOSED,
-                    error: WebSocketError.AWAY
-                });
+                error = WebSocketError.AWAY;
                 return;
             case 1006:
-                AppWebSocket.setState({
-                    status: WebSocketStatus.CLOSED,
-                    error: WebSocketError.CONNECTION
-                });
-                AppWebSocket.reconnect();
+                error = WebSocketError.CONNECTION;
+                shouldReconnect = true;
                 return;
             case 1008:
-                AppWebSocket.setState({
-                    status: WebSocketStatus.CLOSED,
-                    error: WebSocketError.PROTOCOL
-                });
+                error = WebSocketError.PROTOCOL;
                 return;
             case 1011:
-                AppWebSocket.setState({
-                    status: WebSocketStatus.CLOSED,
-                    error: WebSocketError.INTERNAL
-                });
+                error = WebSocketError.INTERNAL;
                 return;
             default:
-                AppWebSocket.setState({
-                    status: WebSocketStatus.CLOSED,
-                    error: WebSocketError.CONNECTION
-                });
+                error = WebSocketError.CONNECTION;
+                shouldReconnect = true;
         }
+
+        bus.emit("socket:status", WebSocketStatus.CLOSED);
+        bus.emit("socket:error", error);
+
+        if (shouldReconnect) this.reconnect();
     }
 
     static get closed() {
@@ -206,11 +173,21 @@ export class AppWebSocket {
         );
     }
 
-    private static reconnect() {
-        if (!AppWebSocket.closed) return;
-        if (AppWebSocket.state.attempts >= config.ws.reconnectAttempts) return;
+    public static close() {
+        if (this.interval) clearInterval(this.interval);
+        if (this.connection) {
+            this.connection.onclose = null;
+            this.connection.close();
+        }
+    }
 
-        AppWebSocket.state.attempts++;
+    private static reconnect() {
+        if (!this.closed) return;
+
+        this.attempts++;
+        if (this.attempts > config.ws.reconnectAttempts) return;
+
+        bus.emit("socket:reconnect_attempt", this.attempts);
 
         setTimeout(async () => {
             try {
@@ -219,22 +196,5 @@ export class AppWebSocket {
 
             this.connect();
         }, config.ws.reconnect);
-    }
-
-    private static setState(state: Partial<WebSocketState>) {
-        const prev = useWebsocketStore.getState();
-        const next = { ...prev, ...state };
-        if (objectsEqual(prev, next)) return;
-        useWebsocketStore.setState(
-            state as Pick<WebSocketState, keyof WebSocketState>
-        );
-    }
-
-    static get state(): WebSocketState {
-        return useWebsocketStore.getState();
-    }
-
-    static on(f: (state: WebSocketState, prevState: WebSocketState) => void) {
-        return useWebsocketStore.subscribe(f);
     }
 }

@@ -50,10 +50,3 @@ export const usePlaceStore = create<PlaceState>((set, get) => ({
             error: null
         })
 }));
-
-if (typeof window !== "undefined") {
-    usePlaceStore
-        .getState()
-        .fetchImage()
-        .catch(() => {});
-}
