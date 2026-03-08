@@ -1,3 +1,4 @@
+import { isMobile } from "pixi.js";
 import { useEffect } from "preact/hooks";
 import { Icon } from "@components";
 import { useModalStore } from "@stores";
@@ -22,7 +23,10 @@ export function Modal() {
     if (!modal.modal) return null;
 
     return (
-        <div className={styles.background} onClick={() => modal.close()}>
+        <div
+            className={styles.background}
+            onClick={() => !isMobile.phone && modal.close()}
+        >
             <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
                 <div className={styles.top}>
                     <h3 className={styles.title}>{modal?.modal.title}</h3>
