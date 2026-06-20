@@ -1,9 +1,9 @@
 import { useState, useEffect } from "preact/hooks";
-import { Button, Parameter } from "@components";
-import { useProfileStore } from "@stores";
+import { BanForm, Button } from "@components";
+import { useProfileStore, useModalStore } from "@stores";
 import { UserRole, type ProfileInfo } from "@interfaces";
-import styles from "./index.module.css";
 import { AppFetch } from "@classes";
+import styles from "./index.module.css";
 
 interface ProfileViewProps {
     profile: ProfileInfo | Promise<ProfileInfo | null>;
@@ -15,10 +15,12 @@ export function ProfileView({ profile }: ProfileViewProps) {
     );
     const [loading, setLoading] = useState(profile instanceof Promise);
     const { user } = useProfileStore();
+    const { open, close } = useModalStore();
 
     useEffect(() => {
         if (profile instanceof Promise) {
             setLoading(true);
+
             profile
                 .then((res) => {
                     setResolvedProfile(res);
@@ -37,52 +39,118 @@ export function ProfileView({ profile }: ProfileViewProps) {
         );
     }
 
-    const params = {
-        Никнейм: resolvedProfile.username,
-        ID: resolvedProfile.id,
-        Тег: resolvedProfile.tag,
-        Статус: resolvedProfile.banned
-            ? `Забанен по причине "${resolvedProfile.banned.reason ?? "Не указано"}"`
-            : null,
-        Роль: {
-            [UserRole.User]: null,
-            [UserRole.RESERVED_1]: null,
-            [UserRole.RESERVED_2]: null,
-            [UserRole.RESERVED_3]: null,
-            [UserRole.Academy]: "Академия модерации",
-            [UserRole.Moderator]: "Модератор",
-            [UserRole.Admin]: "Админ"
-        }[resolvedProfile.role]
-    };
-
     return (
         <div className={styles.wrapper}>
-            <div className={styles.params}>
-                {Object.entries(params).map(([label, value]) =>
-                    value ? (
-                        <Parameter key={label} value={value} label={label} />
-                    ) : null
-                )}
+            <div className={styles.block}>
+                <div className={styles.business}>
+                    <div>{resolvedProfile.username}</div>
+                    {resolvedProfile.role !== UserRole.User && <div>-</div>}
+                    {resolvedProfile.role !== UserRole.User && (
+                        <div>
+                            {
+                                {
+                                    [UserRole.User]: null,
+                                    [UserRole.RESERVED_1]: null,
+                                    [UserRole.RESERVED_2]: null,
+                                    [UserRole.RESERVED_3]: null,
+                                    [UserRole.Academy]: "академия модерации",
+                                    [UserRole.Moderator]: "модератор",
+                                    [UserRole.Admin]: "администратор"
+                                }[resolvedProfile.role]
+                            }
+                        </div>
+                    )}
+                </div>
+                {resolvedProfile.tag && <div>#{resolvedProfile.tag}</div>}
             </div>
 
-            {/*user &&
-                user.id !== resolvedProfile.id &&
-                user.role >= UserRole.Moderator &&
-                user.role > resolvedProfile.role && (
-                    <Button
-                        onClick={() => {
-                            //AppFetch.banUser(resolvedProfile.id, 'gaaaaaaaaaay')
-                        }}
-                        type="primary"
+            <hr className={styles.separator} />
+            <div className={styles.block}>
+                <div className={styles.parameter}>
+                    <div>ID</div>
+                    <div
+                        onClick={() =>
+                            navigator.clipboard.writeText(resolvedProfile.id)
+                        }
+                        style={{ cursor: "pointer" }}
                     >
-                        Забанить
-                    </Button>
-                )*/}
+                        {resolvedProfile.id}
+                    </div>
+                </div>
+                <div className={styles.parameter}>
+                    <div>Карма</div>
+                    <div>{resolvedProfile.karma}</div>
+                </div>
+            </div>
 
-            {user?.id === resolvedProfile.id && (
-                <Button href="/logout" type="danger">
-                    Выйти из аккаунта
-                </Button>
+            {Object.keys(resolvedProfile.connections).length !== 0 && (
+                <>
+                    <hr className={styles.separator} />
+                    <div className={styles.block}>
+                        {resolvedProfile.connections.discord && (
+                            <div className={styles.parameter}>
+                                <div>Discord</div>
+                                <div>
+                                    {
+                                        resolvedProfile.connections.discord
+                                            .username
+                                    }
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </>
+            )}
+
+            {(user?.id === resolvedProfile.id ||
+                (user &&
+                    user.id !== resolvedProfile.id &&
+                    user.role >= UserRole.Moderator &&
+                    user.role > resolvedProfile.role)) && (
+                <>
+                    <hr className={styles.separator} />
+                    <div className={styles.block}>
+                        {user?.id === resolvedProfile.id && (
+                            <Button href="/logout" type="danger">
+                                Выйти из аккаунта
+                            </Button>
+                        )}
+                        {user &&
+                            !resolvedProfile.banned &&
+                            user.id !== resolvedProfile.id &&
+                            user.role >= UserRole.Moderator &&
+                            user.role > resolvedProfile.role && (
+                                <Button
+                                    onClick={() =>
+                                        open(
+                                            "Блокировка пользователя",
+                                            <BanForm
+                                                userId={resolvedProfile.id}
+                                            />
+                                        )
+                                    }
+                                    type="danger"
+                                >
+                                    Забанить
+                                </Button>
+                            )}
+                        {user &&
+                            resolvedProfile.banned &&
+                            user.id !== resolvedProfile.id &&
+                            user.role >= UserRole.Moderator &&
+                            user.role > resolvedProfile.role && (
+                                <Button
+                                    onClick={() => {
+                                        AppFetch.unbanUser(resolvedProfile.id);
+                                        close();
+                                    }}
+                                    type="primary"
+                                >
+                                    Разбанить
+                                </Button>
+                            )}
+                    </div>
+                </>
             )}
         </div>
     );

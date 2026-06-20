@@ -35,6 +35,7 @@ export const usePlaceStore = create<PlaceState>((set, get) => ({
             });
         } catch (error) {
             console.error("Failed to fetch place image:", error);
+
             set({
                 error: "Failed to load image",
                 isLoading: false

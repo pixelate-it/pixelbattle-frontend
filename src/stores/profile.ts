@@ -23,7 +23,7 @@ export const useProfileStore = create<ProfileState>()((set, get) => ({
         return !!get().user;
     },
     isBanned: () => {
-        return !!get().user?.banned ?? false;
+        return !!(get().user?.banned ?? false);
     },
     isStaff: () => {
         const role = get().user?.role ?? UserRole.User;

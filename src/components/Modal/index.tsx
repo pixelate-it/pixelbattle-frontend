@@ -43,4 +43,5 @@ export function Modal() {
     );
 }
 
+export * from "./BanForm";
 export * from "./ProfileView";

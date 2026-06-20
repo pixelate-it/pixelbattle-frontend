@@ -1,14 +1,39 @@
 .wrapper {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 8px;
     align-items: flex-start;
 }
 
-.params {
+.block {
     display: flex;
-    flex-wrap: wrap;
-    gap: 20px;
-    align-items: start;
-    max-width: 400px;
+    flex-direction: column;
+    width: 100%;
+    gap: 10px;
+}
+
+.block:last-of-type {
+    align-items: flex-start;
+}
+
+.actions {
+    display: flex;
+    flex-direction: column;
+}
+
+.business {
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+}
+
+.parameter {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.separator {
+    width: 100%;
 }

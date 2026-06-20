@@ -77,7 +77,7 @@ export class AppFetch {
     public static banUser(
         id: string,
         reason: string,
-        until?: Date
+        until?: number
     ): Promise<ApiResponse> {
         return AppFetch.post("/bans", { id, reason, until }, true);
     }
@@ -189,7 +189,7 @@ export class AppFetch {
 
         return fetch(new URL(options.url, config.url.api), {
             method: options.method,
-            headers: options.method === "GET" ? undefined : headers,
+            headers: isPostOrPut ? headers : undefined,
             body: isPostOrPut ? JSON.stringify(options.body ?? {}) : undefined,
             credentials: options.withCredentials ? "include" : "omit"
         });

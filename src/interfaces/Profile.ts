@@ -1,11 +1,12 @@
 export interface ProfileInfo {
     id: string;
     username: string;
+    email?: string;
     tag: string | null;
     role: UserRole;
+    badges: number;
     karma: number;
     banned: BanInfo | null;
-    cooldown: number;
     connections: {
         discord?: {
             visible: boolean;
