@@ -2,14 +2,14 @@
     "name": "pixelbattle-frontend",
     "type": "module",
     "scripts": {
-        "dev": "vite",
-        "dev:open": "vite --host 0.0.0.0",
         "clear": "rm -rf dist",
         "build": "vite build",
+        "dev": "vite",
+        "dev:open": "vite --host 0.0.0.0",
         "preview": "vite preview",
-        "preview:open": "vite preview --host 0.0.0.0"
+        "preview:open": "vite preview --host 0.0.0.0",
+        "proto:generate": "buf generate"
     },
-    "license": "GPL-3.0-only",
     "version": "5.0.0",
     "homepage": "https://github.com/pixelate-it/pixelbattle-frontend#readme",
     "repository": {
@@ -17,22 +17,24 @@
         "url": "git+https://github.com/pixelate-it/pixelbattle-frontend.git"
     },
     "dependencies": {
+        "@bufbuild/protobuf": "^2.12.0",
         "mitt": "^3.0.1",
         "pixi-viewport": "^6.0.3",
-        "pixi.js": "^8.15.0",
-        "preact": "^10.28.2",
-        "protobufjs": "^8.0.0",
-        "react-colorful": "^5.6.1",
-        "wouter-preact": "^3.9.0",
-        "zustand": "^5.0.10"
+        "pixi.js": "^8.19.0",
+        "preact": "^10.29.2",
+        "react-colorful": "^5.7.0",
+        "wouter-preact": "^3.10.0",
+        "zustand": "^5.0.14"
     },
     "devDependencies": {
-        "@preact/preset-vite": "^2.10.2",
+        "@bufbuild/protoc-gen-es": "^2.12.0",
+        "@preact/preset-vite": "^2.10.5",
         "@rollup/plugin-alias": "^6.0.0",
-        "@types/node": "24.12",
-        "lightningcss": "^1.31.1",
+        "@types/node": "26.0.0",
+        "buf": "^0.1.1",
+        "lightningcss": "^1.32.0",
         "prettier": "^3.8.0",
         "typescript": "^5.9.3",
-        "vite": "npm:rolldown-vite@7.3.1"
+        "vite": "^8.0.16"
     }
 }

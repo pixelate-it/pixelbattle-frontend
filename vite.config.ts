@@ -1,8 +1,7 @@
 import { defineConfig, loadEnv } from "vite";
 import alias from "@rollup/plugin-alias";
 import preact from "@preact/preset-vite";
-import { protobufPatch, preload } from "./vite";
-//import { VitePWA } from "vite-plugin-pwa";
+import { preload } from "./vite";
 
 import browserslist from "browserslist";
 import { browserslistToTargets } from "lightningcss";
@@ -15,15 +14,11 @@ export default defineConfig(({ mode }) => {
 
     return {
         plugins: [
-            protobufPatch(),
             alias({
                 entries: [
                     {
                         find: "@proto",
-                        replacement: resolve(
-                            import.meta.dirname,
-                            "./src/protobuf/generated/js"
-                        )
+                        replacement: resolve(import.meta.dirname, "./src/proto")
                     },
 
                     {

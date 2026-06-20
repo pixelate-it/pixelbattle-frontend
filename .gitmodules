@@ -1,3 +1,3 @@
 [submodule "protobuf"]
-	path = src/protobuf
+	path = proto
 	url = https://github.com/pixelate-it/pixelbattle-protobuf.git

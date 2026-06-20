@@ -22,7 +22,8 @@
 .sidebar {
     display: flex;
     flex-direction: column;
-    flex: 1;
+    /*flex: 1;*/
+    width: fit-content;
     min-height: 0;
     border-radius: 8px;
     box-sizing: border-box;

@@ -40,7 +40,8 @@ export class PlaceApp {
             backgroundColor: config.defaults.colors.background,
             preference: "webgpu",
             autoDensity: false,
-            antialias: false
+            antialias: false,
+            roundPixels: true
         });
 
         const viewport = new Viewport({

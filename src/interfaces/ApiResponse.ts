@@ -3,6 +3,9 @@ export interface ApiResponse {
     reason: string;
 }
 
-export interface ApiErrorResponse extends ApiResponse {
-    error: true;
+export interface ApiErrorResponse {
+    statusCode: number;
+    code: string;
+    message: string;
+    details?: Record<string, unknown>;
 }

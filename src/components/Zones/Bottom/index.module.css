@@ -5,6 +5,7 @@
     align-items: end;
     align-self: center;
     pointer-events: none;
+    margin-top: auto;
     gap: 5px;
 
     @media screen and (max-width: 600px) {

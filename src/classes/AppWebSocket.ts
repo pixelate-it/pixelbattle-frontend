@@ -1,8 +1,9 @@
-import { bus } from "@utils/events";
+import { create, toBinary, fromBinary } from "@bufbuild/protobuf";
 import { WebSocketError, WebSocketStatus } from "@interfaces";
 import { AppColor, AppFetch } from "@classes";
-import { Envelope } from "@proto";
+import { EnvelopeSchema, ClientMessageSchema } from "@proto";
 import { ConnectionNotificationMap } from "@utils";
+import { bus } from "@utils/events";
 import { config } from "@config";
 
 export class AppWebSocket {
@@ -20,23 +21,33 @@ export class AppWebSocket {
             if (this.connection.readyState === WebSocket.OPEN) {
                 const time = Date.now();
                 const id = this.nextId;
-                const data = Envelope.encode({
-                    id: id,
-                    timestamp: time,
-                    ping: {
-                        senderSendTime: time
-                    }
-                });
                 this.resp.set(id, time);
-                this.connection.send(data.finish());
+                this.connection.send(
+                    toBinary(
+                        EnvelopeSchema,
+                        create(EnvelopeSchema, {
+                            id,
+                            timestamp: BigInt(time),
+                            payload: {
+                                case: "client",
+                                value: create(ClientMessageSchema, {
+                                    op: {
+                                        case: "ping",
+                                        value: { senderSendTime: BigInt(time) }
+                                    }
+                                })
+                            }
+                        })
+                    )
+                );
             }
         }, 5000);
     }
 
-    private static _nextId = 0;
+    private static _nextId = 1;
 
     private static get nextId() {
-        if (!this._nextId) this._nextId = 0;
+        if (!this._nextId) this._nextId = 1;
         return this._nextId++;
     }
 
@@ -56,24 +67,32 @@ export class AppWebSocket {
         AppWebSocket.connection.onerror = this.onError.bind(this);
     }
 
-    private static send(data: Uint8Array) {
+    private static send(data: Uint8Array<ArrayBuffer>) {
         if (this.connection.readyState === WebSocket.OPEN) {
             this.connection.send(data);
         }
     }
 
     public static async putPixel(id: number, color: AppColor) {
-        const data = Envelope.encode({
-            id: this.nextId,
-            timestamp: Date.now(),
-            pixel: {
-                id,
-                color: color.toNumber()
-            }
-        });
-
         if (this.connection.readyState === WebSocket.OPEN) {
-            AppWebSocket.send(data.finish());
+            AppWebSocket.send(
+                toBinary(
+                    EnvelopeSchema,
+                    create(EnvelopeSchema, {
+                        id: this.nextId,
+                        timestamp: BigInt(Date.now()),
+                        payload: {
+                            case: "client",
+                            value: create(ClientMessageSchema, {
+                                op: {
+                                    case: "pixel",
+                                    value: { id, color: color.toNumber() }
+                                }
+                            })
+                        }
+                    })
+                )
+            );
         }
     }
 
@@ -81,44 +100,51 @@ export class AppWebSocket {
     private static rttSamples: number[] = [];
 
     private static async onMessage(event: MessageEvent) {
-        const data = Envelope.decode(new Uint8Array(event.data));
+        const envelope = fromBinary(EnvelopeSchema, new Uint8Array(event.data));
+        const payload = envelope.payload;
 
-        if (data.pong) {
-            const lastRTT = Date.now() - Number(data.pong.senderSendTime!);
+        if (payload.case === "server") {
+            const op = payload.value.op;
 
-            this.rttSamples.push(lastRTT);
-            if (this.rttSamples.length > 5) this.rttSamples.shift();
+            if (op.case === "pong") {
+                const lastRTT = Date.now() - Number(op.value.senderSendTime);
 
-            const averageRTT = Math.round(
-                this.rttSamples.reduce((a, b) => a + b, 0) /
-                    this.rttSamples.length
-            );
+                this.rttSamples.push(lastRTT);
+                if (this.rttSamples.length > 5) this.rttSamples.shift();
 
-            let jitter = 0;
-            if (this.rttSamples.length > 1) {
-                let sumDiff = 0;
-                for (let i = 1; i < this.rttSamples.length; i++) {
-                    sumDiff += Math.abs(
-                        this.rttSamples[i] - this.rttSamples[i - 1]
-                    );
+                const averageRTT = Math.round(
+                    this.rttSamples.reduce((a, b) => a + b, 0) /
+                        this.rttSamples.length
+                );
+
+                let jitter = 0;
+                if (this.rttSamples.length > 1) {
+                    let sumDiff = 0;
+                    for (let i = 1; i < this.rttSamples.length; i++) {
+                        sumDiff += Math.abs(
+                            this.rttSamples[i] - this.rttSamples[i - 1]
+                        );
+                    }
+                    jitter = Math.round(sumDiff / (this.rttSamples.length - 1));
                 }
-                jitter = Math.round(sumDiff / (this.rttSamples.length - 1));
+
+                bus.emit("socket:metrics", { lastRTT, averageRTT, jitter });
             }
 
-            bus.emit("socket:metrics", { lastRTT, averageRTT, jitter });
+            if (op.case === "pixel") {
+                bus.emit("socket:pixel", {
+                    id: op.value.id,
+                    color: op.value.color
+                });
+            }
         }
 
-        if (data.pixel) {
-            bus.emit("socket:pixel", {
-                id: data.pixel.id!,
-                color: data.pixel.color!
-            });
-        }
+        if (payload.case === "error") {
+            const code = payload.value.code;
 
-        if (data.error) {
-            if (ConnectionNotificationMap[data.error.code])
+            if (ConnectionNotificationMap[code])
                 bus.emit("ui:notify", {
-                    ...ConnectionNotificationMap[data.error.code],
+                    ...ConnectionNotificationMap[code],
                     type: "error"
                 });
         }

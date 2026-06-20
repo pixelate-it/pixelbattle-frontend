@@ -121,22 +121,23 @@ export class AppFetch {
         const isRefreshRequest = options.url.includes("/auth/refresh");
         const response = await AppFetch.baseFetch(options);
 
-        if (isRefreshRequest && !response.ok) {
-            this.isRefreshing = false;
-            this.refreshSubscribers = [];
+        if (isRefreshRequest) {
+            if (!response.ok) {
+                this.isRefreshing = false;
+                this.refreshSubscribers = [];
+                useProfileStore.setState({ user: null });
 
-            useProfileStore.setState({ user: null });
-
-            throw new Error("Session expired");
+                throw new Error("Session expired");
+            }
+            return {} as T;
         }
 
-        if (response.status === 401 && !isRefreshRequest) {
+        if (response.status === 401) {
             if (this.isRefreshing) {
                 return new Promise<T>((resolve, reject) => {
                     this.refreshSubscribers.push(async () => {
                         try {
-                            const result = await AppFetch.fetch<T>(options);
-                            resolve(result);
+                            resolve(await AppFetch.fetch<T>(options));
                         } catch (e) {
                             reject(e);
                         }
@@ -147,19 +148,8 @@ export class AppFetch {
             this.isRefreshing = true;
 
             try {
-                const refreshResponse =
-                    (await AppFetch.refreshToken()) as Response;
-
-                if (!refreshResponse.ok) {
-                    if (refreshResponse.status === 401) {
-                        useProfileStore.setState({ user: null });
-                    }
-
-                    throw new Error("Refresh failed");
-                }
-
+                await AppFetch.refreshToken();
                 this.isRefreshing = false;
-
                 this.onTokenRefreshed();
 
                 return await AppFetch.fetch<T>(options);
@@ -174,13 +164,15 @@ export class AppFetch {
         const text = await response.text();
         if (!text) return {} as T;
 
-        try {
-            const data = JSON.parse(text);
-            return AppFetch.checkForErrors<T>(data);
-        } catch (e) {
-            if (response.ok) return {} as T;
-            throw { error: true, reason: "InvalidServerResponse" };
+        const data = JSON.parse(text);
+
+        if (!response.ok) {
+            AppFetch.processError(data as ApiErrorResponse);
+
+            throw data;
         }
+
+        return data as T;
     }
 
     private static baseFetch(options: {
@@ -208,25 +200,13 @@ export class AppFetch {
         this.refreshSubscribers = [];
     }
 
-    private static checkForErrors<T extends object | ApiErrorResponse>(
-        res: T | ApiErrorResponse
-    ): T {
-        if ("error" in res && res.error) {
-            AppFetch.processError(res as ApiErrorResponse);
-
-            throw res;
-        }
-
-        return res as T;
-    }
-
     private static processError(error: ApiErrorResponse) {
-        let notification = ServerNotificationMap[error.reason];
+        let notification = ServerNotificationMap[error.code];
 
         if (!notification) {
             notification = {
                 title: "Неизвестная ошибка (С)",
-                message: error.reason
+                message: error.message
             };
         }
 

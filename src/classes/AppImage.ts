@@ -15,7 +15,7 @@ export class AppImage {
         this.canvas.height = image.height;
 
         this.ctx = this.canvas.getContext("2d", {
-            willReadFrequently: true,
+            willReadFrequently: false,
             alpha: this.isAlpha
         })!;
         this.ctx.drawImage(image, 0, 0);
