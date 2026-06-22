@@ -11,6 +11,7 @@
             "react-dom": ["./node_modules/preact/compat/"],
 
             "@proto": ["./src/proto"],
+            "@shared": ["./shared"],
 
             "@config": ["./src/config.ts"],
             "@classes": ["./src/classes"],

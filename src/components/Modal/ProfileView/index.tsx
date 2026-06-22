@@ -3,6 +3,7 @@ import { BanForm, Button } from "@components";
 import { useProfileStore, useModalStore } from "@stores";
 import { UserRole, type ProfileInfo } from "@interfaces";
 import { AppFetch } from "@classes";
+import { Snowflake } from "@shared";
 import styles from "./index.module.css";
 
 interface ProfileViewProps {
@@ -78,6 +79,20 @@ export function ProfileView({ profile }: ProfileViewProps) {
                     </div>
                 </div>
                 <div className={styles.parameter}>
+                    <div>Дата регистрации</div>
+                    <div>
+                        {new Date(
+                            Snowflake.decode(resolvedProfile.id).timestamp
+                        ).toLocaleString("ru-RU", {
+                            day: "numeric",
+                            month: "long",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit"
+                        })}
+                    </div>
+                </div>
+                <div className={styles.parameter}>
                     <div>Карма</div>
                     <div>{resolvedProfile.karma}</div>
                 </div>
@@ -90,9 +105,17 @@ export function ProfileView({ profile }: ProfileViewProps) {
                         {resolvedProfile.connections.discord && (
                             <div className={styles.parameter}>
                                 <div>Discord</div>
-                                <div>
+                                <div
+                                    onClick={() =>
+                                        navigator.clipboard.writeText(
+                                            resolvedProfile.connections.discord!
+                                                .id
+                                        )
+                                    }
+                                    style={{ cursor: "pointer" }}
+                                >
                                     {
-                                        resolvedProfile.connections.discord
+                                        resolvedProfile.connections.discord!
                                             .username
                                     }
                                 </div>

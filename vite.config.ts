@@ -20,6 +20,10 @@ export default defineConfig(({ mode }) => {
                         find: "@proto",
                         replacement: resolve(import.meta.dirname, "./src/proto")
                     },
+                    {
+                        find: "@shared",
+                        replacement: resolve(import.meta.dirname, "./shared")
+                    },
 
                     {
                         find: "@config",
