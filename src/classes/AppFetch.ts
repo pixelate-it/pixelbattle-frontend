@@ -13,7 +13,7 @@ import { config } from "@config";
 
 export class AppFetch {
     private static isRefreshing = false;
-    private static refreshSubscribers: (() => void)[] = [];
+    private static refreshSubscribers: ((error?: Error) => void)[] = [];
 
     public static pixels() {
         return new Promise<HTMLImageElement>((resolve, reject) => {
@@ -86,12 +86,18 @@ export class AppFetch {
         return AppFetch.delete(`/bans/${id}`);
     }
 
-    public static refreshToken(): Promise<unknown> {
-        return AppFetch.baseFetch({
+    public static async refreshToken(): Promise<void> {
+        const response = await AppFetch.baseFetch({
             url: "/auth/refresh",
             method: "POST",
             withCredentials: true
         });
+
+        if (!response.ok) {
+            useProfileStore.setState({ user: null });
+
+            throw new Error("Session expired");
+        }
     }
 
     public static logout(): Promise<unknown> {
@@ -118,24 +124,13 @@ export class AppFetch {
         withCredentials: boolean;
         body?: unknown;
     }): Promise<T> {
-        const isRefreshRequest = options.url.includes("/auth/refresh");
         const response = await AppFetch.baseFetch(options);
-
-        if (isRefreshRequest) {
-            if (!response.ok) {
-                this.isRefreshing = false;
-                this.refreshSubscribers = [];
-                useProfileStore.setState({ user: null });
-
-                throw new Error("Session expired");
-            }
-            return {} as T;
-        }
 
         if (response.status === 401) {
             if (this.isRefreshing) {
                 return new Promise<T>((resolve, reject) => {
-                    this.refreshSubscribers.push(async () => {
+                    this.refreshSubscribers.push(async (error?) => {
+                        if (error) return reject(error);
                         try {
                             resolve(await AppFetch.fetch<T>(options));
                         } catch (e) {
@@ -155,7 +150,7 @@ export class AppFetch {
                 return await AppFetch.fetch<T>(options);
             } catch (error) {
                 this.isRefreshing = false;
-                this.refreshSubscribers = [];
+                this.onRefreshFailed(error as Error);
 
                 throw error;
             }
@@ -173,6 +168,16 @@ export class AppFetch {
         }
 
         return data as T;
+    }
+
+    private static onTokenRefreshed() {
+        this.refreshSubscribers.forEach((callback) => callback());
+        this.refreshSubscribers = [];
+    }
+
+    private static onRefreshFailed(error: Error) {
+        this.refreshSubscribers.forEach((callback) => callback(error));
+        this.refreshSubscribers = [];
     }
 
     private static baseFetch(options: {
@@ -193,11 +198,6 @@ export class AppFetch {
             body: isPostOrPut ? JSON.stringify(options.body ?? {}) : undefined,
             credentials: options.withCredentials ? "include" : "omit"
         });
-    }
-
-    private static onTokenRefreshed() {
-        this.refreshSubscribers.forEach((callback) => callback());
-        this.refreshSubscribers = [];
     }
 
     private static processError(error: ApiErrorResponse) {

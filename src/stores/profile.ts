@@ -40,11 +40,8 @@ export const useProfileStore = create<ProfileState>()((set, get) => ({
         try {
             const user = await AppFetch.profile();
             set({ user, isInitialized: true });
-        } catch (error: ApiErrorResponse | any) {
+        } catch (error: ApiErrorResponse | unknown) {
             set({ isInitialized: true });
-            if (error.reason?.includes("NotAuthorized")) {
-                get().logout();
-            }
         }
     },
     logout: async () => {

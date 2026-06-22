@@ -38,7 +38,7 @@ export class PlaceApp {
             width: realWidth,
             height: realHeight,
             backgroundColor: config.defaults.colors.background,
-            preference: "webgpu",
+            preference: ["webgpu", "webgl"],
             autoDensity: false,
             antialias: false,
             roundPixels: true
