@@ -25,6 +25,7 @@
 
             "@place-internal": ["./src/components/Place/internal"]
         },
+        "types": ["vite-plugin-glsl/ext"],
 
         /* Bundler mode */
         "moduleResolution": "bundler",
