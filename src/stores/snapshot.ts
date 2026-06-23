@@ -10,11 +10,13 @@ import { ClientNotificationMap } from "@utils";
 //     const scaleY = height > 0 ? maxViewSize / height : 1;
 //     const scale = Math.min(scaleX, scaleY);
 //     return scale > 1 ? scale : 1;
-// }
+// }z
+
+export type SnapshotStage = "disabled" | "selection" | "closing";
 
 export interface SnapshotStore {
     empty: boolean;
-    enable: boolean;
+    stage: SnapshotStage;
     captureMode: boolean;
     position: Point;
     size: Point;
@@ -30,7 +32,7 @@ export interface SnapshotStore {
 
 export const useSnapshotStore = create<SnapshotStore>((set, get) => ({
     empty: true,
-    enable: false,
+    stage: "disabled",
     captureMode: false,
     position: new Point(),
     size: new Point(),
@@ -38,7 +40,7 @@ export const useSnapshotStore = create<SnapshotStore>((set, get) => ({
     stop: () => {
         const { clear } = get();
         clear();
-        set({ enable: false });
+        set({ stage: "disabled" });
     },
     clear: () => {
         set({
@@ -49,14 +51,19 @@ export const useSnapshotStore = create<SnapshotStore>((set, get) => ({
         });
     },
     toggle: () => {
-        const { enable, clear } = get();
+        const { stage, clear, stop } = get();
         clear();
 
-        if (!enable) {
+        if (stage === "disabled") {
             const size = usePlaceStore.getState().image!.size;
             console.log(size);
-            set({ enable: true, position: new Point(0, 0), size });
-        } else set({ enable: false });
+            set({ stage: "selection", position: new Point(0, 0), size });
+        } else if (stage === "selection") {
+            set({ stage: "closing", empty: false });
+        } else {
+            set({ stage: "disabled", empty: false });
+            stop();
+        }
     },
     fullScreenshot: () => {
         const image = usePlaceStore.getState().image;

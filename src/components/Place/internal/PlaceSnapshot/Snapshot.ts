@@ -19,7 +19,6 @@ export class Snapshot extends Sprite {
         this.viewport = viewport;
         this.interactive = true;
         this.cursor = "move";
-        // this.tint = 0x00000000;
 
         this.width = 20;
         this.height = 20;
@@ -37,8 +36,8 @@ export class Snapshot extends Sprite {
             this.width = state.size.x;
             this.height = state.size.y;
 
-            this.visible = state.enable;
-            if (state.enable && !state.captureMode) {
+            this.visible = state.stage === "selection";
+            if (this.visible && !state.captureMode) {
                 // this.alpha = 0;
                 this.isCaptureMode = true;
             } else {
@@ -126,7 +125,7 @@ export class Snapshot extends Sprite {
                 position: this.position,
                 size: new Point(this.width, this.height),
                 empty: true,
-                enable: false,
+                stage: "closing",
                 captureMode: false
             });
         else

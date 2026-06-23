@@ -13,6 +13,9 @@ export class SnapshotShadow extends Sprite {
         const background = new Sprite(Texture.WHITE);
         this.addChild(background);
 
+        this.tint = 0xff0000;
+        this.alpha = 0.5;
+
         this.setSize(size.x, size.y);
 
         this.shadowFilter = new SnapshotFilter(this);
@@ -27,6 +30,7 @@ export class SnapshotShadow extends Sprite {
                 next.size.y !== prev.size.y
             )
                 this.shadowFilter.updateUniforms(this, viewport);
+            this.visible = next.stage === "selection";
         });
 
         this.filters = [this.shadowFilter];

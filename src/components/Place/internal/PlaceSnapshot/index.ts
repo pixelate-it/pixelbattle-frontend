@@ -35,6 +35,14 @@ export class PlaceSnapshot extends Container {
         this.addChild(this.rightTopCorner);
         this.addChild(this.leftBottomCorner);
         this.addChild(this.rightBottomCorner);
+
+        const update = (state: SnapshotStore) => {
+            this.alpha =
+                state.stage === "selection" && !state.captureMode ? 0 : 1;
+            this.visible = state.stage === "selection";
+        };
+        update(useSnapshotStore.getState());
+        useSnapshotStore.subscribe(update);
     }
 
     followCorners() {
