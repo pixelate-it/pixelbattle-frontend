@@ -8,12 +8,22 @@ import { browserslistToTargets } from "lightningcss";
 
 import { resolve } from "path";
 
+import glsl from "vite-plugin-glsl";
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, process.cwd());
 
     return {
         plugins: [
+            glsl({
+                warnDuplicatedImports: true,
+                defaultExtension: "glsl",
+                include: ["**/*.frag", "**/*.glsl", "**/*.vert"],
+                watch: true,
+                root: "/",
+                minify: process.env.NODE_ENV !== "development"
+            }),
             alias({
                 entries: [
                     {

@@ -24,8 +24,8 @@ export class PlaceResizable extends Sprite {
         this.cursor = "move";
         this.tint = 0x000000;
 
-        this.width = 20;
-        this.height = 20;
+        this.width = 1;
+        this.height = 1;
 
         this.on("pointerdown", this.onDragStart, this);
         this.on("pointerup", this.onDragEnd, this);

@@ -1,67 +1,7 @@
-import {
-    Container,
-    FederatedPointerEvent,
-    Point,
-    Sprite,
-    Texture
-} from "pixi.js";
-import { useSnapshotStore, usePlaceStore, type SnapshotStore } from "@stores";
-import type { Viewport } from "pixi-viewport";
-
-export enum Corner {
-    LeftTop = 1,
-    RightTop,
-    LeftBottom,
-    RightBottom
-}
-
-export class PlaceSnapshot extends Container {
-    leftTopCorner = new SnapshotCorner(1);
-    rightTopCorner = new SnapshotCorner(1);
-    leftBottomCorner = new SnapshotCorner(1);
-    rightBottomCorner = new SnapshotCorner(1);
-    cornerSize = 0;
-    snapshot: Snapshot;
-    constructor(viewport: Viewport) {
-        super();
-        const size = usePlaceStore.getState().image!.size;
-        this.width = size.x;
-        this.height = size.y;
-
-        this.snapshot = new Snapshot(viewport);
-        this.addChild(this.snapshot);
-        this.addChild(this.leftTopCorner);
-        this.addChild(this.rightTopCorner);
-        this.addChild(this.leftBottomCorner);
-        this.addChild(this.rightBottomCorner);
-
-        const update = (state: SnapshotStore) => {
-            this.alpha = state.enable && !state.captureMode ? 0 : 1;
-            this.visible = state.enable;
-        };
-        update(useSnapshotStore.getState());
-        useSnapshotStore.subscribe(update);
-    }
-
-    followCorners() {
-        this.leftTopCorner.position = new Point(
-            this.snapshot.x + 0.5,
-            this.snapshot.y + 0.5
-        );
-        this.rightTopCorner.position = new Point(
-            this.snapshot.x + this.snapshot.width - 0.5,
-            this.snapshot.y + 0.5
-        );
-        this.leftBottomCorner.position = new Point(
-            this.snapshot.x + 0.5,
-            this.snapshot.y + this.snapshot.height - 0.5
-        );
-        this.rightBottomCorner.position = new Point(
-            this.snapshot.x + this.snapshot.width - 0.5,
-            this.snapshot.y + this.snapshot.height - 0.5
-        );
-    }
-}
+import { type SnapshotStore, useSnapshotStore, usePlaceStore } from "@stores";
+import { Viewport } from "pixi-viewport";
+import { Sprite, Point, Texture, FederatedPointerEvent } from "pixi.js";
+import { Corner, PlaceSnapshot } from ".";
 
 export class Snapshot extends Sprite {
     private dragging = false;
@@ -79,13 +19,13 @@ export class Snapshot extends Sprite {
         this.viewport = viewport;
         this.interactive = true;
         this.cursor = "move";
-        this.tint = 0x000000;
+        // this.tint = 0x00000000;
 
         this.width = 20;
         this.height = 20;
         this.texture = Texture.WHITE;
         this.visible = false;
-        this.alpha = 0;
+        // this.alpha = 0;
 
         this.on("pointerdown", this.onDragStart, this);
         this.on("pointerup", this.onDragEnd, this);
@@ -99,10 +39,10 @@ export class Snapshot extends Sprite {
 
             this.visible = state.enable;
             if (state.enable && !state.captureMode) {
-                this.alpha = 0;
+                // this.alpha = 0;
                 this.isCaptureMode = true;
             } else {
-                this.alpha = 0.5;
+                // this.alpha = 0.5;
                 this.isCaptureMode = false;
             }
         };
@@ -116,7 +56,7 @@ export class Snapshot extends Sprite {
         const pos = ev.getLocalPosition(this.parent!);
         this.dragging = true;
         this.dragOffset.set(pos.x - this.x, pos.y - this.y);
-        this.alpha = 0.25;
+        // this.alpha = 0.25;
         this.viewport.plugins.pause("drag");
 
         this.startPos = new Point(this.x, this.y);
@@ -130,7 +70,7 @@ export class Snapshot extends Sprite {
 
     private onDragEnd(ev: FederatedPointerEvent) {
         this.dragging = false;
-        this.alpha = 0.5;
+        // this.alpha = 0.5;
         this.viewport.plugins.resume("drag");
         this.resizeCorner = undefined;
         this.position.x = Math.round(this.x);
@@ -164,12 +104,21 @@ export class Snapshot extends Sprite {
 
             const size = usePlaceStore.getState().image!.size;
 
-            this.width = Math.round(
-                Math.min(this.width, size.x - this.startPosCM.x)
-            );
-            this.height = Math.round(
-                Math.min(this.height, size.y - this.startPosCM.y)
-            );
+            if (this.position.x < 0) {
+                this.width += this.position.x;
+                this.position.x = 0;
+            }
+
+            if (this.position.y < 0) {
+                this.height += this.position.y;
+                this.position.y = 0;
+            }
+
+            if (this.position.x + this.width > size.x)
+                this.width = size.x - this.position.x;
+
+            if (this.position.y + this.height > size.y)
+                this.height = size.y - this.position.y;
         }
 
         if (this.width <= 0 || this.height <= 0)
@@ -206,77 +155,95 @@ export class Snapshot extends Sprite {
 
             switch (this.resizeCorner) {
                 case Corner.RightBottom:
-                    this.width = Math.max(
-                        2,
-                        Math.min(dx, size.x - this.startPos.x)
+                    this.width = Math.round(
+                        Math.max(2, Math.min(dx, size.x - this.startPos.x))
                     );
-                    this.height = Math.max(
-                        2,
-                        Math.min(dy, size.y - this.startPos.y)
+                    this.height = Math.round(
+                        Math.max(2, Math.min(dy, size.y - this.startPos.y))
                     );
                     break;
 
                 case Corner.RightTop:
-                    this.width = Math.max(
-                        2,
-                        Math.min(dx, size.x - this.startPos.x)
+                    this.width = Math.round(
+                        Math.max(2, Math.min(dx, size.x - this.startPos.x))
                     );
-                    this.height = Math.max(
-                        2,
-                        Math.min(
-                            this.startSize.y - dy,
-                            this.startPos.y + this.startSize.y
+                    this.height = Math.round(
+                        Math.max(
+                            2,
+                            Math.min(
+                                this.startSize.y - dy,
+                                this.startPos.y + this.startSize.y
+                            )
                         )
                     );
-                    this.y = Math.min(
-                        this.startPos.y + this.startSize.y - 2,
-                        this.startPos.y + dy
+                    this.y = Math.round(
+                        Math.min(
+                            this.startPos.y + this.startSize.y - 1,
+                            this.startPos.y + dy
+                        )
                     );
                     break;
 
                 case Corner.LeftBottom:
-                    this.width = Math.max(
-                        2,
-                        Math.min(
-                            this.startSize.x - dx,
-                            this.startPos.x + this.startSize.x
+                    this.width = Math.round(
+                        Math.max(
+                            2,
+                            Math.min(
+                                this.startSize.x - dx,
+                                this.startPos.x + this.startSize.x
+                            )
                         )
                     );
-                    this.height = Math.max(
-                        2,
-                        Math.min(dy, size.y - this.startPos.y)
+                    this.height = Math.round(
+                        Math.max(2, Math.min(dy, size.y - this.startPos.y))
                     );
-                    this.x = Math.min(
-                        this.startPos.x + this.startSize.x - 2,
-                        this.startPos.x + dx
-                    );
+
+                    if (parentPos.x >= 0)
+                        this.x = Math.round(
+                            Math.min(
+                                this.startPos.x + this.startSize.x - 1,
+                                this.startPos.x + dx
+                            )
+                        );
                     break;
 
                 // LeftTop
                 default:
-                    this.width = Math.max(
-                        2,
-                        Math.min(
-                            this.startSize.x - dx,
-                            this.startPos.x + this.startSize.x
+                    this.width = Math.round(
+                        Math.max(
+                            2,
+                            Math.min(
+                                this.startSize.x - dx,
+                                this.startPos.x + this.startSize.x
+                            )
                         )
                     );
 
-                    this.height = Math.max(
-                        2,
-                        Math.min(
-                            this.startSize.y - dy,
-                            this.startPos.y + this.startSize.y
+                    this.height = Math.round(
+                        Math.max(
+                            2,
+                            Math.min(
+                                this.startSize.y - dy,
+                                this.startPos.y + this.startSize.y
+                            )
                         )
                     );
-                    this.y = Math.min(
-                        this.startPos.y + this.startSize.y - 2,
-                        this.startPos.y + dy
-                    );
-                    this.x = Math.min(
-                        this.startPos.x + this.startSize.x - 2,
-                        this.startPos.x + dx
-                    );
+
+                    if (parentPos.y >= 0)
+                        this.y = Math.round(
+                            Math.min(
+                                this.startPos.y + this.startSize.y - 1,
+                                this.startPos.y + dy
+                            )
+                        );
+
+                    if (parentPos.x >= 0)
+                        this.x = Math.round(
+                            Math.min(
+                                this.startPos.x + this.startSize.x - 1,
+                                this.startPos.x + dx
+                            )
+                        );
                     break;
             }
 
@@ -327,31 +294,5 @@ export class Snapshot extends Sprite {
         }
 
         this.cursor = "move";
-    }
-}
-
-class SnapshotCorner extends Container {
-    border: Sprite;
-    background: Sprite;
-
-    constructor(size: number) {
-        super();
-
-        this.background = new Sprite(Texture.WHITE);
-        this.background.width = size;
-        this.background.height = size;
-        this.background.tint = 0xb2d8d8;
-        this.background.anchor.set(0.5);
-
-        this.border = new Sprite(Texture.WHITE);
-        this.border.width = size + 0.25;
-        this.border.height = size + 0.25;
-        this.border.tint = 0x000000;
-        this.border.anchor.set(0.5);
-
-        this.addChild(this.border);
-        this.addChild(this.background);
-        this.interactive = false;
-        this.interactiveChildren = false;
     }
 }
