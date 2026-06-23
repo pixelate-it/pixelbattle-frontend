@@ -24,7 +24,7 @@ export class Snapshot extends Sprite {
         this.height = 20;
         this.texture = Texture.WHITE;
         this.visible = false;
-        // this.alpha = 0;
+        this.alpha = 0;
 
         this.on("pointerdown", this.onDragStart, this);
         this.on("pointerup", this.onDragEnd, this);
@@ -50,7 +50,6 @@ export class Snapshot extends Sprite {
 
         if (this.parent) (this.parent! as PlaceSnapshot).followCorners();
     }
-
     private onDragStart(ev: FederatedPointerEvent) {
         const pos = ev.getLocalPosition(this.parent!);
         this.dragging = true;

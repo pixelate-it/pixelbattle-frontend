@@ -50,9 +50,9 @@ export const Snapshot = () => {
         <WindowBox title="Снимок холста">
             <div className={styles.wrapper}>
                 <Button onClick={() => void snapshot.toggle()}>
-                    {snapshot.stage === "disabled" && "Начать"}
-                    {snapshot.stage === "selection" && "Закончить"}
-                    {snapshot.stage === "closing" && "Очистить"}
+                    {snapshot.stage === "disabled" && "Выделить область"}
+                    {snapshot.stage === "selection" && "Закончить выделение"}
+                    {snapshot.stage === "closing" && "Очистить буфер"}
                 </Button>
                 <p class={styles.or}>или</p>
                 <Button onClick={() => void snapshot.fullScreenshot()}>

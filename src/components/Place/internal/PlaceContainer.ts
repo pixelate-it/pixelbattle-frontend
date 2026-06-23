@@ -31,7 +31,7 @@ export class PlaceContainer extends Container {
     private pointer = new PlacePointer();
     private place = new PlaceView();
     private overlay: PlaceOverlays;
-    private snapshot: PlaceSnapshot;
+    public snapshot: PlaceSnapshot;
 
     private pixelInfo = {
         lastPoint: new Point(-1, -1),
