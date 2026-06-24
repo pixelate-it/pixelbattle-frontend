@@ -12,20 +12,16 @@ export class SnapshotShadow extends Sprite {
 
         this.setSize(size.x, size.y);
 
-        this.shadowFilter = new SnapshotFilter();
+        this.shadowFilter = new SnapshotFilter(viewport);
 
         this.shadowFilter.updateUniforms(viewport);
-
-        useSnapshotStore.subscribe(() => {
-            this.visible = useSnapshotStore.getState().stage === "selection";
-        });
 
         this.shadowFilter.padding = 0;
         this.shadowFilter.resolution = 1;
 
         this.filters = [this.shadowFilter];
 
-        this.onRender = (renderer) => {
+        this.onRender = (_) => {
             this.shadowFilter.updateUniforms(viewport);
         };
     }

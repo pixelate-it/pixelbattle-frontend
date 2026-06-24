@@ -1,14 +1,14 @@
 import { type SnapshotStore, useSnapshotStore, usePlaceStore } from "@stores";
 import { Viewport } from "pixi-viewport";
 import { Sprite, Point, Texture, FederatedPointerEvent } from "pixi.js";
-import { Corner, PlaceSnapshot } from ".";
+import { Boundary, PlaceSnapshot } from ".";
 
 export class Snapshot extends Sprite {
     private dragging = false;
     private dragOffset = new Point();
     private viewport: Viewport;
     private edgeSize = 1;
-    private resizeCorner: Corner | undefined;
+    private boundary: Boundary | undefined;
     private startPos = new Point();
     private startSize = new Point();
     private isCaptureMode = false;
@@ -38,28 +38,27 @@ export class Snapshot extends Sprite {
 
             this.visible = state.stage === "selection";
             if (this.visible && !state.captureMode) {
-                // this.alpha = 0;
                 this.isCaptureMode = true;
             } else {
-                // this.alpha = 0.5;
                 this.isCaptureMode = false;
             }
         };
         useSnapshotStore.subscribe(update);
         update(useSnapshotStore.getState());
 
-        if (this.parent) (this.parent! as PlaceSnapshot).followCorners();
+        this.onRender = () => {
+            if (this.parent) (this.parent! as PlaceSnapshot).followCorners();
+        };
     }
     private onDragStart(ev: FederatedPointerEvent) {
         const pos = ev.getLocalPosition(this.parent!);
         this.dragging = true;
         this.dragOffset.set(pos.x - this.x, pos.y - this.y);
-        // this.alpha = 0.25;
         this.viewport.plugins.pause("drag");
 
         this.startPos = new Point(this.x, this.y);
         this.startSize = new Point(this.width, this.height);
-        this.resizeCorner = this.updateAndGetCorner(ev);
+        this.boundary = this.updateAndGetCorner(ev);
         if (this.isCaptureMode) {
             this.startPosCM.set(pos.x, pos.y);
         }
@@ -68,9 +67,8 @@ export class Snapshot extends Sprite {
 
     private onDragEnd(ev: FederatedPointerEvent) {
         this.dragging = false;
-        // this.alpha = 0.5;
         this.viewport.plugins.resume("drag");
-        this.resizeCorner = undefined;
+        this.boundary = undefined;
         this.position.x = Math.round(this.x);
         this.position.y = Math.round(this.y);
         this.width = Math.round(this.width);
@@ -140,19 +138,18 @@ export class Snapshot extends Sprite {
         const parentPos = ev.getLocalPosition(this.parent!);
         const size = usePlaceStore.getState().image!.size;
 
-        (this.parent! as PlaceSnapshot).followCorners();
         this.updateAndGetCorner(ev);
 
         if (this.isCaptureMode) {
             return;
         }
 
-        if (this.resizeCorner) {
+        if (this.boundary) {
             const dx = parentPos.x - this.startPos.x;
             const dy = parentPos.y - this.startPos.y;
 
-            switch (this.resizeCorner) {
-                case Corner.RightBottom:
+            switch (this.boundary) {
+                case Boundary.RightBottom:
                     this.width = Math.round(
                         Math.max(2, Math.min(dx, size.x - this.startPos.x))
                     );
@@ -161,7 +158,7 @@ export class Snapshot extends Sprite {
                     );
                     break;
 
-                case Corner.RightTop:
+                case Boundary.RightTop:
                     this.width = Math.round(
                         Math.max(2, Math.min(dx, size.x - this.startPos.x))
                     );
@@ -182,7 +179,7 @@ export class Snapshot extends Sprite {
                     );
                     break;
 
-                case Corner.LeftBottom:
+                case Boundary.LeftBottom:
                     this.width = Math.round(
                         Math.max(
                             2,
@@ -205,8 +202,7 @@ export class Snapshot extends Sprite {
                         );
                     break;
 
-                // LeftTop
-                default:
+                case Boundary.LeftTop:
                     this.width = Math.round(
                         Math.max(
                             2,
@@ -243,7 +239,63 @@ export class Snapshot extends Sprite {
                             )
                         );
                     break;
+
+                case Boundary.Bottom:
+                    this.height = Math.round(
+                        Math.max(2, Math.min(dy, size.y - this.startPos.y))
+                    );
+
+                    break;
+
+                case Boundary.Top:
+                    this.height = Math.round(
+                        Math.max(
+                            2,
+                            Math.min(
+                                this.startSize.y - dy,
+                                this.startPos.y + this.startSize.y
+                            )
+                        )
+                    );
+
+                    if (parentPos.y >= 0)
+                        this.y = Math.round(
+                            Math.min(
+                                this.startPos.y + this.startSize.y - 1,
+                                this.startPos.y + dy
+                            )
+                        );
+                    break;
+
+                case Boundary.Left:
+                    this.width = Math.round(
+                        Math.max(
+                            2,
+                            Math.min(
+                                this.startSize.x - dx,
+                                this.startPos.x + this.startSize.x
+                            )
+                        )
+                    );
+
+                    if (parentPos.x >= 0)
+                        this.x = Math.round(
+                            Math.min(
+                                this.startPos.x + this.startSize.x - 1,
+                                this.startPos.x + dx
+                            )
+                        );
+                    break;
+
+                case Boundary.Right:
+                    this.width = Math.round(
+                        Math.max(2, Math.min(dx, size.x - this.startPos.x))
+                    );
             }
+
+            useSnapshotStore.setState({
+                size: new Point(this.width, this.height)
+            });
 
             return;
         }
@@ -263,7 +315,7 @@ export class Snapshot extends Sprite {
         }
     }
 
-    updateAndGetCorner(ev: FederatedPointerEvent): Corner | undefined {
+    updateAndGetCorner(ev: FederatedPointerEvent): Boundary | undefined {
         const local = ev.getLocalPosition(this);
 
         const lx = local.x * this.width;
@@ -276,19 +328,36 @@ export class Snapshot extends Sprite {
 
         if (nearLeft && nearTop) {
             this.cursor = "nwse-resize";
-            return Corner.LeftTop;
+            return Boundary.LeftTop;
         }
         if (nearRight && nearTop) {
             this.cursor = "nesw-resize";
-            return Corner.RightTop;
+            return Boundary.RightTop;
         }
         if (nearRight && nearBottom) {
             this.cursor = "nwse-resize";
-            return Corner.RightBottom;
+            return Boundary.RightBottom;
         }
         if (nearLeft && nearBottom) {
             this.cursor = "nesw-resize";
-            return Corner.LeftBottom;
+            return Boundary.LeftBottom;
+        }
+
+        if (nearLeft) {
+            this.cursor = "e-resize";
+            return Boundary.Left;
+        }
+        if (nearRight) {
+            this.cursor = "e-resize";
+            return Boundary.Right;
+        }
+        if (nearBottom) {
+            this.cursor = "n-resize";
+            return Boundary.Bottom;
+        }
+        if (nearTop) {
+            this.cursor = "n-resize";
+            return Boundary.Top;
         }
 
         this.cursor = "move";

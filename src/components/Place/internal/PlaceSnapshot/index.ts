@@ -6,11 +6,15 @@ import { SnapshotCorner } from "./SnapshotCorner";
 import { Snapshot } from "./Snapshot";
 import { SnapshotShadow } from "./SnapshotShadow";
 
-export enum Corner {
+export enum Boundary {
     LeftTop = 1,
     RightTop,
     LeftBottom,
-    RightBottom
+    RightBottom,
+    Left,
+    Right,
+    Top,
+    Bottom
 }
 
 export class PlaceSnapshot extends Container {
@@ -37,9 +41,7 @@ export class PlaceSnapshot extends Container {
         this.addChild(this.rightBottomCorner);
 
         const update = (state: SnapshotStore) => {
-            this.alpha =
-                state.stage === "selection" && !state.captureMode ? 0 : 1;
-            this.visible = state.stage === "selection";
+            this.visible = state.stage === "selection" || state.captureMode;
         };
         update(useSnapshotStore.getState());
         useSnapshotStore.subscribe(update);
