@@ -6,7 +6,7 @@ export interface ProfileInfo {
     role: UserRole;
     badges: number;
     karma: number;
-    banned: BanInfo | null;
+    banned: string | null;
     connections: {
         discord?: {
             visible: boolean;

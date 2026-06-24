@@ -13,7 +13,6 @@ export interface ProfileState {
 
     fetch: () => Promise<void> | undefined;
     logout: () => Promise<unknown>;
-    updateUser: (user: Partial<ProfileInfo>) => void;
 }
 
 export const useProfileStore = create<ProfileState>()((set, get) => ({
@@ -50,10 +49,5 @@ export const useProfileStore = create<ProfileState>()((set, get) => ({
         } finally {
             set({ user: null });
         }
-    },
-    updateUser: (userUpdates: Partial<ProfileInfo>) => {
-        set((state) => ({
-            user: state.user ? { ...state.user, ...userUpdates } : null
-        }));
     }
 }));

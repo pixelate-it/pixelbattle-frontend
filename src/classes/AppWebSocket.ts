@@ -163,7 +163,11 @@ export class AppWebSocket {
             }
 
             if (op.case === "state") {
-                bus.emit('socket:state', op.value)
+                bus.emit("socket:state", op.value);
+            }
+
+            if (op.case === "user") {
+                bus.emit("socket:user", op.value);
             }
 
             if (op.case === "pixel") {

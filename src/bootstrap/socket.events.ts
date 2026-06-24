@@ -1,5 +1,10 @@
 import { bus } from "@utils/events";
-import { useInfoStore, usePlaceStore, useWebsocketStore } from "@stores";
+import {
+    useInfoStore,
+    usePlaceStore,
+    useProfileStore,
+    useWebsocketStore
+} from "@stores";
 import { AppColor } from "@classes";
 import { Point } from "pixi.js";
 
@@ -28,6 +33,21 @@ bus.on("socket:state", (state) =>
                 ...(state.online !== undefined && {
                     online: state.online
                 })
+            }
+        };
+    })
+);
+bus.on("socket:user", (state) =>
+    useProfileStore.setState((prev) => {
+        if (!prev.user) return prev;
+
+        return {
+            user: {
+                ...useProfileStore.getState().user!,
+                banned:
+                    typeof state.banned === "bigint"
+                        ? state.banned.toString()
+                        : null
             }
         };
     })

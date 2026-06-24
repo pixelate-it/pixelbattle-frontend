@@ -27,6 +27,9 @@ export type Events = {
         ended?: boolean;
         online?: number;
     };
+    "socket:user": {
+        banned?: bigint;
+    };
     "socket:pixel": { id: number; color: number };
 
     "ui:notify": Omit<NotificationInfo, "id">;
