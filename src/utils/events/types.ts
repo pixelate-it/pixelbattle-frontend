@@ -1,8 +1,7 @@
-import mitt from "mitt";
 import type { NotificationInfo } from "@stores";
 import { WebSocketError, WebSocketStatus } from "@interfaces";
 
-type Events = {
+export type Events = {
     "socket:status": WebSocketStatus;
     "socket:error": WebSocketError | null;
     "socket:reconnect_attempt": number;
@@ -13,5 +12,3 @@ type Events = {
 
     //"canvas:put-pixel": { x: number; y: number; color: AppColor };
 };
-
-export const bus = mitt<Events>();

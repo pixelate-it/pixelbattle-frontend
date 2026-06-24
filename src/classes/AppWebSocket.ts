@@ -4,21 +4,30 @@ import { AppColor, AppFetch } from "@classes";
 import { EnvelopeSchema, ClientMessageSchema } from "@proto";
 import { ConnectionNotificationMap } from "@utils";
 import { bus } from "@utils/events";
+import { solvePoW } from "@utils/pow";
 import { config } from "@config";
 
 export class AppWebSocket {
     private static connection: WebSocket;
     private static interval: NodeJS.Timeout;
     private static attempts = 0;
+    private static isSolved = false;
 
     public static connect() {
+        this.isSolved = false;
+
         bus.emit("socket:status", WebSocketStatus.CONNECTING);
         this.createWebSocket();
         this.setupEventListeners();
+    }
 
+    private static startPingInterval() {
         if (this.interval) clearInterval(this.interval);
         this.interval = setInterval(() => {
-            if (this.connection.readyState === WebSocket.OPEN) {
+            if (
+                this.connection.readyState === WebSocket.OPEN &&
+                this.isSolved
+            ) {
                 const time = Date.now();
                 const id = this.nextId;
                 this.resp.set(id, time);
@@ -33,7 +42,9 @@ export class AppWebSocket {
                                 value: create(ClientMessageSchema, {
                                     op: {
                                         case: "ping",
-                                        value: { senderSendTime: BigInt(time) }
+                                        value: {
+                                            senderSendTime: BigInt(time)
+                                        }
                                     }
                                 })
                             }
@@ -68,7 +79,7 @@ export class AppWebSocket {
     }
 
     private static send(data: Uint8Array<ArrayBuffer>) {
-        if (this.connection.readyState === WebSocket.OPEN) {
+        if (this.connection.readyState === WebSocket.OPEN && this.isSolved) {
             this.connection.send(data);
         }
     }
@@ -100,6 +111,26 @@ export class AppWebSocket {
     private static rttSamples: number[] = [];
 
     private static async onMessage(event: MessageEvent) {
+        if (!this.isSolved) {
+            try {
+                const data =
+                    typeof event.data === "string"
+                        ? event.data
+                        : new TextDecoder().decode(event.data);
+
+                const { challenge, difficulty } = JSON.parse(data);
+                const nonce = await solvePoW(challenge, difficulty);
+
+                this.connection.send(JSON.stringify({ nonce }));
+
+                this.isSolved = true;
+                this.startPingInterval();
+            } catch (err) {
+                this.connection.close(1008);
+            }
+
+            return;
+        }
         const envelope = fromBinary(EnvelopeSchema, new Uint8Array(event.data));
         const payload = envelope.payload;
 
