@@ -6,6 +6,7 @@
     border-radius: 4px;
     min-width: 0;
     width: 100%;
+    box-sizing: border-box;
 
     &::placeholder {
         color: var(--gray-text);

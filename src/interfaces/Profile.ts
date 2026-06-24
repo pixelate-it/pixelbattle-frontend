@@ -16,6 +16,8 @@ export interface ProfileInfo {
     };
 }
 
+export type ProfileSearch = Pick<ProfileInfo, "id" | "role" | "username">[];
+
 export enum UserRole {
     User = 0,
     RESERVED_1 = 1,

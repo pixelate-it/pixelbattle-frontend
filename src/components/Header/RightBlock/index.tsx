@@ -1,12 +1,15 @@
 import { Icon, ProfileView } from "@components";
 import { useModalStore, useProfileStore } from "@stores";
+import { useIsMobile } from "@hooks";
 import { LoginBody } from "./LoginBody";
 import { SettingsBody } from "./SettingsBody";
 import styles from "./index.module.css";
+import { SearchBody } from "./SearchBody";
 
 export function RightBlock() {
     const profile = useProfileStore();
     const modal = useModalStore();
+    const isMobile = useIsMobile();
 
     return (
         <div className={styles.right_block}>
@@ -20,9 +23,13 @@ export function RightBlock() {
                         )
                     }
                 >
-                    <div className={styles.username}>
-                        {profile.user?.username}
-                    </div>
+                    {isMobile ? (
+                        <Icon icon="person-card" size={25} />
+                    ) : (
+                        <div className={styles.username}>
+                            {profile.user?.username}
+                        </div>
+                    )}
                 </button>
             ) : (
                 <button
@@ -33,6 +40,12 @@ export function RightBlock() {
                     <Icon icon="box-arrow" className={styles.login} size={25} />
                 </button>
             )}
+            <button
+                onClick={() => modal.open("Поиск игроков", <SearchBody />)}
+                title="Поиск"
+            >
+                <Icon icon="search" size={25} />
+            </button>
             <button
                 onClick={() => modal.open("Настройки", <SettingsBody />)}
                 title="Настройки"

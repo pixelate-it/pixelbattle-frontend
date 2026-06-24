@@ -7,7 +7,6 @@ export function SettingsBody() {
 
     return (
         <div className={styles.wrapper}>
-            Что-то типа настроек
             <div className={styles.params}>
                 <Parameter
                     value={`${Math.round(lastRTT)}ms`}

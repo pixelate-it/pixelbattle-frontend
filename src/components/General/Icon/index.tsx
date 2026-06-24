@@ -1,6 +1,22 @@
 interface IconProps {
     className?: string;
-    icon: string;
+    icon:
+        | "box-arrow"
+        | "color-picker"
+        | "discord"
+        | "gear"
+        | "github"
+        | "google"
+        | "help"
+        | "left"
+        | "open-folder"
+        | "person-card"
+        | "plus"
+        | "profile"
+        | "search"
+        | "snowflake"
+        | "twitch"
+        | "youtube";
     size?: number;
     viewBoxSize?: number;
 }
@@ -9,7 +25,7 @@ export function Icon({
     className,
     icon,
     size = 15,
-    viewBoxSize = 17
+    viewBoxSize = 16
 }: IconProps) {
     return (
         <svg
@@ -18,7 +34,7 @@ export function Icon({
             height={size}
             viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}
         >
-            <use href={`/images/icons/minify/${icon}.min.svg#icon`}></use>
+            <use href={`/images/icons/${icon}.min.svg#icon`}></use>
         </svg>
     );
 }

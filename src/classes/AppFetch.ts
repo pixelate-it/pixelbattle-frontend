@@ -3,9 +3,9 @@ import type {
     ApiErrorResponse,
     ApiInfo,
     ApiResponse,
-    ApiTags,
     PixelInfo,
-    ProfileInfo
+    ProfileInfo,
+    ProfileSearch
 } from "@interfaces";
 import { useNotificationsStore, useProfileStore } from "@stores";
 import { ServerNotificationMap } from "@utils";
@@ -52,25 +52,13 @@ export class AppFetch {
         return AppFetch.get<ProfileInfo>(`/users/by-id/${id}`, true);
     }
 
-    public static tag(id: string): Promise<ProfileInfo> {
-        return AppFetch.get<ProfileInfo>(`/tags/by-id/${id}`, true);
+    public static search(query: string): Promise<ProfileSearch> {
+        return AppFetch.get<ProfileSearch>(`/users/search?q=${query}`);
     }
 
     public static getPixel(coordinates: Point): Promise<PixelInfo> {
         return AppFetch.get<PixelInfo>(
             `/pixels?x=${coordinates.x}&y=${coordinates.y}`
-        );
-    }
-
-    public static tags(): Promise<ApiTags> {
-        return AppFetch.get(`/pixels/tag`);
-    }
-
-    public static changeTag(tag: string): Promise<ApiResponse> {
-        return AppFetch.post(
-            `/users/${useProfileStore.getState().user?.id}/tag`,
-            { tag },
-            true
         );
     }
 

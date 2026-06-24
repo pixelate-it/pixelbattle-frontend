@@ -8,6 +8,11 @@
     place-items: center;
     background-color: rgba(0, 0, 0, 0.5);
     z-index: 999;
+
+    @media (max-width: 768px) {
+        align-items: flex-end;
+        place-items: unset;
+    }
 }
 
 .modal {
@@ -19,6 +24,15 @@
     max-width: 500px;
     max-height: 100vh;
     overflow-y: auto;
+
+    @media (max-width: 768px) {
+        width: 100%;
+        max-width: 100%;
+        max-height: 100dvh;
+        margin: 0;
+        border-radius: 8px 8px 0 0;
+        box-sizing: border-box;
+    }
 }
 
 .top {

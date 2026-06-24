@@ -1,0 +1,36 @@
+.wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 300px;
+}
+
+.hint {
+    color: var(--gray-text);
+    font-size: 14px;
+}
+
+.results {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.result {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 4px;
+    background-color: var(--window-background-2);
+    width: 100%;
+
+    &:hover {
+        background-color: var(--window-background-3);
+    }
+}
+
+.id {
+    color: var(--gray-text);
+    font-size: 12px;
+}
