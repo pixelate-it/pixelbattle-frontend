@@ -1,6 +1,12 @@
-import { type SnapshotStore, useSnapshotStore, usePlaceStore } from "@stores";
+import { useSnapshotStore, usePlaceStore, type SnapshotState } from "@stores";
 import { Viewport } from "pixi-viewport";
-import { Sprite, Point, Texture, FederatedPointerEvent } from "pixi.js";
+import {
+    Sprite,
+    Point,
+    Texture,
+    FederatedPointerEvent,
+    type Size
+} from "pixi.js";
 import { Boundary, PlaceSnapshot } from ".";
 
 export class Snapshot extends Sprite {
@@ -13,6 +19,7 @@ export class Snapshot extends Sprite {
     private startSize = new Point();
     private isCaptureMode = false;
     private startPosCM = new Point();
+    private firstClick = false;
 
     constructor(viewport: Viewport) {
         super(Texture.WHITE);
@@ -32,16 +39,22 @@ export class Snapshot extends Sprite {
         this.on("pointerupoutside", this.onDragEnd, this);
         this.on("globalpointermove", this.onPointerMove, this);
 
-        const update = (state: SnapshotStore) => {
-            this.position = state.position;
-            this.width = state.size.x;
-            this.height = state.size.y;
+        const update = (state: SnapshotState) => {
+            this.visible = false;
+            this.isCaptureMode = false;
+            if (state.currentStep === "first_capture") {
+                const placeSize = usePlaceStore.getState().image!.size;
 
-            this.visible = state.stage === "selection";
-            if (this.visible && !state.captureMode) {
+                this.position = state.firstCapturing.pos;
+                this.setSize({ width: placeSize.x, height: placeSize.y });
                 this.isCaptureMode = true;
-            } else {
-                this.isCaptureMode = false;
+                this.visible = true;
+                this.startPosCM = new Point(this.position.x, this.position.y);
+            } else if (state.currentStep === "capturing") {
+                //this.position = state.selection.pos;
+                //this.setSize(state.selection.size);
+                this.firstClick = false;
+                this.visible = true;
             }
         };
         useSnapshotStore.subscribe(update);
@@ -61,9 +74,61 @@ export class Snapshot extends Sprite {
         this.startSize = new Point(this.width, this.height);
         this.boundary = this.updateAndGetCorner(ev);
         if (this.isCaptureMode) {
+            const snapshot = useSnapshotStore.getState();
             this.startPosCM.set(pos.x, pos.y);
+            snapshot.setCapturingPos(pos);
+            this.firstClick = true;
         }
         ev.stopPropagation();
+    }
+
+    private moveFirstCapture(
+        ev: FederatedPointerEvent,
+        position: Point,
+        size: Size
+    ): [Point, Size] {
+        const parentPos = ev.getLocalPosition(this.parent!);
+
+        const x = size.width - parentPos.x;
+        const y = size.height - parentPos.y;
+
+        const xdiff = size.width - this.startPosCM.x - x;
+        const ydiff = size.height - this.startPosCM.y - y;
+
+        if (xdiff > 0) {
+            position.x = Math.round(this.startPosCM.x);
+            size.width = Math.round(xdiff);
+        } else {
+            position.x = Math.round(parentPos.x);
+            size.width = -Math.round(xdiff);
+        }
+        if (ydiff > 0) {
+            position.y = Math.round(this.startPosCM.y);
+            size.height = Math.round(ydiff);
+        } else {
+            position.y = Math.round(parentPos.y);
+            size.height = -Math.round(ydiff);
+        }
+
+        const placeSize = usePlaceStore.getState().image!.size;
+
+        if (position.x < 0) {
+            size.width += this.position.x;
+            position.x = 0;
+        }
+
+        if (position.y < 0) {
+            size.height += this.position.y;
+            position.y = 0;
+        }
+
+        if (position.x + size.width > placeSize.x)
+            size.width = placeSize.x - position.x;
+
+        if (position.y + size.height > placeSize.y)
+            size.height = placeSize.y - position.y;
+
+        return [position, size];
     }
 
     private onDragEnd(ev: FederatedPointerEvent) {
@@ -74,6 +139,7 @@ export class Snapshot extends Sprite {
         this.position.y = Math.round(this.y);
         this.width = Math.round(this.width);
         this.height = Math.round(this.height);
+        const snapshot = useSnapshotStore.getState();
 
         if (this.isCaptureMode) {
             const parentPos = ev.getLocalPosition(this.parent!);
@@ -116,23 +182,28 @@ export class Snapshot extends Sprite {
 
             if (this.position.y + this.height > size.y)
                 this.height = size.y - this.position.y;
+
+            if (this.width <= 2 && this.width <= 2) {
+                this.width = 5;
+                this.height = 5;
+                this.position.x -= Math.min(this.position.x - 5, 0);
+                this.position.y -= Math.min(this.position.y - 5, 0);
+            }
         }
 
-        if (this.width <= 0 || this.height <= 0)
+        /*if (this.width <= 2 || this.height <= 2) {
             useSnapshotStore.setState({
                 position: this.position,
-                size: new Point(this.width, this.height),
                 empty: true,
                 stage: "closing",
                 captureMode: false
             });
-        else
-            useSnapshotStore.setState({
-                position: this.position,
-                size: new Point(this.width, this.height),
-                empty: false,
-                captureMode: true
-            });
+        } else*/
+
+        snapshot.setStep("capturing");
+        snapshot.setSelectionSize(this.getSize());
+        snapshot.setSelectionPos(this.position);
+        snapshot.setEmpty(false);
     }
 
     private onPointerMove(ev: FederatedPointerEvent) {
@@ -142,6 +213,20 @@ export class Snapshot extends Sprite {
         this.updateAndGetCorner(ev);
 
         if (this.isCaptureMode) {
+            if (this.firstClick) {
+                const { firstCapturing, setCapturingPos, setCapturingSize } =
+                    useSnapshotStore.getState();
+
+                const [pos, size] = this.moveFirstCapture(
+                    ev,
+                    firstCapturing.pos,
+                    firstCapturing.size
+                );
+
+                setCapturingPos(pos);
+                setCapturingSize(size);
+            }
+
             return;
         }
 
@@ -174,7 +259,7 @@ export class Snapshot extends Sprite {
                     );
                     this.y = Math.round(
                         Math.min(
-                            this.startPos.y + this.startSize.y - 1,
+                            this.startPos.y + this.startSize.y - 2,
                             this.startPos.y + dy
                         )
                     );
@@ -197,7 +282,7 @@ export class Snapshot extends Sprite {
                     if (parentPos.x >= 0)
                         this.x = Math.round(
                             Math.min(
-                                this.startPos.x + this.startSize.x - 1,
+                                this.startPos.x + this.startSize.x - 2,
                                 this.startPos.x + dx
                             )
                         );
@@ -227,7 +312,7 @@ export class Snapshot extends Sprite {
                     if (parentPos.y >= 0)
                         this.y = Math.round(
                             Math.min(
-                                this.startPos.y + this.startSize.y - 1,
+                                this.startPos.y + this.startSize.y - 2,
                                 this.startPos.y + dy
                             )
                         );
@@ -235,7 +320,7 @@ export class Snapshot extends Sprite {
                     if (parentPos.x >= 0)
                         this.x = Math.round(
                             Math.min(
-                                this.startPos.x + this.startSize.x - 1,
+                                this.startPos.x + this.startSize.x - 2,
                                 this.startPos.x + dx
                             )
                         );
@@ -294,9 +379,7 @@ export class Snapshot extends Sprite {
                     );
             }
 
-            useSnapshotStore.setState({
-                size: new Point(this.width, this.height)
-            });
+            useSnapshotStore.getState().setSelectionSize(this.getSize());
 
             return;
         }

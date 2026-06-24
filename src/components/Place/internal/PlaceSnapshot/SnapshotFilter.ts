@@ -1,4 +1,4 @@
-import { Filter, GlProgram } from "pixi.js";
+import { Filter, GlProgram, Point, type Size } from "pixi.js";
 
 import fragment from "./shaders/fragment.glsl";
 import vertex from "./shaders/vertex.glsl";
@@ -27,14 +27,23 @@ export class SnapshotFilter extends Filter {
     updateUniforms = (viewport: Viewport) => {
         const state = useSnapshotStore.getState();
 
-        const size = state.size;
-        const position = state.position;
+        let size: Size;
+        let position: Point;
+
+        if (state.currentStep === "first_capture") {
+            size = state.firstCapturing.size;
+            position = state.firstCapturing.pos;
+        } else {
+            size = state.selection.size;
+            position = state.selection.pos;
+        }
 
         const uniforms = this.resources.uniforms.uniforms;
 
-        if (state.empty) return;
-
-        let glSize = [size.x * viewport.scale.x, size.y * viewport.scale.y];
+        let glSize = [
+            size.width * viewport.scale.x,
+            size.height * viewport.scale.y
+        ];
 
         const glPoint = viewport.toGlobal(position);
 

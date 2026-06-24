@@ -1,7 +1,7 @@
 import { useSnapshotStore } from "@stores";
 import { WindowBox, Button, TextField } from "@components";
 import styles from "./index.module.css";
-import type { Point } from "pixi.js";
+import type { Point, Size } from "pixi.js";
 import { useMemo } from "preact/hooks";
 
 export const Snapshot = () => {
@@ -27,12 +27,10 @@ export const Snapshot = () => {
     // }
 
     function getSafeScale(
-        sourceSize: Point,
+        sourceSize: Size,
         maxBytes = 128 * 1024 * 1024
     ): number {
-        const { x: w, y: h } = sourceSize;
-
-        const baseBytes = w * h * 4;
+        const baseBytes = sourceSize.width * sourceSize.height * 4;
 
         if (baseBytes === 0) return 0;
 
@@ -41,30 +39,33 @@ export const Snapshot = () => {
     }
 
     const safeScale = useMemo(() => {
-        const v = getSafeScale(snapshot.size);
+        const v = getSafeScale(snapshot.selection.size);
         if (v === 0) return 100;
         return v;
-    }, [snapshot.size]);
+    }, [snapshot.selection]);
 
     return (
         <WindowBox title="Снимок холста">
             <div className={styles.wrapper}>
-                <Button onClick={() => void snapshot.toggle()}>
-                    {snapshot.stage === "disabled" && "Выделить область"}
-                    {snapshot.stage === "selection" && "Закончить выделение"}
-                    {snapshot.stage === "closing" && "Очистить буфер"}
+                <Button onClick={() => void snapshot.uiToggle()}>
+                    {snapshot.currentStep === "disabled" && "Выделить область"}
+                    {snapshot.currentStep === "first_capture" &&
+                        "Закончить выделение"}
+                    {snapshot.currentStep === "capturing" &&
+                        "Закончить выделение"}
+                    {snapshot.currentStep === "saving" && "Очистить буфер"}
                 </Button>
                 <p class={styles.or}>или</p>
-                <Button onClick={() => void snapshot.fullScreenshot()}>
+                <Button onClick={() => void snapshot.resizeToFullPlace()}>
                     Всего холста
                 </Button>
 
-                {snapshot.stage !== "closing" ? (
+                {snapshot.currentStep !== "saving" ? (
                     <></>
                 ) : (
                     <>
                         <p class={styles.groupTitle + styles.label}>Превью</p>
-                        <img src={snapshot.toPreview().toDataURL()} alt="" />
+                        <img src={snapshot.toPreview()} alt="" />
                         <p class={styles.groupTitle + styles.label}>Действия</p>
                         <Button onClick={() => void snapshot.toFile()}>
                             Сохранить
@@ -82,7 +83,7 @@ export const Snapshot = () => {
                         if (!isNaN(ivo as any)) {
                             const v = Number(ivo);
                             const safe = Math.floor(
-                                getSafeScale(snapshot.size)
+                                getSafeScale(snapshot.selection.size)
                             );
                             snapshot.scale = v > safe ? safe : v;
                             console.log(v, snapshot.scale, safe);

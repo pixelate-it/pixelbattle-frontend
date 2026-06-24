@@ -1,136 +1,224 @@
+import { Point, type Size } from "pixi.js";
 import { create } from "zustand";
-import { Point } from "pixi.js";
 import { usePlaceStore } from "./place";
 import { useNotificationsStore } from "./notifications";
 import { ClientNotificationMap } from "@utils";
 
-// function getOptimalScale(size: Point, maxViewSize = 500): number {
-//     const { x: width, y: height } = size;
-//     const scaleX = width > 0 ? maxViewSize / width : 1;
-//     const scaleY = height > 0 ? maxViewSize / height : 1;
-//     const scale = Math.min(scaleX, scaleY);
-//     return scale > 1 ? scale : 1;
-// }z
+export type SnapshotStep =
+    | "disabled"
+    | "first_capture"
+    | "capturing"
+    | "saving";
 
-export type SnapshotStage = "disabled" | "selection" | "closing";
+export interface SnapshotState {
+    currentStep: SnapshotStep;
+    selection: {
+        pos: Point;
+        size: Size;
+    };
+    firstCapturing: {
+        pos: Point;
+        size: Size;
+    };
 
-export interface SnapshotStore {
-    empty: boolean;
-    stage: SnapshotStage;
-    captureMode: boolean;
-    position: Point;
-    size: Point;
+    isEmpty: boolean;
     scale: number;
 
-    stop: () => void;
-    clear: () => void;
-    toggle: () => void;
-    fullScreenshot: () => void;
-    toPreview: () => HTMLCanvasElement;
-    toClipboard: (scaleLimit?: number) => Promise<void>;
-    toFile: (scaleLimit?: number) => Promise<void>;
+    uiToggle: () => void;
+
+    setStep: (step: SnapshotStep) => void;
+    setEmpty: (isEmpty: boolean) => void;
+    setSelectionPos: (pos: Point) => void;
+    setSelectionSize: (size: Size) => void;
+
+    setCapturingPos: (pos: Point) => void;
+    setCapturingSize: (size: Size) => void;
+
+    resizeToFullPlace: () => void;
+
+    toPreview: () => string;
+    toClipboard: () => Promise<void>;
+    toFile: () => Promise<void>;
 }
 
-export const useSnapshotStore = create<SnapshotStore>((set, get) => ({
-    empty: true,
-    stage: "disabled",
-    captureMode: false,
-    position: new Point(),
-    size: new Point(),
-    scale: 5,
-    stop: () => {
-        const { clear } = get();
-        clear();
-        set({ stage: "disabled" });
-    },
-    clear: () => {
-        set({
-            position: new Point(),
-            size: new Point(1, 1),
-            empty: true,
-            captureMode: false
-        });
-    },
-    toggle: () => {
-        const { stage, clear, stop } = get();
-        clear();
-
-        if (stage === "disabled") {
-            const size = usePlaceStore.getState().image!.size;
-            console.log(size);
-            set({ stage: "selection", position: new Point(0, 0), size });
-        } else if (stage === "selection") {
-            set({ stage: "closing", empty: false });
-        } else {
-            set({ stage: "disabled", empty: false });
-            stop();
+export const useSnapshotStore = create<SnapshotState>((set, get) => ({
+    currentStep: "disabled",
+    selection: {
+        pos: new Point(),
+        size: {
+            width: 0,
+            height: 0
         }
     },
-    fullScreenshot: () => {
+    firstCapturing: {
+        pos: new Point(),
+        size: {
+            width: 0,
+            height: 0
+        }
+    },
+    isEmpty: true,
+    scale: 1,
+
+    uiToggle() {
+        const { currentStep } = get();
+
+        const clear = () => {
+            set({
+                selection: {
+                    pos: new Point(0, 0),
+                    size: {
+                        width: 0,
+                        height: 0
+                    }
+                },
+                firstCapturing: {
+                    pos: new Point(0, 0),
+                    size: {
+                        width: 0,
+                        height: 0
+                    }
+                }
+            });
+        };
+
+        if (currentStep === "disabled") {
+            clear();
+            set({
+                currentStep: "first_capture"
+            });
+        }
+        if (currentStep === "first_capture") {
+            set({
+                currentStep: "disabled"
+            });
+        }
+        if (currentStep === "capturing")
+            set({
+                currentStep: "saving"
+            });
+        if (currentStep === "saving")
+            set({
+                currentStep: "disabled"
+            });
+    },
+
+    setEmpty(isEmpty) {
+        set({ isEmpty });
+    },
+    setStep(currentStep) {
+        set({ currentStep });
+    },
+
+    setSelectionPos(pos) {
+        const { selection } = get();
+        set({
+            selection: {
+                ...selection,
+                pos
+            }
+        });
+    },
+    setSelectionSize(size) {
+        const { selection } = get();
+        set({
+            selection: {
+                ...selection,
+                size
+            }
+        });
+    },
+
+    setCapturingPos(pos) {
+        const { firstCapturing } = get();
+        set({
+            firstCapturing: {
+                ...firstCapturing,
+                pos
+            }
+        });
+    },
+    setCapturingSize(size) {
+        const { firstCapturing } = get();
+        set({
+            firstCapturing: {
+                ...firstCapturing,
+                size
+            }
+        });
+    },
+
+    resizeToFullPlace() {
+        const { setSelectionSize, setSelectionPos } = get();
         const image = usePlaceStore.getState().image;
         if (!image) return;
 
-        const { stop, toClipboard } = get();
-        stop();
-
-        set({ size: new Point(image.size.x, image.size.y) });
-        toClipboard();
-        set({ empty: false });
+        setSelectionSize({
+            width: image.size.x,
+            height: image.size.y
+        });
+        setSelectionPos(new Point(0, 0));
+        set({ isEmpty: false });
     },
+
     toPreview() {
         const image = usePlaceStore.getState().image;
-        const { position, size } = get();
+        const { selection } = get();
+
+        const { pos: position, size } = selection;
 
         const upscale = Math.min(
-            100 / Math.max(size.x, 1),
-            100 / Math.max(size.y, 1)
+            100 / Math.max(size.width, 1),
+            100 / Math.max(size.height, 1)
         );
 
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d")!;
 
-        canvas.width = size.x * upscale;
-        canvas.height = size.y * upscale;
+        canvas.width = size.width * upscale;
+        canvas.height = size.height * upscale;
 
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(
             image!.canvas,
             position.x,
             position.y,
-            size.x,
-            size.y,
+            size.width,
+            size.height,
             0,
             0,
-            size.x * upscale,
-            size.y * upscale
+            size.width * upscale,
+            size.height * upscale
         );
 
-        return canvas;
+        return canvas.toDataURL();
     },
-    toClipboard: async () => {
+    async toClipboard() {
         const image = usePlaceStore.getState().image;
-        const { position, size, scale } = get();
+        const { selection, scale } = get();
         const { addNotification } = useNotificationsStore.getState();
+
+        const { pos: position, size } = selection;
 
         if (!image) return;
 
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d")!;
 
-        canvas.width = size.x * scale;
-        canvas.height = size.y * scale;
+        canvas.width = size.width * scale;
+        canvas.height = size.height * scale;
 
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(
             image.canvas,
             position.x,
             position.y,
-            size.x,
-            size.y,
+            size.width,
+            size.height,
             0,
             0,
-            size.x * scale,
-            size.y * scale
+            size.width * scale,
+            size.height * scale
         );
 
         canvas.toBlob(async (blob) => {
@@ -150,35 +238,38 @@ export const useSnapshotStore = create<SnapshotStore>((set, get) => ({
             }
         });
     },
-    toFile: async () => {
+    async toFile() {
         const image = usePlaceStore.getState().image;
-        const { position, size, scale } = get();
+        const { selection, scale } = get();
+        const { addNotification } = useNotificationsStore.getState();
+
+        const { pos: position, size } = selection;
 
         if (!image) return;
 
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d")!;
 
-        canvas.width = size.x * scale;
-        canvas.height = size.y * scale;
+        canvas.width = size.width * scale;
+        canvas.height = size.height * scale;
 
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(
             image.canvas,
             position.x,
             position.y,
-            size.x,
-            size.y,
+            size.width,
+            size.height,
             0,
             0,
-            size.x * scale,
-            size.y * scale
+            size.width * scale,
+            size.height * scale
         );
 
         const dataURL = canvas.toDataURL("image/png");
         const link = document.createElement("a");
         link.href = dataURL;
-        link.download = `pixelbattle_snapshot_${position.x}_${position.y}_${size.x}_${size.y}.png`;
+        link.download = `pixelbattle_snapshot_${position.x}_${position.y}_${size.width}_${size.height}.png`;
         link.click();
     }
 }));

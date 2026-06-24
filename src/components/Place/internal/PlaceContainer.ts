@@ -14,7 +14,8 @@ import {
     useCooldownStore,
     useOverlayStore,
     OverlayViewMode,
-    useModalStore
+    useModalStore,
+    useSnapshotStore
 } from "@stores";
 import { ClientNotificationMap } from "@utils";
 import { PlacePointer } from "./PlacePointer";
@@ -109,6 +110,11 @@ export class PlaceContainer extends Container {
         };
 
         const color = pickColorAt();
+
+        const snapshotStep = useSnapshotStore.getState().currentStep;
+
+        if (snapshotStep === "first_capture" || snapshotStep === "capturing")
+            return;
 
         if (ev.button === 0) {
             if (picker.isEnabled.profile) {

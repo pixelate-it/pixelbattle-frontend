@@ -31,7 +31,7 @@ export class SnapshotCorner extends Container {
             const timeFix = (time - current) / (1000 / 60);
             time = current;
 
-            pulseTime += 0.05 * timeFix;
+            pulseTime += 0.1 * timeFix;
 
             this.alpha = (Math.sin(pulseTime) + 1) / 2 + 0.25;
         };

@@ -1,5 +1,5 @@
 import { Container, Point } from "pixi.js";
-import { useSnapshotStore, type SnapshotStore } from "@stores";
+import { useSnapshotStore, type SnapshotState } from "@stores";
 import type { Viewport } from "pixi-viewport";
 import { SnapshotCorner } from "./SnapshotCorner";
 import { Snapshot } from "./Snapshot";
@@ -39,17 +39,10 @@ export class PlaceSnapshot extends Container {
         this.addChild(this.leftBottomCorner);
         this.addChild(this.rightBottomCorner);
 
-        const update = (state: SnapshotStore) => {
+        const update = (state: SnapshotState) => {
             this.visible =
-                state.stage === "selection" ||
-                state.stage === "closing" ||
-                state.captureMode;
-
-            if (state.stage === "closing") {
-                this.shadow.visible = false;
-            } else {
-                this.shadow.visible = true;
-            }
+                state.currentStep === "capturing" ||
+                state.currentStep === "first_capture";
         };
         update(useSnapshotStore.getState());
         useSnapshotStore.subscribe(update);
@@ -74,32 +67,3 @@ export class PlaceSnapshot extends Container {
         );
     }
 }
-
-/*
-
-class SnapshotCorner extends Container {
-    border: Sprite;
-    background: Sprite;
-
-    constructor(size: number) {
-        super();
-
-        this.background = new Sprite(Texture.WHITE);
-        this.background.width = size;
-        this.background.height = size;
-        this.background.tint = 0xb2d8d8;
-        this.background.anchor.set(0.5);
-
-        this.border = new Sprite(Texture.WHITE);
-        this.border.width = size + 0.25;
-        this.border.height = size + 0.25;
-        this.border.tint = 0x000000;
-        this.border.anchor.set(0.5);
-
-        this.addChild(this.border);
-        this.addChild(this.background);
-        this.interactive = false;
-        this.interactiveChildren = false;
-    }
-}
-*/
