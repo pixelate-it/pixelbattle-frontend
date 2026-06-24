@@ -61,7 +61,7 @@ export class PlaceView extends Sprite {
         this.emit("hover", point);
     }
 
-    private onPointerOut(event: FederatedPointerEvent) {
+    private onPointerOut(_: FederatedPointerEvent) {
         this.emit("out");
     }
 

@@ -1,7 +1,6 @@
-import { Container, Point, Shader, Sprite, Texture } from "pixi.js";
-import { useSnapshotStore, usePlaceStore, type SnapshotStore } from "@stores";
+import { Container, Point } from "pixi.js";
+import { useSnapshotStore, type SnapshotStore } from "@stores";
 import type { Viewport } from "pixi-viewport";
-import { SnapshotFilter } from "./SnapshotFilter";
 import { SnapshotCorner } from "./SnapshotCorner";
 import { Snapshot } from "./Snapshot";
 import { SnapshotShadow } from "./SnapshotShadow";
@@ -41,7 +40,16 @@ export class PlaceSnapshot extends Container {
         this.addChild(this.rightBottomCorner);
 
         const update = (state: SnapshotStore) => {
-            this.visible = state.stage === "selection" || state.captureMode;
+            this.visible =
+                state.stage === "selection" ||
+                state.stage === "closing" ||
+                state.captureMode;
+
+            if (state.stage === "closing") {
+                this.shadow.visible = false;
+            } else {
+                this.shadow.visible = true;
+            }
         };
         update(useSnapshotStore.getState());
         useSnapshotStore.subscribe(update);

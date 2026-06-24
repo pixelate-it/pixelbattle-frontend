@@ -26,6 +26,7 @@ export interface SnapshotStore {
     clear: () => void;
     toggle: () => void;
     fullScreenshot: () => void;
+    toPreview: () => HTMLCanvasElement;
     toClipboard: (scaleLimit?: number) => Promise<void>;
     toFile: (scaleLimit?: number) => Promise<void>;
 }
@@ -75,6 +76,36 @@ export const useSnapshotStore = create<SnapshotStore>((set, get) => ({
         set({ size: new Point(image.size.x, image.size.y) });
         toClipboard();
         set({ empty: false });
+    },
+    toPreview() {
+        const image = usePlaceStore.getState().image;
+        const { position, size } = get();
+
+        const upscale = Math.min(
+            100 / Math.max(size.x, 1),
+            100 / Math.max(size.y, 1)
+        );
+
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d")!;
+
+        canvas.width = size.x * upscale;
+        canvas.height = size.y * upscale;
+
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(
+            image!.canvas,
+            position.x,
+            position.y,
+            size.x,
+            size.y,
+            0,
+            0,
+            size.x * upscale,
+            size.y * upscale
+        );
+
+        return canvas;
     },
     toClipboard: async () => {
         const image = usePlaceStore.getState().image;

@@ -23,5 +23,17 @@ export class SnapshotCorner extends Container {
         this.addChild(this.background);
         this.interactive = false;
         this.interactiveChildren = false;
+
+        let time = performance.now();
+        let pulseTime = 0;
+        this.onRender = (renderer) => {
+            const current = performance.now();
+            const timeFix = (time - current) / (1000 / 60);
+            time = current;
+
+            pulseTime += 0.05 * timeFix;
+
+            this.alpha = (Math.sin(pulseTime) + 1) / 2 + 0.25;
+        };
     }
 }

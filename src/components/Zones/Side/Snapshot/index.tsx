@@ -59,10 +59,12 @@ export const Snapshot = () => {
                     Всего холста
                 </Button>
 
-                {snapshot.empty ? (
+                {snapshot.stage !== "closing" ? (
                     <></>
                 ) : (
                     <>
+                        <p class={styles.groupTitle + styles.label}>Превью</p>
+                        <img src={snapshot.toPreview().toDataURL()} alt="" />
                         <p class={styles.groupTitle + styles.label}>Действия</p>
                         <Button onClick={() => void snapshot.toFile()}>
                             Сохранить

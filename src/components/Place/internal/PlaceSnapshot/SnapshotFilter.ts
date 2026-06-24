@@ -16,11 +16,7 @@ export class SnapshotFilter extends Filter {
             resources: {
                 uniforms: {
                     uHolePos: { value: [0, 0], type: "vec2<f32>" },
-                    uHoleSize: { value: [0, 0], type: "vec2<f32>" },
-                    uResolution: {
-                        value: [viewport.screenWidth, viewport.screenHeight],
-                        type: "vec2<f32>"
-                    }
+                    uHoleSize: { value: [0, 0], type: "vec2<f32>" }
                 }
             }
         });
@@ -42,10 +38,10 @@ export class SnapshotFilter extends Filter {
 
         const glPoint = viewport.toGlobal(position);
 
-        uniforms.uHolePos = [glPoint.x, glPoint.y];
+        uniforms.uHolePos = [
+            glPoint.x,
+            viewport.screenHeight - glPoint.y - glSize[1]
+        ];
         uniforms.uHoleSize = glSize;
-
-        uniforms.uResolution[0] = viewport.screenWidth;
-        uniforms.uResolution[1] = viewport.screenHeight;
     };
 }

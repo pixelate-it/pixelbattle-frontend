@@ -25,6 +25,7 @@ export class Snapshot extends Sprite {
         this.texture = Texture.WHITE;
         this.visible = false;
         this.alpha = 0;
+        this.tint = 0x000000;
 
         this.on("pointerdown", this.onDragStart, this);
         this.on("pointerup", this.onDragEnd, this);

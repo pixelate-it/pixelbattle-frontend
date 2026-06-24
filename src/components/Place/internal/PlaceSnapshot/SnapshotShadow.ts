@@ -1,6 +1,6 @@
-import { usePlaceStore, useSnapshotStore } from "@stores";
+import { usePlaceStore } from "@stores";
 import type { Viewport } from "pixi-viewport";
-import { Container, Sprite, Texture, type Renderer } from "pixi.js";
+import { Sprite, Texture } from "pixi.js";
 import { SnapshotFilter } from "./SnapshotFilter";
 
 export class SnapshotShadow extends Sprite {
