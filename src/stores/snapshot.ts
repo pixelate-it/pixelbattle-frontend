@@ -149,7 +149,7 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
     },
 
     resizeToFullPlace() {
-        const { setSelectionSize, setSelectionPos } = get();
+        const { setSelectionSize, setSelectionPos, setEmpty, setStep } = get();
         const image = usePlaceStore.getState().image;
         if (!image) return;
 
@@ -158,7 +158,8 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
             height: image.size.y
         });
         setSelectionPos(new Point(0, 0));
-        set({ isEmpty: false });
+        setEmpty(false);
+        setStep("saving");
     },
 
     toPreview() {
