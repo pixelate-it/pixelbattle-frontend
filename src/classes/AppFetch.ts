@@ -51,18 +51,10 @@ export class AppFetch {
         return AppFetch.get("/game");
     }
 
-    public static patchGame({
-        name,
-        cooldown,
-        ended
-    }: Partial<
-        Pick<GameInfo, "name" | "cooldown" | "ended">
-    >): Promise<PatchedGameInfo> {
-        return AppFetch.patch<PatchedGameInfo>("/game", {
-            name,
-            cooldown,
-            ended
-        });
+    public static patchGame(
+        state: Partial<Pick<GameInfo, "name" | "cooldown" | "ended">>
+    ): Promise<PatchedGameInfo> {
+        return AppFetch.patch<PatchedGameInfo>("/game", state);
     }
 
     public static profile(): Promise<ProfileInfo> {

@@ -1,14 +1,14 @@
 import { defineConfig, loadEnv } from "vite";
 import alias from "@rollup/plugin-alias";
 import preact from "@preact/preset-vite";
+
+import glsl from "vite-plugin-glsl";
 import { preload } from "./vite";
 
 import browserslist from "browserslist";
 import { browserslistToTargets } from "lightningcss";
 
 import { resolve } from "path";
-
-import glsl from "vite-plugin-glsl";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -92,7 +92,7 @@ export default defineConfig(({ mode }) => {
                     }
                 ]
             }),
-            preact(),
+            preact({ devToolsEnabled: true, devtoolsInProd: false }),
             preload(env.VITE_BACKEND)
         ],
         build: {
