@@ -1,5 +1,5 @@
 import { bus } from "@utils/events";
-import { usePlaceStore, useWebsocketStore } from "@stores";
+import { useInfoStore, usePlaceStore, useWebsocketStore } from "@stores";
 import { AppColor } from "@classes";
 import { Point } from "pixi.js";
 
@@ -9,6 +9,29 @@ bus.on("socket:reconnect_attempt", (attempts) =>
     useWebsocketStore.setState({ attempts })
 );
 bus.on("socket:metrics", (metrics) => useWebsocketStore.setState(metrics));
+bus.on("socket:state", (state) =>
+    useInfoStore.setState((prev) => {
+        if (!prev.info) return prev;
+
+        return {
+            info: {
+                ...useInfoStore.getState().info!,
+                ...(state.name !== undefined && {
+                    name: state.name
+                }),
+                ...(state.cooldown !== undefined && {
+                    cooldown: state.cooldown
+                }),
+                ...(state.ended !== undefined && {
+                    ended: state.ended
+                }),
+                ...(state.online !== undefined && {
+                    online: state.online
+                })
+            }
+        };
+    })
+);
 bus.on("socket:pixel", ({ id, color }) => {
     const place = usePlaceStore.getState();
 

@@ -10,7 +10,7 @@
         "preview:open": "vite preview --host 0.0.0.0",
         "proto:generate": "buf generate"
     },
-    "version": "5.0.0",
+    "version": "26.5.25",
     "homepage": "https://github.com/pixelate-it/pixelbattle-frontend#readme",
     "repository": {
         "type": "git",

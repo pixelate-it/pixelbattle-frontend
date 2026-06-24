@@ -1,4 +1,4 @@
-export interface ApiInfo {
+export interface GameInfo {
     name: string;
     ended: boolean;
     cooldown: number;
@@ -7,4 +7,9 @@ export interface ApiInfo {
         width: number;
         height: number;
     };
+}
+
+export interface PatchedGameInfo extends Omit<GameInfo, "canvas" | "online"> {
+    width: number;
+    height: number;
 }

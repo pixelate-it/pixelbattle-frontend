@@ -17,11 +17,9 @@ export async function bootstrap() {
     ]);
 
     AppWebSocket.connect();
-    const info = setInterval(() => useInfoStore.getState().fetchInfo(), 30000);
 
     cleanup = () => {
         AppWebSocket.close();
-        clearInterval(info);
         bus.all.clear();
         cleanup = null;
     };

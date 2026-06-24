@@ -1,23 +1,35 @@
 async function solve(challenge: string, difficulty: number) {
-    const prefix = "0".repeat(difficulty);
+    const encoder = new TextEncoder();
     let nonce = 0;
 
     while (true) {
         const attempt = `${challenge}${nonce}`;
         const buffer = await crypto.subtle.digest(
             "SHA-256",
-            new TextEncoder().encode(attempt)
+            encoder.encode(attempt)
         );
-        const hash = Array.from(new Uint8Array(buffer))
-            .map((b) => b.toString(16).padStart(2, "0"))
-            .join("");
 
-        if (hash.startsWith(prefix)) {
+        if (checkDifficulty(new Uint8Array(buffer), difficulty)) {
             self.postMessage({ nonce: nonce.toString() });
+
             return;
         }
         nonce++;
     }
+}
+
+function checkDifficulty(hash: Uint8Array, difficulty: number) {
+    const fullBytes = Math.floor(difficulty / 2);
+
+    for (let i = 0; i < fullBytes; i++) {
+        if (hash[i] !== 0) return false;
+    }
+
+    if (difficulty % 2) {
+        if ((hash[fullBytes] & 0xf0) !== 0) return false;
+    }
+
+    return true;
 }
 
 self.onmessage = ({ data }) => solve(data.challenge, data.difficulty);

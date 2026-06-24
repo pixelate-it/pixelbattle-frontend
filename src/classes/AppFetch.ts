@@ -1,8 +1,9 @@
 import type { Point } from "pixi.js";
 import type {
     ApiErrorResponse,
-    ApiInfo,
     ApiResponse,
+    GameInfo,
+    PatchedGameInfo,
     PixelInfo,
     ProfileInfo,
     ProfileSearch
@@ -10,6 +11,12 @@ import type {
 import { useNotificationsStore, useProfileStore } from "@stores";
 import { ServerNotificationMap } from "@utils";
 import { config } from "@config";
+
+declare global {
+    interface Window {
+        AppFetch: typeof AppFetch;
+    }
+}
 
 export class AppFetch {
     private static isRefreshing = false;
@@ -40,8 +47,22 @@ export class AppFetch {
         });
     }
 
-    public static info(): Promise<ApiInfo> {
+    public static info(): Promise<GameInfo> {
         return AppFetch.get("/game");
+    }
+
+    public static patchGame({
+        name,
+        cooldown,
+        ended
+    }: Partial<
+        Pick<GameInfo, "name" | "cooldown" | "ended">
+    >): Promise<PatchedGameInfo> {
+        return AppFetch.patch<PatchedGameInfo>("/game", {
+            name,
+            cooldown,
+            ended
+        });
     }
 
     public static profile(): Promise<ProfileInfo> {
@@ -95,6 +116,12 @@ export class AppFetch {
     private static delete = <T extends object>(url: string) =>
         AppFetch.fetch<T>({ url, method: "DELETE", withCredentials: true });
 
+    private static patch = <T extends object>(
+        url: string,
+        body: unknown,
+        withCredentials = true
+    ) => AppFetch.fetch<T>({ url, method: "PATCH", withCredentials, body });
+
     private static post = <T extends object>(
         url: string,
         body: unknown,
@@ -108,7 +135,7 @@ export class AppFetch {
 
     private static async fetch<T extends object>(options: {
         url: string;
-        method: "POST" | "PUT" | "GET" | "DELETE";
+        method: "PATCH" | "POST" | "PUT" | "GET" | "DELETE";
         withCredentials: boolean;
         body?: unknown;
     }): Promise<T> {
@@ -170,20 +197,24 @@ export class AppFetch {
 
     private static baseFetch(options: {
         url: string;
-        method: "POST" | "PUT" | "GET" | "DELETE";
+        method: "PATCH" | "POST" | "PUT" | "GET" | "DELETE";
         withCredentials: boolean;
         body?: unknown;
     }) {
-        const isPostOrPut =
-            options.method === "POST" || options.method === "PUT";
+        const isDataTouched =
+            options.method === "PATCH" ||
+            options.method === "POST" ||
+            options.method === "PUT";
         const headers: HeadersInit = {
             "Content-Type": "application/json"
         };
 
         return fetch(new URL(options.url, config.url.api), {
             method: options.method,
-            headers: isPostOrPut ? headers : undefined,
-            body: isPostOrPut ? JSON.stringify(options.body ?? {}) : undefined,
+            headers: isDataTouched ? headers : undefined,
+            body: isDataTouched
+                ? JSON.stringify(options.body ?? {})
+                : undefined,
             credentials: options.withCredentials ? "include" : "omit"
         });
     }
@@ -203,3 +234,5 @@ export class AppFetch {
             .addNotification({ ...notification, type: "error" });
     }
 }
+
+window.AppFetch = AppFetch;

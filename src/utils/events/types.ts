@@ -21,6 +21,12 @@ export type Events = {
     "socket:error": WebSocketError | null;
     "socket:reconnect_attempt": number;
     "socket:metrics": { lastRTT: number; averageRTT: number; jitter: number };
+    "socket:state": {
+        name?: string;
+        cooldown?: number;
+        ended?: boolean;
+        online?: number;
+    };
     "socket:pixel": { id: number; color: number };
 
     "ui:notify": Omit<NotificationInfo, "id">;

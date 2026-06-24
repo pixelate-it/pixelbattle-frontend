@@ -162,6 +162,10 @@ export class AppWebSocket {
                 bus.emit("socket:metrics", { lastRTT, averageRTT, jitter });
             }
 
+            if (op.case === "state") {
+                bus.emit('socket:state', op.value)
+            }
+
             if (op.case === "pixel") {
                 bus.emit("socket:pixel", {
                     id: op.value.id,
