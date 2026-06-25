@@ -1,7 +1,9 @@
 import { useOverlayStore, type OverlayState } from "@stores";
-import { Container, Sprite, Texture } from "pixi.js";
+import { Container, Sprite, Texture, type DestroyOptions } from "pixi.js";
 import { PlaceOverlay } from "./PlaceOverlay";
 import type { Viewport } from "pixi-viewport";
+import { bus } from "@utils/events";
+import { KeyEventType, type PlaceKeyEvent } from "@utils";
 
 export class PlaceOverlays extends Container {
     sprites: Sprite[] = [];
@@ -15,6 +17,17 @@ export class PlaceOverlays extends Container {
         };
 
         this.setup(viewport);
+        bus.on("place:key_down", this.keyboardEvent);
+    }
+
+    keyboardEvent = ({ key }: PlaceKeyEvent) => {
+        if (key === KeyEventType.TOGGLE_OVERLAYS) {
+            useOverlayStore.getState().nextMode();
+        }
+    };
+
+    destroy(_?: DestroyOptions): void {
+        bus.off("place:key_down", this.keyboardEvent);
     }
 
     private setup(viewport: Viewport) {

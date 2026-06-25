@@ -1,9 +1,11 @@
-import { Container, Point } from "pixi.js";
+import { Container, Point, type DestroyOptions } from "pixi.js";
 import { useSnapshotStore, type SnapshotState } from "@stores";
 import type { Viewport } from "pixi-viewport";
 import { SnapshotCorner } from "./SnapshotCorner";
 import { Snapshot } from "./Snapshot";
 import { SnapshotShadow } from "./SnapshotShadow";
+import { bus } from "@utils/events";
+import { KeyEventType, type PlaceKeyEvent } from "@utils";
 
 export enum Boundary {
     LeftTop = 1,
@@ -46,6 +48,17 @@ export class PlaceSnapshot extends Container {
         };
         update(useSnapshotStore.getState());
         useSnapshotStore.subscribe(update);
+        bus.on("place:key_down", this.keyboardEvent);
+    }
+
+    keyboardEvent = ({ key }: PlaceKeyEvent) => {
+        if (key === KeyEventType.TOGGLE_SNAPSHOT) {
+            useSnapshotStore.getState().uiToggle();
+        }
+    };
+
+    destroy(_?: DestroyOptions): void {
+        bus.off("place:key_down", this.keyboardEvent);
     }
 
     followCorners() {

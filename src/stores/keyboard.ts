@@ -1,8 +1,8 @@
 import { config } from "@config";
-import { KeyEventType } from "@utils";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { bus } from "@utils/events";
+import { KeyEventNames, KeyEventType, KeyEventValues } from "@utils";
 
 export type KeyboardMode = "bind-select" | "disabled" | "enabled";
 
@@ -48,22 +48,29 @@ export const useKeyboardStore = create<KeyboardStore>()(
                         mode: "enabled"
                     });
                 } else if (mode === "enabled") {
-                    const keys = Object.keys(keyAliases);
-                    const values = Object.values(keyAliases);
-                    if (values.indexOf(code) === -1) return;
+                    const aliasValues = Object.values(keyAliases);
+                    const aliasKeys = Object.keys(keyAliases);
+
+                    const answer = aliasValues
+                        .filter((key) => key === code)
+                        .map((value) => aliasKeys[aliasValues.indexOf(value)])
+                        .map(
+                            (keyEventTypeName) =>
+                                KeyEventValues[
+                                    KeyEventNames.indexOf(keyEventTypeName)
+                                ]
+                        );
+                    if (answer.length === 0) return;
+
                     if (type === "keydown")
                         bus.emit("place:key_down", {
                             shiftKey: false,
-                            key: keys[
-                                values.indexOf(code) as any
-                            ] as any as KeyEventType
+                            key: answer[0] as KeyEventType
                         });
                     else
                         bus.emit("place:key_up", {
                             shiftKey: false,
-                            key: keys[
-                                values.indexOf(code) as any
-                            ] as any as KeyEventType
+                            key: answer[0] as KeyEventType
                         });
                 }
             },

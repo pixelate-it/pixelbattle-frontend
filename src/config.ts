@@ -21,14 +21,14 @@ export const config = {
         },
         keyBinds: {
             map: {
-                [KeyEventType.POINTER_LEFT]: "ArrowLeft",
-                [KeyEventType.POINTER_RIGHT]: "ArrowLeft",
-                [KeyEventType.POINTER_UP]: "ArrowLeft",
-                [KeyEventType.POINTER_DOWN]: "ArrowLeft",
-                [KeyEventType.COLOR_PICK]: "P",
-                [KeyEventType.PUT_PIXEL]: "E",
-                [KeyEventType.TOGGLE_OVERLAYS]: "O",
-                [KeyEventType.TOGGLE_SNAPSHOT]: "S"
+                [KeyEventType.VIEWPORT_LEFT]: "ArrowLeft",
+                [KeyEventType.VIEWPORT_RIGHT]: "ArrowLeft",
+                [KeyEventType.VIEWPORT_UP]: "ArrowLeft",
+                [KeyEventType.VIEWPORT_DOWN]: "ArrowLeft",
+                [KeyEventType.COLOR_PICK]: "KeyP",
+                [KeyEventType.PUT_PIXEL]: "KeyE",
+                [KeyEventType.TOGGLE_OVERLAYS]: "KeyO",
+                [KeyEventType.TOGGLE_SNAPSHOT]: "KeyS"
             },
             enableByDefault: false
         }
