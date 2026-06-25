@@ -1,8 +1,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { Point } from "pixi.js";
-import { AppImage } from "@classes";
-import { AppOverlay } from "../classes/AppOverlay";
+import { AppImage, AppOverlay } from "@classes";
 
 export async function blobToString(image: Blob): Promise<string> {
     const reader = new FileReader();

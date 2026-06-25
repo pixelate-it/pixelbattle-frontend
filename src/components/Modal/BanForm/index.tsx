@@ -28,7 +28,7 @@ export function BanForm({ userId }: BanFormProps) {
         const until =
             days !== null ? Date.now() + days * 86_400_000 : undefined;
 
-        await AppFetch.banUser(userId, reason || "Не указано", until);
+        await AppFetch.banUser(userId, reason || null, until);
         close();
     };
 

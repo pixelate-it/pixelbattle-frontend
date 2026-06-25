@@ -1,9 +1,8 @@
-export interface ApiResponse {
-    error: boolean;
-    reason: string;
+export interface BaseResponse {
+    id: string;
 }
 
-export interface ApiErrorResponse {
+export interface ErrorResponse {
     statusCode: number;
     code: string;
     message: string;

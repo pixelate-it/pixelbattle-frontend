@@ -1,4 +1,5 @@
 import { UserRole } from "./Profile";
+import type { BaseResponse } from "./Response";
 
 export interface ApiPixel {
     color: string;
@@ -9,14 +10,16 @@ export interface ApiPixel {
 export interface PixelInfo {
     x: number;
     y: number;
-    author: {
-        id: string;
-        username: string;
-        role: UserRole;
-    } | null;
+    author:
+        | (BaseResponse & {
+              username: string;
+              role: UserRole;
+          })
+        | null;
     color: number;
-    tag: {
-        id: string;
-        name: string;
-    } | null;
+    tag:
+        | (BaseResponse & {
+              name: string;
+          })
+        | null;
 }

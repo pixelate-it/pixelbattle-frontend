@@ -1,16 +1,16 @@
 import { create } from "zustand";
 import { AppFetch } from "@classes";
-import type { ApiInfo } from "@interfaces";
+import type { GameInfo } from "@interfaces";
 
 export interface InfoStore {
-    info: ApiInfo | null;
+    info: GameInfo | null;
     isLoading: boolean;
     error: string | null;
 
-    fetchInfo: () => Promise<ApiInfo>;
+    fetchInfo: () => Promise<GameInfo>;
     endGame: () => void;
     startGame: () => void;
-    setInfo: (info: ApiInfo | null) => void;
+    setInfo: (info: GameInfo | null) => void;
     clear: () => void;
 }
 
@@ -18,7 +18,7 @@ export const useInfoStore = create<InfoStore>((set, get) => ({
     info: null,
     isLoading: false,
     error: null,
-    fetchInfo: async (): Promise<ApiInfo> => {
+    fetchInfo: async (): Promise<GameInfo> => {
         const { info } = get();
 
         if (info && !get().isLoading) {
@@ -76,7 +76,7 @@ export const useInfoStore = create<InfoStore>((set, get) => ({
             }
         });
     },
-    setInfo: (info: ApiInfo | null) => {
+    setInfo: (info: GameInfo | null) => {
         set({ info });
     },
     clear: () => {

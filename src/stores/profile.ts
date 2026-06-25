@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { type ApiErrorResponse, type ProfileInfo, UserRole } from "@interfaces";
+import { type ErrorResponse, type ProfileInfo, UserRole } from "@interfaces";
 import { AppFetch } from "@classes";
 
 export interface ProfileState {
@@ -39,7 +39,7 @@ export const useProfileStore = create<ProfileState>()((set, get) => ({
         try {
             const user = await AppFetch.profile();
             set({ user, isInitialized: true });
-        } catch (error: ApiErrorResponse | unknown) {
+        } catch (error: ErrorResponse | unknown) {
             set({ isInitialized: true });
         }
     },

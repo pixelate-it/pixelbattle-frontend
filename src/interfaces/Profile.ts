@@ -1,5 +1,6 @@
-export interface ProfileInfo {
-    id: string;
+import type { BaseResponse } from "./Response";
+
+export interface ProfileInfo extends BaseResponse {
     username: string;
     email?: string;
     tag: string | null;
@@ -26,10 +27,4 @@ export enum UserRole {
     Academy = 4,
     Moderator = 5,
     Admin = 6
-}
-
-export interface BanInfo {
-    moderatorID: string;
-    timeout: number;
-    reason: string | null;
 }

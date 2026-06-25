@@ -1,7 +1,7 @@
 import type { Point } from "pixi.js";
 import type {
-    ApiErrorResponse,
-    ApiResponse,
+    Ban,
+    ErrorResponse,
     GameInfo,
     PatchedGameInfo,
     PixelInfo,
@@ -77,14 +77,18 @@ export class AppFetch {
 
     public static banUser(
         id: string,
-        reason: string,
+        reason: string | null,
         until?: number
-    ): Promise<ApiResponse> {
-        return AppFetch.post("/bans", { id, reason, until }, true);
+    ): Promise<Ban> {
+        return AppFetch.post<Ban>("/bans", { id, reason, until }, true);
     }
 
-    public static unbanUser(id: string): Promise<ApiResponse> {
+    public static unbanUser(id: string): Promise<unknown> {
         return AppFetch.delete(`/bans/${id}`);
+    }
+
+    public static checkBan(id: string): Promise<Ban> {
+        return AppFetch.get(`/bans/${id}`, true);
     }
 
     public static async refreshToken(): Promise<void> {
@@ -169,7 +173,7 @@ export class AppFetch {
         const data = JSON.parse(text);
 
         if (!response.ok) {
-            AppFetch.processError(data as ApiErrorResponse);
+            AppFetch.processError(data as ErrorResponse);
 
             throw data;
         }
@@ -211,7 +215,7 @@ export class AppFetch {
         });
     }
 
-    private static processError(error: ApiErrorResponse) {
+    private static processError(error: ErrorResponse) {
         let notification = ServerNotificationMap[error.code];
 
         if (!notification) {

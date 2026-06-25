@@ -1,7 +1,7 @@
 import { useState, useEffect } from "preact/hooks";
 import { BanForm, Button } from "@components";
 import { useProfileStore, useModalStore } from "@stores";
-import { UserRole, type ProfileInfo } from "@interfaces";
+import { UserRole, type Ban, type ProfileInfo } from "@interfaces";
 import { AppFetch } from "@classes";
 import { Snowflake } from "@shared";
 import styles from "./index.module.css";
@@ -14,6 +14,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
     const [resolvedProfile, setResolvedProfile] = useState<ProfileInfo | null>(
         profile instanceof Promise ? null : profile
     );
+    const [banned, setBanned] = useState<Ban | null>(null);
     const [loading, setLoading] = useState(profile instanceof Promise);
     const { user } = useProfileStore();
     const { open, close } = useModalStore();
@@ -29,6 +30,14 @@ export function ProfileView({ profile }: ProfileViewProps) {
                 .finally(() => setLoading(false));
         }
     }, [profile]);
+
+    useEffect(() => {
+        if (!resolvedProfile?.banned) return;
+
+        AppFetch.checkBan(resolvedProfile.banned)
+            .then(setBanned)
+            .catch(() => setBanned(null));
+    }, [resolvedProfile?.banned]);
 
     if (loading) {
         return <div className={styles.wrapper}>Загрузка...</div>;
@@ -67,36 +76,85 @@ export function ProfileView({ profile }: ProfileViewProps) {
 
             <hr className={styles.separator} />
             <div className={styles.block}>
-                <div className={styles.parameter}>
-                    <div>ID</div>
-                    <div
-                        onClick={() =>
-                            navigator.clipboard.writeText(resolvedProfile.id)
-                        }
-                        style={{ cursor: "pointer" }}
-                    >
-                        {resolvedProfile.id}
-                    </div>
-                </div>
-                <div className={styles.parameter}>
-                    <div>Дата регистрации</div>
-                    <div>
-                        {new Date(
+                {[
+                    ["ID", resolvedProfile.id],
+                    [
+                        "Дата регистрации",
+                        `${new Date(
                             Snowflake.decode(resolvedProfile.id).timestamp
                         ).toLocaleString("ru-RU", {
                             day: "numeric",
                             month: "long",
-                            year: "numeric",
+                            year: "numeric"
+                        })} ${new Date(
+                            Snowflake.decode(resolvedProfile.id).timestamp
+                        ).toLocaleString("ru-RU", {
                             hour: "2-digit",
                             minute: "2-digit"
-                        })}
+                        })}`
+                    ],
+                    ["Карма", resolvedProfile.karma]
+                ].map(([name, value], index) => (
+                    <div className={styles.parameter} key={index}>
+                        <div>{name}</div>
+                        <div
+                            onClick={
+                                !index
+                                    ? () =>
+                                          navigator.clipboard.writeText(
+                                              resolvedProfile.id
+                                          )
+                                    : undefined
+                            }
+                            style={!index ? { cursor: "pointer" } : undefined}
+                        >
+                            {value}
+                        </div>
                     </div>
-                </div>
-                <div className={styles.parameter}>
-                    <div>Карма</div>
-                    <div>{resolvedProfile.karma}</div>
-                </div>
+                ))}
             </div>
+
+            {resolvedProfile?.banned && (
+                <>
+                    <hr className={styles.separator} />
+                    <div className={styles.block}>
+                        {[
+                            [
+                                "Блокировка",
+                                banned
+                                    ? banned.until
+                                        ? `до ${new Date(
+                                              banned.until
+                                          ).toLocaleString("ru-RU", {
+                                              day: "numeric",
+                                              month: "long",
+                                              year: "numeric"
+                                          })} ${new Date(
+                                              banned.until
+                                          ).toLocaleString("ru-RU", {
+                                              hour: "2-digit",
+                                              minute: "2-digit"
+                                          })}`
+                                        : "навсегда"
+                                    : "..."
+                            ],
+                            [
+                                "Причина",
+                                banned
+                                    ? banned.reason
+                                        ? banned.reason
+                                        : "Не указана"
+                                    : "..."
+                            ]
+                        ].map(([name, value]) => (
+                            <div className={styles.parameter}>
+                                <div>{name}</div>
+                                <div>{value}</div>
+                            </div>
+                        ))}
+                    </div>
+                </>
+            )}
 
             {Object.keys(resolvedProfile.connections).length !== 0 && (
                 <>
