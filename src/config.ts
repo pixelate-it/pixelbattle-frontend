@@ -1,4 +1,5 @@
 import { AppColor } from "@classes";
+import { KeyEventType } from "@utils/events/types";
 
 export const config = {
     defaults: {
@@ -17,6 +18,19 @@ export const config = {
         },
         settings: {
             snow: true
+        },
+        keyBinds: {
+            map: {
+                [KeyEventType.POINTER_LEFT]: "ArrowLeft",
+                [KeyEventType.POINTER_RIGHT]: "ArrowLeft",
+                [KeyEventType.POINTER_UP]: "ArrowLeft",
+                [KeyEventType.POINTER_DOWN]: "ArrowLeft",
+                [KeyEventType.COLOR_PICK]: "P",
+                [KeyEventType.PUT_PIXEL]: "E",
+                [KeyEventType.TOGGLE_OVERLAYS]: "O",
+                [KeyEventType.TOGGLE_SNAPSHOT]: "S"
+            },
+            enableByDefault: false
         }
     },
     time: {

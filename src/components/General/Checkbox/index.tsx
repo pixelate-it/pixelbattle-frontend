@@ -4,9 +4,15 @@ import styles from "./index.module.css";
 interface CheckboxProps extends PropsWithChildren {
     name: string;
     onChange: (value: boolean) => void;
+    syncValue?: boolean;
 }
 
-export function Checkbox({ children, onChange, name }: CheckboxProps) {
+export function Checkbox({
+    children,
+    onChange,
+    name,
+    syncValue
+}: CheckboxProps) {
     return (
         <div class={styles.wrapper}>
             <input
@@ -16,6 +22,7 @@ export function Checkbox({ children, onChange, name }: CheckboxProps) {
                 onChange={(event) =>
                     onChange(Boolean(event.currentTarget.checked))
                 }
+                value={(syncValue as any as string) ?? ""}
             />
 
             <label for={name} class={styles.label}>

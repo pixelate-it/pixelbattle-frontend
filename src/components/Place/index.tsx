@@ -23,7 +23,7 @@ export function Place() {
         keyboard.addEventListeners();
 
         return () => {
-            keyboard.removeEventListeners();
+            keyboard.remEventListeners();
             instance?.destroy();
         };
     }, [isLoading]);

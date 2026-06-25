@@ -1,73 +1,85 @@
+import { config } from "@config";
+import { KeyEventType } from "@utils/events/types";
 import { create } from "zustand";
-import { KeyboardPipe } from "@utils";
+import { persist } from "zustand/middleware";
+import { bus } from "@utils/events";
+
+export type KeyboardMode = "bind-select" | "disabled" | "enabled";
 
 export interface KeyboardStore {
-    pipe: KeyboardPipe;
-    isListening: boolean;
-    listeners: {
-        keydown: ((event: KeyboardEvent) => void) | null;
-        keyup: ((event: KeyboardEvent) => void) | null;
-    };
+    mode: KeyboardMode;
+    bindSelectKey: KeyEventType;
+    keyAliases: Record<KeyEventType, string>;
 
+    setEnable: (value: boolean) => void;
+    selectKey: (keyType: KeyEventType) => void;
+    onEvent: (event: KeyboardEvent) => void;
     addEventListeners: () => void;
-    removeEventListeners: () => void;
+    remEventListeners: () => void;
 }
 
-export const useKeyboardStore = create<KeyboardStore>((set, get) => ({
-    pipe: new KeyboardPipe(),
-    isListening: false,
-    listeners: {
-        keydown: null,
-        keyup: null
-    },
-    addEventListeners: () => {
-        const state = get();
+export const useKeyboardStore = create<KeyboardStore>()(
+    persist(
+        (set, get) => ({
+            mode: "disabled",
+            bindSelectKey: KeyEventType.COLOR_PICK,
+            keyAliases: config.defaults.keyBinds.map,
+            setEnable(isKeyBindsEnable) {
+                set({
+                    mode: isKeyBindsEnable ? "enabled" : "disabled"
+                });
+            },
+            selectKey(keyType) {
+                set({
+                    mode: "bind-select",
+                    bindSelectKey: keyType
+                });
+            },
+            onEvent(event) {
+                const { mode, bindSelectKey, keyAliases } = get();
+                const { code, type } = event;
 
-        if (state.isListening) {
-            console.warn("Keyboard listeners already added");
-            return;
+                if (mode === "bind-select") {
+                    set({
+                        keyAliases: {
+                            ...keyAliases,
+                            [bindSelectKey]: code
+                        },
+                        mode: "enabled"
+                    });
+                } else if (mode === "enabled") {
+                    const keys = Object.keys(keyAliases);
+                    const values = Object.values(keyAliases);
+                    if (values.indexOf(code) === -1) return;
+                    if (type === "keydown")
+                        bus.emit("place:key_down", {
+                            shiftKey: false,
+                            key: keys[
+                                values.indexOf(code) as any
+                            ] as any as KeyEventType
+                        });
+                    else
+                        bus.emit("place:key_up", {
+                            shiftKey: false,
+                            key: keys[
+                                values.indexOf(code) as any
+                            ] as any as KeyEventType
+                        });
+                }
+            },
+            addEventListeners() {
+                const { onEvent } = get();
+                document.addEventListener("keydown", onEvent);
+                document.addEventListener("keyup", onEvent);
+            },
+            remEventListeners() {
+                const { onEvent } = get();
+                document.removeEventListener("keydown", onEvent);
+                document.removeEventListener("keyup", onEvent);
+            }
+        }),
+        {
+            name: "keyboard"
         }
-
-        const handleKeyEvent = (event: KeyboardEvent) => {
-            state.pipe.emit(event);
-        };
-
-        const listeners = {
-            keydown: handleKeyEvent,
-            keyup: handleKeyEvent
-        };
-
-        document.addEventListener("keydown", listeners.keydown);
-        document.addEventListener("keyup", listeners.keyup);
-
-        set({
-            isListening: true,
-            listeners
-        });
-
-        console.log("Keyboard listeners added");
-    },
-
-    removeEventListeners: () => {
-        const { isListening, listeners } = get();
-
-        if (!isListening) {
-            console.warn("No keyboard listeners to remove");
-            return;
-        }
-
-        if (listeners.keydown) {
-            document.removeEventListener("keydown", listeners.keydown);
-        }
-        if (listeners.keyup) {
-            document.removeEventListener("keyup", listeners.keyup);
-        }
-
-        set({
-            isListening: false,
-            listeners: { keydown: null, keyup: null }
-        });
-
-        console.log("Keyboard listeners removed");
-    }
-}));
+    )
+);

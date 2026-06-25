@@ -1,0 +1,13 @@
+.line {
+    display: flex;
+    min-width: 100%;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.keysList {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}

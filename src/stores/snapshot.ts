@@ -242,7 +242,6 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
     async toFile() {
         const image = usePlaceStore.getState().image;
         const { selection, scale } = get();
-        const { addNotification } = useNotificationsStore.getState();
 
         const { pos: position, size } = selection;
 
