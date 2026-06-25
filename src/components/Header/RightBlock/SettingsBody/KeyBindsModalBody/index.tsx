@@ -1,8 +1,8 @@
-import { KeyEventType } from "@utils/events/types";
 import {
     keyElementToUiName,
-    keyElementToUiNameKeys
-} from "../../../../../values";
+    keyElementToUiNameKeys,
+    KeyEventType
+} from "@utils";
 import styles from "./index.module.css";
 import { SelectKeyButton } from "../../../../General/SelectKeyButton";
 

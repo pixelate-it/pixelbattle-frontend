@@ -1,5 +1,5 @@
 import { config } from "@config";
-import { KeyEventType } from "@utils/events/types";
+import { KeyEventType } from "@utils";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { bus } from "@utils/events";
@@ -15,7 +15,7 @@ export interface KeyboardStore {
     selectKey: (keyType: KeyEventType) => void;
     onEvent: (event: KeyboardEvent) => void;
     addEventListeners: () => void;
-    remEventListeners: () => void;
+    removeEventListeners: () => void;
 }
 
 export const useKeyboardStore = create<KeyboardStore>()(
@@ -72,7 +72,7 @@ export const useKeyboardStore = create<KeyboardStore>()(
                 document.addEventListener("keydown", onEvent);
                 document.addEventListener("keyup", onEvent);
             },
-            remEventListeners() {
+            removeEventListeners() {
                 const { onEvent } = get();
                 document.removeEventListener("keydown", onEvent);
                 document.removeEventListener("keyup", onEvent);

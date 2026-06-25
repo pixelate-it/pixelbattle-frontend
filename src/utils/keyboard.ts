@@ -1,4 +1,18 @@
-import { KeyEventType } from "./utils/events/types";
+export enum KeyEventType {
+    POINTER_LEFT = 1,
+    POINTER_RIGHT,
+    POINTER_UP,
+    POINTER_DOWN,
+    COLOR_PICK,
+    PUT_PIXEL,
+    TOGGLE_OVERLAYS,
+    TOGGLE_SNAPSHOT
+}
+
+export type PlaceKeyEvent = {
+    shiftKey: boolean;
+    key: KeyEventType;
+};
 
 export const keyElementToUiName: Record<KeyEventType, string> = {
     [KeyEventType.POINTER_LEFT]: "Курсор влево",

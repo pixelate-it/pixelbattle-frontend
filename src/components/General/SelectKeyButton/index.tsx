@@ -1,4 +1,4 @@
-import type { KeyEventType } from "@utils/events/types";
+import type { KeyEventType } from "@utils";
 import { Button } from "../Button";
 import { useKeyboardStore } from "@stores";
 

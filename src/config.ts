@@ -1,5 +1,5 @@
 import { AppColor } from "@classes";
-import { KeyEventType } from "@utils/events/types";
+import { KeyEventType } from "@utils";
 
 export const config = {
     defaults: {

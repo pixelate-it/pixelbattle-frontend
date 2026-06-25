@@ -1,21 +1,6 @@
 import type { NotificationInfo } from "@stores";
+import type { PlaceKeyEvent } from "@utils";
 import { WebSocketError, WebSocketStatus } from "@interfaces";
-
-export enum KeyEventType {
-    POINTER_LEFT = 1,
-    POINTER_RIGHT,
-    POINTER_UP,
-    POINTER_DOWN,
-    COLOR_PICK,
-    PUT_PIXEL,
-    TOGGLE_OVERLAYS,
-    TOGGLE_SNAPSHOT
-}
-
-export type PlaceKeyEvent = {
-    shiftKey: boolean;
-    key: KeyEventType;
-};
 
 export type Events = {
     "socket:status": WebSocketStatus;
