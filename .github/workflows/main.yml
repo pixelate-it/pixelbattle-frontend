@@ -19,8 +19,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      VITE_BACKEND: "https://next-api.pixelbattle.fun"
-      NODE_VERSION: "24.12"
+      VITE_BACKEND: "https://api.pixelbattle.fun"
+      NODE_VERSION: "26.3"
     steps:
       - uses: actions/checkout@v5
         with:
