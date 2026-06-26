@@ -16,7 +16,7 @@ export const SelectKeyButton = ({ keyType }: Props) => {
                     keyboard.selectKey(keyType);
                 }}
             >
-                {keyboard.keyAliases[keyType]}
+                {keyboard.keyAliases[keyType] ?? "Не назначена"}
             </Button>
         </>
     );

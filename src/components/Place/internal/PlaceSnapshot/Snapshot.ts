@@ -184,10 +184,20 @@ export class Snapshot extends Sprite {
                 this.height = size.y - this.position.y;
 
             if (this.width <= 2 && this.width <= 2) {
-                this.width = 5;
-                this.height = 5;
-                this.position.x -= Math.min(this.position.x - 5, 0);
-                this.position.y -= Math.min(this.position.y - 5, 0);
+                this.width = 10;
+                this.height = 10;
+                this.position.x =
+                    this.position.x - 5 < 0 ? 0 : this.position.x - 5;
+                this.position.y =
+                    this.position.y - 5 < 0 ? 0 : this.position.y - 5;
+                this.position.x -=
+                    this.position.x + this.width > size.x
+                        ? this.position.x + this.width - size.x
+                        : 0;
+                this.position.y -=
+                    this.position.y + this.height > size.y
+                        ? this.position.y + this.height - size.y
+                        : 0;
             }
         }
 
