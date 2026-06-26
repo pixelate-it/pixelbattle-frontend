@@ -23,6 +23,7 @@ export function Checkbox({
                     onChange(Boolean(event.currentTarget.checked))
                 }
                 value={(syncValue as any as string) ?? ""}
+                defaultValue={syncValue + ""}
             />
 
             <label for={name} class={styles.label}>

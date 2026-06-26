@@ -12,6 +12,7 @@ export interface KeyboardStore {
     keyAliases: Record<KeyEventType, string>;
 
     setEnable: (value: boolean) => void;
+    clearBinds: () => void;
     selectKey: (keyType: KeyEventType) => void;
     onEvent: (event: KeyboardEvent) => void;
     addEventListeners: () => void;
@@ -34,6 +35,12 @@ export const useKeyboardStore = create<KeyboardStore>()(
                     mode: "bind-select",
                     bindSelectKey: keyType
                 });
+            },
+            clearBinds() {
+                set({
+                    keyAliases: config.defaults.keyBinds.map
+                });
+                console.log("CLEAR");
             },
             onEvent(event) {
                 const { mode, bindSelectKey, keyAliases } = get();

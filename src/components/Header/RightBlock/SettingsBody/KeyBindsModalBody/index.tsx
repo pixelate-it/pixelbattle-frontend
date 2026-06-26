@@ -5,8 +5,11 @@ import {
 } from "@utils";
 import styles from "./index.module.css";
 import { SelectKeyButton } from "../../../../General/SelectKeyButton";
+import { Button } from "../../../../General";
+import { useKeyboardStore } from "@stores";
 
 export const KeyBindsModalBody = () => {
+    const keyboard = useKeyboardStore();
     return (
         <div className={styles.keysList}>
             {keyElementToUiNameKeys.map((value) => {
@@ -26,6 +29,14 @@ export const KeyBindsModalBody = () => {
                     </div>
                 );
             })}
+            <Button
+                onClick={() => {
+                    keyboard.clearBinds();
+                }}
+                type="danger"
+            >
+                Очистить
+            </Button>
         </div>
     );
 };

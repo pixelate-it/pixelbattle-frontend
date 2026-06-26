@@ -1,12 +1,18 @@
-import { Button, Checkbox, Parameter } from "@components";
+import { Button, Parameter } from "@components";
 import styles from "./index.module.css";
 import { useKeyboardStore, useModalStore, useWebsocketStore } from "@stores";
 import { KeyBindsModalBody } from "./KeyBindsModalBody";
+import { useEffect, useState } from "preact/hooks";
 
 export function SettingsBody() {
     const { lastRTT, averageRTT, jitter } = useWebsocketStore();
     const modal = useModalStore();
     const keyboard = useKeyboardStore();
+    const [enable, setEnable] = useState(false);
+
+    useEffect(() => {
+        setEnable(keyboard.mode === "enabled");
+    }, [keyboard.mode]);
 
     return (
         <div className={styles.wrapper}>
@@ -21,15 +27,13 @@ export function SettingsBody() {
                 />
                 <Parameter value={`${Math.round(jitter)}ms`} label={"Jitter"} />
             </div>
-            <Checkbox
-                name={""}
-                onChange={(value) => {
-                    keyboard.setEnable(value);
+            <Button
+                onClick={() => {
+                    keyboard.setEnable(!enable);
                 }}
-                syncValue={keyboard.mode === "enabled"}
             >
-                Включить горячие клавиши
-            </Checkbox>
+                {enable ? "Выключить" : "Включить"} горячие клавиши
+            </Button>
             {keyboard.mode === "enabled" && (
                 <Button
                     onClick={() => {
