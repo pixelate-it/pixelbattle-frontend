@@ -67,6 +67,9 @@ export const config = {
         size: 2,
         amount: 100
     },
+    snapshot: {
+        cornerSize: window.innerWidth <= 768 ? 3 : 1
+    },
     overlay: {
         defaultOpacity: 60
     },

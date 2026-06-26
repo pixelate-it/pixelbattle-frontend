@@ -6,6 +6,7 @@ import { Snapshot } from "./Snapshot";
 import { SnapshotShadow } from "./SnapshotShadow";
 import { bus } from "@utils/events";
 import { KeyEventType, type PlaceKeyEvent } from "@utils";
+import { config } from "@config";
 
 export enum Boundary {
     LeftTop = 1,
@@ -63,20 +64,20 @@ export class PlaceSnapshot extends Container {
 
     followCorners() {
         this.leftTopCorner.position = new Point(
-            this.snapshot.x + 0.5,
-            this.snapshot.y + 0.5
+            this.snapshot.x,
+            this.snapshot.y
         );
         this.rightTopCorner.position = new Point(
-            this.snapshot.x + this.snapshot.width - 0.5,
-            this.snapshot.y + 0.5
+            this.snapshot.x + this.snapshot.width,
+            this.snapshot.y
         );
         this.leftBottomCorner.position = new Point(
-            this.snapshot.x + 0.5,
-            this.snapshot.y + this.snapshot.height - 0.5
+            this.snapshot.x,
+            this.snapshot.y + this.snapshot.height
         );
         this.rightBottomCorner.position = new Point(
-            this.snapshot.x + this.snapshot.width - 0.5,
-            this.snapshot.y + this.snapshot.height - 0.5
+            this.snapshot.x + this.snapshot.width,
+            this.snapshot.y + this.snapshot.height
         );
     }
 }

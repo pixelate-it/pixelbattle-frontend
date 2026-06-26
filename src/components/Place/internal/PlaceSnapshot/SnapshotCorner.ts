@@ -1,3 +1,4 @@
+import { config } from "@config";
 import { Container, Sprite, Texture } from "pixi.js";
 
 export class SnapshotCorner extends Container {
@@ -14,8 +15,8 @@ export class SnapshotCorner extends Container {
         this.background.anchor.set(0.5);
 
         this.border = new Sprite(Texture.WHITE);
-        this.border.width = size + 0.25;
-        this.border.height = size + 0.25;
+        this.border.width = size + config.snapshot.cornerSize / 4;
+        this.border.height = size + config.snapshot.cornerSize / 4;
         this.border.tint = 0x004c4c;
         this.border.anchor.set(0.5);
 

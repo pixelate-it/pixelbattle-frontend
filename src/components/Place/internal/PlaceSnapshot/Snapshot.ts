@@ -8,12 +8,13 @@ import {
     type Size
 } from "pixi.js";
 import { Boundary, PlaceSnapshot } from ".";
+import { config } from "@config";
 
 export class Snapshot extends Sprite {
     private dragging = false;
     private dragOffset = new Point();
     private viewport: Viewport;
-    private edgeSize = 1;
+    private edgeSize = config.snapshot.cornerSize;
     private boundary: Boundary | undefined;
     private startPos = new Point();
     private startSize = new Point();
@@ -247,20 +248,29 @@ export class Snapshot extends Sprite {
             switch (this.boundary) {
                 case Boundary.RightBottom:
                     this.width = Math.round(
-                        Math.max(2, Math.min(dx, size.x - this.startPos.x))
+                        Math.max(
+                            this.edgeSize * 2,
+                            Math.min(dx, size.x - this.startPos.x)
+                        )
                     );
                     this.height = Math.round(
-                        Math.max(2, Math.min(dy, size.y - this.startPos.y))
+                        Math.max(
+                            this.edgeSize * 2,
+                            Math.min(dy, size.y - this.startPos.y)
+                        )
                     );
                     break;
 
                 case Boundary.RightTop:
                     this.width = Math.round(
-                        Math.max(2, Math.min(dx, size.x - this.startPos.x))
+                        Math.max(
+                            this.edgeSize * 2,
+                            Math.min(dx, size.x - this.startPos.x)
+                        )
                     );
                     this.height = Math.round(
                         Math.max(
-                            2,
+                            this.edgeSize * 2,
                             Math.min(
                                 this.startSize.y - dy,
                                 this.startPos.y + this.startSize.y
@@ -269,7 +279,9 @@ export class Snapshot extends Sprite {
                     );
                     this.y = Math.round(
                         Math.min(
-                            this.startPos.y + this.startSize.y - 2,
+                            this.startPos.y +
+                                this.startSize.y -
+                                this.edgeSize * 2,
                             this.startPos.y + dy
                         )
                     );
@@ -278,7 +290,7 @@ export class Snapshot extends Sprite {
                 case Boundary.LeftBottom:
                     this.width = Math.round(
                         Math.max(
-                            2,
+                            this.edgeSize * 2,
                             Math.min(
                                 this.startSize.x - dx,
                                 this.startPos.x + this.startSize.x
@@ -286,13 +298,18 @@ export class Snapshot extends Sprite {
                         )
                     );
                     this.height = Math.round(
-                        Math.max(2, Math.min(dy, size.y - this.startPos.y))
+                        Math.max(
+                            this.edgeSize * 2,
+                            Math.min(dy, size.y - this.startPos.y)
+                        )
                     );
 
                     if (parentPos.x >= 0)
                         this.x = Math.round(
                             Math.min(
-                                this.startPos.x + this.startSize.x - 2,
+                                this.startPos.x +
+                                    this.startSize.x -
+                                    this.edgeSize * 2,
                                 this.startPos.x + dx
                             )
                         );
@@ -301,7 +318,7 @@ export class Snapshot extends Sprite {
                 case Boundary.LeftTop:
                     this.width = Math.round(
                         Math.max(
-                            2,
+                            this.edgeSize * 2,
                             Math.min(
                                 this.startSize.x - dx,
                                 this.startPos.x + this.startSize.x
@@ -311,7 +328,7 @@ export class Snapshot extends Sprite {
 
                     this.height = Math.round(
                         Math.max(
-                            2,
+                            this.edgeSize * 2,
                             Math.min(
                                 this.startSize.y - dy,
                                 this.startPos.y + this.startSize.y
@@ -322,7 +339,9 @@ export class Snapshot extends Sprite {
                     if (parentPos.y >= 0)
                         this.y = Math.round(
                             Math.min(
-                                this.startPos.y + this.startSize.y - 2,
+                                this.startPos.y +
+                                    this.startSize.y -
+                                    this.edgeSize * 2,
                                 this.startPos.y + dy
                             )
                         );
@@ -330,7 +349,9 @@ export class Snapshot extends Sprite {
                     if (parentPos.x >= 0)
                         this.x = Math.round(
                             Math.min(
-                                this.startPos.x + this.startSize.x - 2,
+                                this.startPos.x +
+                                    this.startSize.x -
+                                    this.edgeSize * 2,
                                 this.startPos.x + dx
                             )
                         );
@@ -338,7 +359,10 @@ export class Snapshot extends Sprite {
 
                 case Boundary.Bottom:
                     this.height = Math.round(
-                        Math.max(2, Math.min(dy, size.y - this.startPos.y))
+                        Math.max(
+                            this.edgeSize * 2,
+                            Math.min(dy, size.y - this.startPos.y)
+                        )
                     );
 
                     break;
@@ -346,7 +370,7 @@ export class Snapshot extends Sprite {
                 case Boundary.Top:
                     this.height = Math.round(
                         Math.max(
-                            2,
+                            this.edgeSize * 2,
                             Math.min(
                                 this.startSize.y - dy,
                                 this.startPos.y + this.startSize.y
@@ -357,7 +381,9 @@ export class Snapshot extends Sprite {
                     if (parentPos.y >= 0)
                         this.y = Math.round(
                             Math.min(
-                                this.startPos.y + this.startSize.y - 1,
+                                this.startPos.y +
+                                    this.startSize.y -
+                                    this.edgeSize * 2,
                                 this.startPos.y + dy
                             )
                         );
@@ -366,7 +392,7 @@ export class Snapshot extends Sprite {
                 case Boundary.Left:
                     this.width = Math.round(
                         Math.max(
-                            2,
+                            this.edgeSize * 2,
                             Math.min(
                                 this.startSize.x - dx,
                                 this.startPos.x + this.startSize.x
@@ -377,7 +403,9 @@ export class Snapshot extends Sprite {
                     if (parentPos.x >= 0)
                         this.x = Math.round(
                             Math.min(
-                                this.startPos.x + this.startSize.x - 1,
+                                this.startPos.x +
+                                    this.startSize.x -
+                                    this.edgeSize * 2,
                                 this.startPos.x + dx
                             )
                         );
@@ -385,7 +413,10 @@ export class Snapshot extends Sprite {
 
                 case Boundary.Right:
                     this.width = Math.round(
-                        Math.max(2, Math.min(dx, size.x - this.startPos.x))
+                        Math.max(
+                            this.edgeSize * 2,
+                            Math.min(dx, size.x - this.startPos.x)
+                        )
                     );
             }
 
