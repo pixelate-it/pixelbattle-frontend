@@ -17,7 +17,8 @@ export const config = {
             }
         },
         settings: {
-            snow: true
+            snow: true,
+            smoothing: false
         },
         keyBinds: {
             map: {
