@@ -52,6 +52,10 @@ export const ClientNotificationMap: NotificationMap = {
         title: "Ждите новой игры",
         message: "Игра окончена"
     },
+    NoConnection: {
+        title: "Нет подключения",
+        message: "Попробуйте перзагрузить страницу"
+    },
     SnapshotSuccess: {
         title: "Снимок холста",
         message: "Снимок сохранено в буфер обмена"

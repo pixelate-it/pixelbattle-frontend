@@ -4,8 +4,7 @@ import {
     KeyEventType
 } from "@utils";
 import styles from "./index.module.css";
-import { SelectKeyButton } from "../../../../General/SelectKeyButton";
-import { Button } from "../../../../General";
+import { Button, SelectKeyButton } from "@components";
 import { useKeyboardStore } from "@stores";
 
 export const KeyBindsModalBody = () => {

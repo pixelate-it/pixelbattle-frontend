@@ -10,6 +10,7 @@ import { config } from "@config";
 export class AppWebSocket {
     private static connection: WebSocket;
     private static interval: NodeJS.Timeout;
+    private static pong: NodeJS.Timeout | null = null;
     private static attempts = 0;
     private static isSolved = false;
 
@@ -23,36 +24,42 @@ export class AppWebSocket {
 
     private static startPingInterval() {
         if (this.interval) clearInterval(this.interval);
-        this.interval = setInterval(() => {
-            if (
-                this.connection.readyState === WebSocket.OPEN &&
-                this.isSolved
-            ) {
-                const time = Date.now();
-                const id = this.nextId;
-                this.resp.set(id, time);
-                this.connection.send(
-                    toBinary(
-                        EnvelopeSchema,
-                        create(EnvelopeSchema, {
-                            id,
-                            timestamp: BigInt(time),
-                            payload: {
-                                case: "client",
-                                value: create(ClientMessageSchema, {
-                                    op: {
-                                        case: "ping",
-                                        value: {
-                                            senderSendTime: BigInt(time)
-                                        }
+
+        this.ping();
+        this.interval = setInterval(() => this.ping(), 5000);
+    }
+
+    private static ping() {
+        if (this.connection.readyState === WebSocket.OPEN && this.isSolved) {
+            const time = Date.now();
+            const id = this.nextId;
+            this.resp.set(id, time);
+
+            this.pong = setTimeout(() => {
+                this.connection.close();
+            }, 5000);
+
+            this.connection.send(
+                toBinary(
+                    EnvelopeSchema,
+                    create(EnvelopeSchema, {
+                        id,
+                        timestamp: BigInt(time),
+                        payload: {
+                            case: "client",
+                            value: create(ClientMessageSchema, {
+                                op: {
+                                    case: "ping",
+                                    value: {
+                                        senderSendTime: BigInt(time)
                                     }
-                                })
-                            }
-                        })
-                    )
-                );
-            }
-        }, 5000);
+                                }
+                            })
+                        }
+                    })
+                )
+            );
+        }
     }
 
     private static _nextId = 1;
@@ -138,6 +145,11 @@ export class AppWebSocket {
             const op = payload.value.op;
 
             if (op.case === "pong") {
+                if (this.pong) {
+                    clearTimeout(this.pong);
+                    this.pong = null;
+                }
+
                 const lastRTT = Date.now() - Number(op.value.senderSendTime);
 
                 this.rttSamples.push(lastRTT);
@@ -201,34 +213,28 @@ export class AppWebSocket {
     }
 
     private static onClose(event: CloseEvent) {
-        let error: WebSocketError | null = null;
-        let shouldReconnect = false;
-
         switch (event.code) {
             case 1000:
+                bus.emit("socket:status", WebSocketStatus.CLOSED);
+                bus.emit("socket:error", WebSocketError.DUPLICATE);
                 return;
             case 1001:
-                error = WebSocketError.AWAY;
-                return;
-            case 1006:
-                error = WebSocketError.CONNECTION;
-                shouldReconnect = true;
+                bus.emit("socket:status", WebSocketStatus.CLOSED);
+                bus.emit("socket:error", WebSocketError.AWAY);
                 return;
             case 1008:
-                error = WebSocketError.PROTOCOL;
+                bus.emit("socket:status", WebSocketStatus.CLOSED);
+                bus.emit("socket:error", WebSocketError.PROTOCOL);
                 return;
             case 1011:
-                error = WebSocketError.INTERNAL;
+                bus.emit("socket:status", WebSocketStatus.CLOSED);
+                bus.emit("socket:error", WebSocketError.INTERNAL);
                 return;
             default:
-                error = WebSocketError.CONNECTION;
-                shouldReconnect = true;
+                bus.emit("socket:status", WebSocketStatus.CLOSED);
+                bus.emit("socket:error", WebSocketError.CONNECTION);
+                this.reconnect();
         }
-
-        bus.emit("socket:status", WebSocketStatus.CLOSED);
-        bus.emit("socket:error", error);
-
-        if (shouldReconnect) this.reconnect();
     }
 
     static get closed() {
@@ -240,6 +246,7 @@ export class AppWebSocket {
 
     public static close() {
         if (this.interval) clearInterval(this.interval);
+        if (this.pong) clearTimeout(this.pong);
         if (this.connection) {
             this.connection.onclose = null;
             this.connection.close();
@@ -249,6 +256,7 @@ export class AppWebSocket {
     private static reconnect() {
         if (!this.closed) return;
 
+        this._nextId = 1;
         this.attempts++;
         if (this.attempts > config.ws.reconnectAttempts) return;
 

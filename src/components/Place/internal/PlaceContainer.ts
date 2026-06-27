@@ -15,7 +15,8 @@ import {
     useOverlayStore,
     OverlayViewMode,
     useModalStore,
-    useSnapshotStore
+    useSnapshotStore,
+    useWebsocketStore
 } from "@stores";
 import { ClientNotificationMap } from "@utils";
 import { PlacePointer } from "./PlacePointer";
@@ -24,7 +25,7 @@ import { PlaceSnapshot } from "./PlaceSnapshot/index";
 import { PlaceOverlays } from "./PlaceOverlays";
 import { config } from "@config";
 import { ProfileView } from "@components";
-import type { ProfileInfo } from "@interfaces";
+import { WebSocketStatus, type ProfileInfo } from "@interfaces";
 
 type Reason = "Cooldown" | "Not logged" | "Game ended" | "Banned";
 
@@ -180,6 +181,7 @@ export class PlaceContainer extends Container {
         const infoStore = useInfoStore.getState();
         const placeStore = usePlaceStore.getState();
         const paletteStore = usePaletteStore.getState();
+        const websocketStore = useWebsocketStore.getState();
 
         const image = placeStore.image;
         const info = infoStore.info;
@@ -200,6 +202,13 @@ export class PlaceContainer extends Container {
 
         if (profileStore.isBanned()) {
             return this.emit("cant-place", { reason: "Banned" });
+        }
+
+        if (
+            websocketStore.status === WebSocketStatus.CLOSED ||
+            websocketStore.status === WebSocketStatus.ERRORED
+        ) {
+            return this.emit("cant-place", { reason: "NoConnection" });
         }
 
         const color = image.getPixel(point);
