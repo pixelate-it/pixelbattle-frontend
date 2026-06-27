@@ -63,8 +63,8 @@ export class PlaceApp {
             .pinch()
             .wheel()
             .clampZoom({
-                minScale: 5,
-                maxScale: 25
+                minScale: 1,
+                maxScale: 50
             })
             .moveCenter(size.x / 2, size.y / 2)
             .setZoom(initialZoom, true)
