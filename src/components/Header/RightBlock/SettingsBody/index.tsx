@@ -1,18 +1,18 @@
 import { Button, Checkbox, Parameter } from "@components";
 import styles from "./index.module.css";
-import { useKeyboardStore, useModalStore, useWebsocketStore } from "@stores";
-import { useState, useEffect } from "preact/hooks";
+import {
+    useKeyboardStore,
+    useModalStore,
+    useSettingsStore,
+    useWebsocketStore
+} from "@stores";
 import { KeyBindsModalBody } from "./KeyBindsModalBody";
 
 export function SettingsBody() {
     const { lastRTT, averageRTT, jitter } = useWebsocketStore();
     const modal = useModalStore();
     const keyboard = useKeyboardStore();
-    const [enable, setEnable] = useState(false);
-
-    useEffect(() => {
-        setEnable(keyboard.mode === "enabled");
-    }, [keyboard.mode]);
+    const settings = useSettingsStore();
 
     return (
         <div className={styles.wrapper}>
@@ -28,9 +28,18 @@ export function SettingsBody() {
                 <Parameter value={`${Math.round(jitter)}ms`} label={"Jitter"} />
             </div>
             <Checkbox
+                name={"smoothing"}
+                onChange={() => {
+                    settings.toggleSmoothing();
+                }}
+                syncValue={settings.smoothing}
+            >
+                Сглаживание перемещения курсора
+            </Checkbox>
+            <Checkbox
                 name={"hot-keys"}
                 onChange={() => {
-                    keyboard.setEnable(!enable);
+                    keyboard.setEnable(keyboard.mode !== "enabled");
                 }}
                 syncValue={keyboard.mode !== "disabled"}
             >
