@@ -1,7 +1,7 @@
 import { Application, Point } from "pixi.js";
 import { Viewport } from "pixi-viewport";
 import type { RefObject } from "preact";
-import type { PlaceState } from "@stores";
+import { usePickerStore, type PlaceState } from "@stores";
 import { PlaceContainer } from "./PlaceContainer";
 import { config } from "@config";
 
@@ -19,6 +19,21 @@ export class PlaceApp {
         this.app = app;
         this.viewport = viewport;
         this.container = container;
+
+        usePickerStore.subscribe((event, prev) => {
+            if (prev.isEnabled.lock !== event.isEnabled.lock) {
+                if (event.isEnabled.lock) {
+                    this.viewport.plugins.pause("drag");
+                    this.viewport.plugins.pause("wheel");
+                    this.viewport.plugins.pause("pinch");
+                }
+                if (!event.isEnabled.lock) {
+                    this.viewport.plugins.resume("drag");
+                    this.viewport.plugins.resume("wheel");
+                    this.viewport.plugins.resume("pinch");
+                }
+            }
+        });
     }
 
     public static async create(

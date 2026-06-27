@@ -262,7 +262,8 @@ export class PlaceContainer extends Container {
         usePickerStore.setState({
             isEnabled: {
                 color: false,
-                profile: false
+                profile: false,
+                lock: false
             }
         });
 
@@ -286,7 +287,8 @@ export class PlaceContainer extends Container {
         usePickerStore.setState({
             isEnabled: {
                 color: false,
-                profile: false
+                profile: false,
+                lock: false
             }
         });
 
