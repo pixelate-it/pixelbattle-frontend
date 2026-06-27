@@ -9,7 +9,6 @@ export interface PlaceState {
     error: string | null;
 
     fetchImage: () => Promise<void>;
-    setImage: (image: AppImage | null) => void;
     setContainer: (container: PlaceContainer | null) => void;
     clear: () => void;
 }
@@ -42,7 +41,6 @@ export const usePlaceStore = create<PlaceState>((set, get) => ({
             });
         }
     },
-    setImage: (image) => set({ image }),
     setContainer: (container) => set({ container }),
     clear: () =>
         set({

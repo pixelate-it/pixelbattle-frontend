@@ -36,7 +36,7 @@ export class AppWebSocket {
             this.resp.set(id, time);
 
             this.pong = setTimeout(() => {
-                this.connection.close();
+                this.connection.close(4000);
             }, 5000);
 
             this.connection.send(
@@ -133,7 +133,7 @@ export class AppWebSocket {
                 this.isSolved = true;
                 this.startPingInterval();
             } catch (err) {
-                this.connection.close(1008);
+                this.connection.close(4008);
             }
 
             return;
@@ -202,14 +202,13 @@ export class AppWebSocket {
     }
 
     private static onOpen() {
+        this.attempts = 0;
         bus.emit("socket:status", WebSocketStatus.ACTIVE);
     }
 
     private static onError(_: Event) {
         bus.emit("socket:error", WebSocketError.CONNECTION);
         bus.emit("socket:status", WebSocketStatus.CLOSED);
-
-        this.reconnect();
     }
 
     private static onClose(event: CloseEvent) {
@@ -229,6 +228,15 @@ export class AppWebSocket {
             case 1011:
                 bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.INTERNAL);
+                return;
+            case 4000:
+                bus.emit("socket:status", WebSocketStatus.CLOSED);
+                bus.emit("socket:error", WebSocketError.CONNECTION);
+                this.reconnect();
+                return;
+            case 4008:
+                bus.emit("socket:status", WebSocketStatus.CLOSED);
+                bus.emit("socket:error", WebSocketError.PROTOCOL);
                 return;
             default:
                 bus.emit("socket:status", WebSocketStatus.CLOSED);
