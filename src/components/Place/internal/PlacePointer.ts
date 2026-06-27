@@ -1,5 +1,5 @@
-import { Container, Sprite, Point, Texture } from "pixi.js";
-import { usePlaceStore, usePaletteStore } from "@stores";
+import { Container, Sprite, Point, Texture, Ticker } from "pixi.js";
+import { usePlaceStore, usePaletteStore, useSettingsStore } from "@stores";
 import { config } from "@config";
 
 function getRandomArbitrary(min: number, max: number) {
@@ -10,13 +10,25 @@ export class PlacePointer extends Container {
     public border: Sprite;
     public background: Sprite;
     private isShaking: boolean = false;
+    private ticker: Ticker = new Ticker();
+    private targetPosition: Point = new Point();
 
     constructor() {
         super();
         this.border = new Sprite(Texture.WHITE);
         this.background = new Sprite(Texture.WHITE);
+        this.targetPosition = this.position.clone();
 
         this.setup();
+        this.ticker.add((ticker) => {
+            if (useSettingsStore.getState().smoothing) {
+                this.x +=
+                    (this.targetPosition.x - this.x) * 0.55 * ticker.deltaTime;
+                this.y +=
+                    (this.targetPosition.y - this.y) * 0.55 * ticker.deltaTime;
+            } else this.position = this.targetPosition;
+        });
+        this.ticker.start();
     }
 
     public startShake() {
@@ -63,7 +75,8 @@ export class PlacePointer extends Container {
 
         if (this.isShaking) return;
 
-        this.position.set(point.x + 0.5, point.y + 0.5);
+        // this.position.set(point.x + 0.5, point.y + 0.5);
+        this.targetPosition.set(point.x + 0.5, point.y + 0.5);
         this.scale.set(config.hover.scale);
 
         if (usePlaceStore.getState().image === null) {

@@ -1,9 +1,10 @@
-import { Parameter } from "@components";
+import { Checkbox, Parameter } from "@components";
 import styles from "./index.module.css";
-import { useWebsocketStore } from "@stores";
+import { useSettingsStore, useWebsocketStore } from "@stores";
 
 export function SettingsBody() {
     const { lastRTT, averageRTT, jitter } = useWebsocketStore();
+    const settings = useSettingsStore();
     /*const modal = useModalStore();
     const keyboard = useKeyboardStore();
     const [enable, setEnable] = useState(false);*/
@@ -25,6 +26,15 @@ export function SettingsBody() {
                 />
                 <Parameter value={`${Math.round(jitter)}ms`} label={"Jitter"} />
             </div>
+            <Checkbox
+                name={"smoothing"}
+                onChange={() => {
+                    settings.toggleSmoothing();
+                }}
+                syncValue={settings.smoothing}
+            >
+                Сглаживание движений
+            </Checkbox>
             {/*<Button
                 onClick={() => {
                     keyboard.setEnable(!enable);
