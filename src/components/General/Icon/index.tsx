@@ -9,6 +9,7 @@ interface IconProps {
         | "google"
         | "help"
         | "left"
+        | "lock"
         | "open-folder"
         | "person-card"
         | "plus"
