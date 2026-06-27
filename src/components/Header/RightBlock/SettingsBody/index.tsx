@@ -1,17 +1,18 @@
-import { Checkbox, Parameter } from "@components";
+import { Button, Checkbox, Parameter } from "@components";
 import styles from "./index.module.css";
-import { useSettingsStore, useWebsocketStore } from "@stores";
+import { useKeyboardStore, useModalStore, useWebsocketStore } from "@stores";
+import { useState, useEffect } from "preact/hooks";
+import { KeyBindsModalBody } from "./KeyBindsModalBody";
 
 export function SettingsBody() {
     const { lastRTT, averageRTT, jitter } = useWebsocketStore();
-    const settings = useSettingsStore();
-    /*const modal = useModalStore();
+    const modal = useModalStore();
     const keyboard = useKeyboardStore();
-    const [enable, setEnable] = useState(false);*/
+    const [enable, setEnable] = useState(false);
 
-    /*useEffect(() => {
+    useEffect(() => {
         setEnable(keyboard.mode === "enabled");
-    }, [keyboard.mode]);*/
+    }, [keyboard.mode]);
 
     return (
         <div className={styles.wrapper}>
@@ -27,21 +28,14 @@ export function SettingsBody() {
                 <Parameter value={`${Math.round(jitter)}ms`} label={"Jitter"} />
             </div>
             <Checkbox
-                name={"smoothing"}
+                name={"hot-keys"}
                 onChange={() => {
-                    settings.toggleSmoothing();
-                }}
-                syncValue={settings.smoothing}
-            >
-                Сглаживание движений
-            </Checkbox>
-            {/*<Button
-                onClick={() => {
                     keyboard.setEnable(!enable);
                 }}
+                syncValue={keyboard.mode !== "disabled"}
             >
-                {enable ? "Выключить" : "Включить"} горячие клавиши
-            </Button>
+                Функция горячих клавиш
+            </Checkbox>
             {keyboard.mode === "enabled" && (
                 <Button
                     onClick={() => {
@@ -53,7 +47,7 @@ export function SettingsBody() {
                 >
                     Привязка клавиш
                 </Button>
-            )}*/}
+            )}
         </div>
     );
 }

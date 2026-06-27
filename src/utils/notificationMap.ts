@@ -54,7 +54,7 @@ export const ClientNotificationMap: NotificationMap = {
     },
     NoConnection: {
         title: "Нет подключения",
-        message: "Попробуйте перзагрузить страницу"
+        message: "Попробуйте перезагрузить страницу"
     },
     SnapshotSuccess: {
         title: "Снимок холста",
@@ -62,6 +62,10 @@ export const ClientNotificationMap: NotificationMap = {
     },
     SnapshotFailed: {
         title: "Снимок холста",
-        message: "Ваш браузер не поддерживает работу с буфером обмена"
+        message: "Ваш браузер не поддерживает работу c буфером обмена"
+    },
+    SnapshotNegativeScale: {
+        title: "Снимок холста",
+        message: "Указан множитель меньше нуля или равный нулю"
     }
 };

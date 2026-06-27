@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from "preact/compat";
+import { type PropsWithChildren } from "preact/compat";
 import styles from "./index.module.css";
 
 interface CheckboxProps extends PropsWithChildren {
@@ -22,8 +22,7 @@ export function Checkbox({
                 onChange={(event) =>
                     onChange(Boolean(event.currentTarget.checked))
                 }
-                value={(syncValue as any as string) ?? ""}
-                defaultValue={syncValue + ""}
+                checked={syncValue}
             />
 
             <label for={name} class={styles.label}>
