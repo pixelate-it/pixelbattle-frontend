@@ -2,7 +2,13 @@ import { config } from "@config";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { bus } from "@utils/events";
-import { KeyEventNames, KeyEventType, KeyEventValues } from "@utils";
+import {
+    KeyEventNames,
+    KeyEventType,
+    KeyEventValues,
+    type PlaceKeyEvent
+} from "@utils";
+import { usePickerStore } from "./picker";
 
 export type KeyboardMode = "bind-select" | "disabled" | "enabled";
 
@@ -15,15 +21,18 @@ export interface KeyboardStore {
     clearBinds: () => void;
     selectKey: (keyType: KeyEventType) => void;
     onEvent: (event: KeyboardEvent) => void;
+    onSelfEvent: (event: PlaceKeyEvent) => void;
     addEventListeners: () => void;
     removeEventListeners: () => void;
+    addIntegrations: () => void;
+    removeIntegrations: () => void;
 }
 
 export const useKeyboardStore = create<KeyboardStore>()(
     persist(
         (set, get) => ({
             mode: "disabled",
-            bindSelectKey: KeyEventType.COLOR_PICK,
+            bindSelectKey: KeyEventType.TOGGLE_COLOR_PICK,
             keyAliases: config.defaults.keyBinds.map,
             setEnable(isKeyBindsEnable) {
                 set({
@@ -81,6 +90,13 @@ export const useKeyboardStore = create<KeyboardStore>()(
                         });
                 }
             },
+            onSelfEvent(event) {
+                console.log(event);
+                if (event.key === KeyEventType.TOGGLE_COLOR_PICK)
+                    usePickerStore.getState().toggle("color");
+                if (event.key === KeyEventType.TOGGLE_PROFILE_PICK)
+                    usePickerStore.getState().toggle("profile");
+            },
             addEventListeners() {
                 const { onEvent } = get();
                 document.addEventListener("keydown", onEvent);
@@ -90,6 +106,12 @@ export const useKeyboardStore = create<KeyboardStore>()(
                 const { onEvent } = get();
                 document.removeEventListener("keydown", onEvent);
                 document.removeEventListener("keyup", onEvent);
+            },
+            addIntegrations() {
+                bus.on("place:key_down", get().onSelfEvent);
+            },
+            removeIntegrations() {
+                bus.off("place:key_down", get().onSelfEvent);
             }
         }),
         {

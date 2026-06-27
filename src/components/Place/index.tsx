@@ -21,9 +21,12 @@ export function Place() {
         })();
 
         keyboard.addEventListeners();
+        keyboard.addIntegrations();
 
         return () => {
             keyboard.removeEventListeners();
+            keyboard.removeIntegrations();
+
             instance?.destroy();
         };
     }, [isLoading]);
