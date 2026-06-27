@@ -261,9 +261,9 @@ export class PlaceContainer extends Container {
     public onWillProfilePick(point: Point) {
         usePickerStore.setState({
             isEnabled: {
+                ...usePickerStore.getState().isEnabled,
                 color: false,
-                profile: false,
-                lock: false
+                profile: false
             }
         });
 
@@ -286,9 +286,9 @@ export class PlaceContainer extends Container {
     public onWillColorPick(color: AppColor) {
         usePickerStore.setState({
             isEnabled: {
+                ...usePickerStore.getState().isEnabled,
                 color: false,
-                profile: false,
-                lock: false
+                profile: false
             }
         });
 
