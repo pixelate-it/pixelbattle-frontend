@@ -49,7 +49,6 @@ export const useKeyboardStore = create<KeyboardStore>()(
                 set({
                     keyAliases: config.defaults.keyBinds.map
                 });
-                console.log("CLEAR");
             },
             onEvent(event) {
                 const { mode, bindSelectKey, keyAliases } = get();
@@ -91,7 +90,6 @@ export const useKeyboardStore = create<KeyboardStore>()(
                 }
             },
             onSelfEvent(event) {
-                console.log(event);
                 if (event.key === KeyEventType.TOGGLE_COLOR_PICK)
                     usePickerStore.getState().toggle("color");
                 if (event.key === KeyEventType.TOGGLE_PROFILE_PICK)

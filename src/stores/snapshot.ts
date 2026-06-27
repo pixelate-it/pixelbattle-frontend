@@ -10,6 +10,15 @@ export type SnapshotStep =
     | "capturing"
     | "saving";
 
+function getSafeScale(sourceSize: Size, maxBytes = 128 * 1024 * 1024): number {
+    const baseBytes = sourceSize.width * sourceSize.height * 4;
+
+    if (baseBytes === 0) return 0;
+
+    const maxScale = Math.sqrt(maxBytes / baseBytes);
+    return Math.floor(maxScale * 100) / 100;
+}
+
 export interface SnapshotState {
     currentStep: SnapshotStep;
     selection: {
@@ -199,6 +208,14 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
         const { selection, scale } = get();
         const { addNotification } = useNotificationsStore.getState();
 
+        if (scale <= 0) {
+            addNotification({
+                ...ClientNotificationMap.SnapshotWrongArgs,
+                type: "error"
+            });
+            return;
+        }
+
         const { pos: position, size } = selection;
 
         if (!image) return;
@@ -244,6 +261,16 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
         const { selection, scale } = get();
 
         const { pos: position, size } = selection;
+
+        const { addNotification } = useNotificationsStore.getState();
+
+        if (scale <= 0) {
+            addNotification({
+                ...ClientNotificationMap.SnapshotWrongArgs,
+                type: "error"
+            });
+            return;
+        }
 
         if (!image) return;
 

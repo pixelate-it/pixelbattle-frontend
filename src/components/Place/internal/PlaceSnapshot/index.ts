@@ -37,15 +37,24 @@ export class PlaceSnapshot extends Container {
 
         this.addChild(this.shadow);
         this.addChild(this.snapshot);
-        this.addChild(this.leftTopCorner);
-        this.addChild(this.rightTopCorner);
-        this.addChild(this.leftBottomCorner);
-        this.addChild(this.rightBottomCorner);
+
+        const corners = [
+            this.leftBottomCorner,
+            this.leftTopCorner,
+            this.rightBottomCorner,
+            this.rightTopCorner
+        ];
+        corners.forEach((v) => this.addChild(v));
 
         const update = (state: SnapshotState) => {
             this.visible =
                 state.currentStep === "capturing" ||
                 state.currentStep === "first_capture";
+            if (state.currentStep === "first_capture") {
+                corners.forEach((v) => (v.visible = false));
+            } else {
+                corners.forEach((v) => (v.visible = true));
+            }
         };
         update(useSnapshotStore.getState());
         useSnapshotStore.subscribe(update);
