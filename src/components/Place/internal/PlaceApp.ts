@@ -55,16 +55,19 @@ export class PlaceApp {
 
         const container = new PlaceContainer(viewport, canvasRef);
 
+        const initialZoom =
+            Math.min(realWidth / size.x, realHeight / size.y) * 0.9;
+
         viewport
             .drag()
             .pinch()
             .wheel()
             .clampZoom({
-                minWidth: size.x / 10,
-                maxWidth: size.x * 2
+                minScale: 5,
+                maxScale: 25
             })
             .moveCenter(size.x / 2, size.y / 2)
-            .zoomPercent(-config.zoom.defaultLevel, true)
+            .setZoom(initialZoom, true)
             .on("clicked", container.onClick.bind(container));
 
         app.stage.addChild(viewport);
