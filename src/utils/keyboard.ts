@@ -1,6 +1,6 @@
 export enum KeyEventType {
-    COLOR_PICK = 1,
-    PUT_PIXEL,
+    TOGGLE_COLOR_PICK = 1,
+    TOGGLE_PROFILE_PICK,
     TOGGLE_OVERLAYS,
     TOGGLE_SNAPSHOT
 }
@@ -14,8 +14,8 @@ export type PlaceKeyEvent = {
 };
 
 export const keyElementToUiName: Record<KeyEventType, string> = {
-    [KeyEventType.COLOR_PICK]: "Активировать пипетку",
-    [KeyEventType.PUT_PIXEL]: "Поставить пиксель",
+    [KeyEventType.TOGGLE_COLOR_PICK]: "Включить/Выключить пипетку",
+    [KeyEventType.TOGGLE_PROFILE_PICK]: "Открыть профиль по пикселю",
     [KeyEventType.TOGGLE_OVERLAYS]: "Следующий режим трафаретов",
     [KeyEventType.TOGGLE_SNAPSHOT]: "Начать/Закончить снимок холста"
 };
