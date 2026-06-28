@@ -17,7 +17,7 @@ import {
     useModalStore,
     useSnapshotStore
 } from "@stores";
-import { ClientNotificationMap } from "@utils";
+import { ClientNotificationMap, KeyEventType } from "@utils";
 import { PlacePointer } from "./PlacePointer";
 import { PlaceView } from "./PlaceView";
 import { PlaceSnapshot } from "./PlaceSnapshot/index";
@@ -25,6 +25,7 @@ import { PlaceOverlays } from "./PlaceOverlays";
 import { config } from "@config";
 import { ProfileView } from "@components";
 import { type ProfileInfo } from "@interfaces";
+import { bus } from "@utils/events";
 
 type Reason = "Cooldown" | "Not logged" | "Game ended" | "Banned";
 
@@ -50,6 +51,49 @@ export class PlaceContainer extends Container {
         this.setup();
     }
 
+    private pickColorAt = (placePoint: Point) => {
+        const overlays = useOverlayStore.getState();
+        const image = usePlaceStore.getState().image!;
+
+        const getColorFromOverlay = (current: number) => {
+            const overlay = overlays.overlays[current];
+            const pos = overlay.position;
+            const img = overlay.image;
+            const isOnTop =
+                placePoint.x >= pos.x &&
+                placePoint.y >= pos.y &&
+                placePoint.x < pos.x + img.size.x &&
+                placePoint.y < pos.y + img.size.y;
+
+            if (!isOnTop) return undefined;
+
+            const overlayPoint = new Point(
+                placePoint.x - pos.x,
+                placePoint.y - pos.y
+            );
+            const color = overlay.getPixel(
+                overlayPoint,
+                image.getPixel(placePoint)
+            );
+            if (img.getPixel(overlayPoint).alpha > 0) return color;
+            return undefined;
+        };
+
+        if (overlays.current !== -1)
+            if (overlays.viewMode === OverlayViewMode.All)
+                for (let i = overlays.overlays.length - 1; i >= 0; i--) {
+                    const v = getColorFromOverlay(i);
+                    if (undefined === v) continue;
+                    else return v;
+                }
+            else if (OverlayViewMode.Single === overlays.viewMode) {
+                const v = getColorFromOverlay(overlays.current);
+                if (v) return v;
+            }
+
+        return image.getPixel(placePoint);
+    };
+
     public onClick(event: DragEvent) {
         const ev = event.event as FederatedPointerEvent;
         const position = ev.getLocalPosition(this);
@@ -66,51 +110,8 @@ export class PlaceContainer extends Container {
             placePoint.y > image.size.y;
         if (isOutsideOfCanvas) return;
 
+        const color = this.pickColorAt(placePoint);
         const picker = usePickerStore.getState();
-        const overlays = useOverlayStore.getState();
-
-        const pickColorAt = (): AppColor => {
-            const getColorFromOverlay = (current: number) => {
-                const overlay = overlays.overlays[current];
-                const pos = overlay.position;
-                const img = overlay.image;
-                const isOnTop =
-                    placePoint.x >= pos.x &&
-                    placePoint.y >= pos.y &&
-                    placePoint.x < pos.x + img.size.x &&
-                    placePoint.y < pos.y + img.size.y;
-
-                if (!isOnTop) return undefined;
-
-                const overlayPoint = new Point(
-                    placePoint.x - pos.x,
-                    placePoint.y - pos.y
-                );
-                const color = overlay.getPixel(
-                    overlayPoint,
-                    image.getPixel(placePoint)
-                );
-                if (img.getPixel(overlayPoint).alpha > 0) return color;
-                return undefined;
-            };
-
-            if (overlays.current !== -1)
-                if (overlays.viewMode === OverlayViewMode.All)
-                    for (let i = overlays.overlays.length - 1; i >= 0; i--) {
-                        const v = getColorFromOverlay(i);
-                        if (undefined === v) continue;
-                        else return v;
-                    }
-                else if (OverlayViewMode.Single === overlays.viewMode) {
-                    const v = getColorFromOverlay(overlays.current);
-                    if (v) return v;
-                }
-
-            return image.getPixel(placePoint);
-        };
-
-        const color = pickColorAt();
-
         const snapshotStep = useSnapshotStore.getState().currentStep;
 
         if (snapshotStep === "first_capture" || snapshotStep === "capturing")
@@ -146,6 +147,32 @@ export class PlaceContainer extends Container {
         this.place.on("will-color-pick", this.onWillColorPick.bind(this));
         this.place.on("hover", this.onHover.bind(this));
         this.place.on("out", this.onOut.bind(this));
+
+        bus.on("place:key_down", ({ key }) => {
+            if (key === KeyEventType.COLOR_PICK) {
+                const color = this.pickColorAt(
+                    new Point(
+                        Math.floor(this.pointer.position.x),
+                        Math.floor(this.pointer.position.y)
+                    )
+                );
+                this.onWillColorPick(color);
+            }
+            if (key === KeyEventType.PROFILE_PICK) {
+                const position = new Point(
+                    Math.floor(this.pointer.position.x),
+                    Math.floor(this.pointer.position.y)
+                );
+                this.onWillProfilePick(position);
+            }
+            if (key === KeyEventType.PUT_PIXEL) {
+                const position = new Point(
+                    Math.floor(this.pointer.position.x),
+                    Math.floor(this.pointer.position.y)
+                );
+                this.onWillPlace(position);
+            }
+        });
 
         this.addChild(this.place);
         this.addChild(this.overlay);

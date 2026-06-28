@@ -33,6 +33,7 @@ export class PlacePointer extends Container {
                     (this.targetPosition.y - this.y) * 0.55 * ticker.deltaTime;
             } else this.position = this.targetPosition;
         });
+
         this.ticker.start();
     }
 
