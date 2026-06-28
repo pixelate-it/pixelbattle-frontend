@@ -50,7 +50,7 @@ export class Snapshot extends Sprite {
                 this.setSize({ width: placeSize.x, height: placeSize.y });
                 this.isCaptureMode = true;
                 this.visible = true;
-                this.startPosCM = new Point(this.position.x, this.position.y);
+                //this.startPosCM = new Point(this.position.x, this.position.y);
             } else if (state.currentStep === "capturing") {
                 //this.position = state.selection.pos;
                 //this.setSize(state.selection.size);
@@ -90,44 +90,46 @@ export class Snapshot extends Sprite {
     ): [Point, Size] {
         const parentPos = ev.getLocalPosition(this.parent!);
 
-        const x = size.width - parentPos.x;
-        const y = size.height - parentPos.y;
+        const x = this.width - parentPos.x;
+        const y = this.height - parentPos.y;
 
-        const xdiff = size.width - this.startPosCM.x - x;
-        const ydiff = size.height - this.startPosCM.y - y;
+        const xdiff = this.width - this.startPosCM.x - x;
+        const ydiff = this.height - this.startPosCM.y - y;
+
+        console.log(xdiff, ydiff);
 
         if (xdiff > 0) {
             position.x = Math.round(this.startPosCM.x);
             size.width = Math.round(xdiff);
         } else {
-            position.x = Math.round(parentPos.x);
             size.width = -Math.round(xdiff);
+            position.x = Math.round(this.startPosCM.x) - size.width;
         }
+
         if (ydiff > 0) {
             position.y = Math.round(this.startPosCM.y);
             size.height = Math.round(ydiff);
         } else {
-            position.y = Math.round(parentPos.y);
             size.height = -Math.round(ydiff);
+            position.y = Math.round(this.startPosCM.y) - size.height;
         }
 
         const placeSize = usePlaceStore.getState().image!.size;
 
-        if (position.x < 0) {
-            size.width += this.position.x;
-            position.x = 0;
+        if (size.width < 0) {
+            size.width = Math.abs(size.width);
+            position.x -= size.width;
         }
-
-        if (position.y < 0) {
-            size.height += this.position.y;
-            position.y = 0;
+        if (size.height < 0) {
+            size.height = Math.abs(size.height);
+            position.y -= size.height;
         }
-
-        if (position.x + size.width > placeSize.x)
+        if (position.x + size.width > placeSize.x) {
             size.width = placeSize.x - position.x;
-
-        if (position.y + size.height > placeSize.y)
+        }
+        if (position.y + size.height > placeSize.y) {
             size.height = placeSize.y - position.y;
+        }
 
         return [position, size];
     }
@@ -184,6 +186,15 @@ export class Snapshot extends Sprite {
             if (this.position.y + this.height > size.y)
                 this.height = size.y - this.position.y;
 
+            if (this.width < 0) {
+                this.position.x -= this.width;
+                this.width = Math.abs(this.width);
+            }
+            if (this.height < 0) {
+                this.position.y -= this.height;
+                this.height = Math.abs(this.height);
+            }
+
             if (this.width <= 2 && this.width <= 2) {
                 this.width = 10;
                 this.height = 10;
@@ -233,6 +244,7 @@ export class Snapshot extends Sprite {
                     firstCapturing.pos,
                     firstCapturing.size
                 );
+                console.log(pos, size, firstCapturing);
 
                 setCapturingPos(pos);
                 setCapturingSize(size);
