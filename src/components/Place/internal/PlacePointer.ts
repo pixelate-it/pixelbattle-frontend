@@ -22,6 +22,11 @@ export class PlacePointer extends Container {
         this.setup();
         this.ticker.add((ticker) => {
             if (useSettingsStore.getState().smoothing) {
+                if (
+                    Number.isNaN(this.targetPosition.x) ||
+                    Number.isNaN(this.targetPosition.y)
+                )
+                    return;
                 this.x +=
                     (this.targetPosition.x - this.x) * 0.55 * ticker.deltaTime;
                 this.y +=
