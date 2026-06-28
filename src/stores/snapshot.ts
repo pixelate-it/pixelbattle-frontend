@@ -10,15 +10,6 @@ export type SnapshotStep =
     | "capturing"
     | "saving";
 
-function getSafeScale(sourceSize: Size, maxBytes = 128 * 1024 * 1024): number {
-    const baseBytes = sourceSize.width * sourceSize.height * 4;
-
-    if (baseBytes === 0) return 0;
-
-    const maxScale = Math.sqrt(maxBytes / baseBytes);
-    return Math.floor(maxScale * 100) / 100;
-}
-
 export interface SnapshotState {
     currentStep: SnapshotStep;
     selection: {

@@ -1,27 +1,27 @@
 import { Point } from "pixi.js";
 import { AppImage } from "./AppImage";
 import { AppColor } from "./AppColor";
-import { stringToBlob, type StoredOverlay } from "@stores";
+import {  type StoredOverlay } from "@stores";
 
 export class AppOverlay {
     image: AppImage;
     position: Point;
     opacity: number;
     imageName: string;
-    blob: string = "";
+    blob: Blob;
 
     constructor(
         image: AppImage,
         imageName: string,
         position: Point,
-        blobStr: string,
+        blob: Blob,
         opacity?: number
     ) {
         this.image = image;
         this.imageName = imageName;
         this.position = position;
         this.opacity = opacity ?? 100;
-        this.blob = blobStr;
+        this.blob = blob;
     }
 
     getPixel(pixel: Point, base: AppColor): AppColor {
@@ -36,8 +36,7 @@ export class AppOverlay {
     }
 
     public static async fromJSON(v: StoredOverlay) {
-        const blob = await stringToBlob(v.blob);
-        const image = await AppImage.fromBlob(blob);
+        const image = await AppImage.fromBlob(v.blob);
 
         return new AppOverlay(
             image,

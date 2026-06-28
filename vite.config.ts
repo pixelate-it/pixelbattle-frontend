@@ -68,6 +68,13 @@ export default defineConfig(({ mode }) => {
                         )
                     },
                     {
+                        find: "@migrations",
+                        replacement: resolve(
+                            import.meta.dirname,
+                            "./src/migrations"
+                        )
+                    },
+                    {
                         find: "@pages",
                         replacement: resolve(import.meta.dirname, "./src/pages")
                     },

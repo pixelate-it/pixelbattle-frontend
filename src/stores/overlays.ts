@@ -1,32 +1,14 @@
-import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
 import { Point } from "pixi.js";
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { createStore, get, set, del } from "idb-keyval";
 import { AppImage, AppOverlay } from "@classes";
-import { indexedDBStorage } from "@utils/indexedDB";
-
-export async function blobToString(image: Blob): Promise<string> {
-    const reader = new FileReader();
-    return new Promise((resolve, reject) => {
-        reader.onloadend = () => {
-            if (typeof reader.result === "string") {
-                resolve(reader.result);
-            } else reject();
-        };
-        reader.onerror = () => reject();
-        reader.readAsDataURL(image);
-    });
-}
-
-export async function stringToBlob(str: string): Promise<Blob> {
-    const fetchResponse = await fetch(str);
-    return fetchResponse.blob();
-}
 
 export interface StoredOverlay {
     imageName: string;
     position: Point;
     opacity: number;
-    blob: string;
+    blob: Blob;
 }
 
 export enum OverlayViewMode {
@@ -55,6 +37,8 @@ export interface OverlayState {
     setPosition: (position: Point) => void;
 }
 
+const store = createStore("pixelbattle", "overlays");
+
 export const useOverlayStore = create<OverlayState>()(
     persist(
         (set, get) => ({
@@ -70,11 +54,10 @@ export const useOverlayStore = create<OverlayState>()(
                 position: Point
             ) => {
                 const state = get();
-                const blob = await blobToString(image.blob!);
                 set({
                     overlays: [
                         ...state.overlays,
-                        new AppOverlay(image, imageName, position, blob)
+                        new AppOverlay(image, imageName, position, image.blob!)
                     ],
                     current: state.overlays.length
                 });
@@ -128,12 +111,37 @@ export const useOverlayStore = create<OverlayState>()(
         }),
         {
             name: "overlays",
-            storage: createJSONStorage(() => indexedDBStorage),
-            version: 0,
+            version: 1,
+            storage: {
+                getItem: async (name: string) => {
+                    const value = await get(name, store);
+                    return value ?? null;
+                },
+                setItem: async (
+                    name: string,
+                    value: { state: OverlayState; version?: number }
+                ) => {
+                    await set(
+                        name,
+                        {
+                            version: value.version!,
+                            state: {
+                                overlays: value.state.overlays.map((o) =>
+                                    o.toJSON()
+                                ),
+                                current: value.state.current,
+                                viewMode: value.state.viewMode
+                            }
+                        },
+                        store
+                    );
+                },
+                removeItem: async (name: string) => {
+                    await del(name, store);
+                }
+            },
             onRehydrateStorage: () => async (state) => {
                 if (!state) return;
-
-                indexedDBStorage.migrate();
 
                 if (Array.isArray(state.overlays)) {
                     state.overlays = await Promise.all(

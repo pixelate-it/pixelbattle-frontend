@@ -21,8 +21,8 @@ export const useSettingsStore = create<SettingsState>()(
         }),
         {
             name: "settings",
-            storage: createJSONStorage(() => localStorage),
-            version: 0
+            version: 0,
+            storage: createJSONStorage(() => localStorage)
         }
     )
 );

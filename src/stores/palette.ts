@@ -78,6 +78,7 @@ export const usePaletteStore = create<PaletteState>()(
         }),
         {
             name: "palette",
+            version: 0,
             storage: {
                 getItem: (name) => {
                     const str = localStorage.getItem(name);
@@ -111,9 +112,8 @@ export const usePaletteStore = create<PaletteState>()(
                     localStorage.setItem(name, JSON.stringify(state));
                 },
                 removeItem: (name) => localStorage.removeItem(name)
-            },
+            }
             //storage: createJSONStorage(() => localStorage),
-            version: 0
         }
     )
 );

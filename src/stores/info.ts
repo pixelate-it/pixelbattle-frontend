@@ -87,13 +87,3 @@ export const useInfoStore = create<InfoStore>((set, get) => ({
         });
     }
 }));
-
-if (typeof window !== "undefined") {
-    const info = useInfoStore.getState();
-
-    info.fetchInfo().catch(() => {});
-
-    setInterval(() => {
-        info.fetchInfo().catch((e) => console.error(e));
-    }, 30000);
-}
