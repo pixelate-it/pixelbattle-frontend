@@ -8,7 +8,6 @@ import {
     KeyEventValues,
     type PlaceKeyEvent
 } from "@utils";
-import { usePickerStore } from "./picker";
 
 export type KeyboardMode = "bind-select" | "disabled" | "enabled";
 
@@ -32,7 +31,7 @@ export const useKeyboardStore = create<KeyboardStore>()(
     persist(
         (set, get) => ({
             mode: "disabled",
-            bindSelectKey: KeyEventType.TOGGLE_COLOR_PICK,
+            bindSelectKey: KeyEventType.COLOR_PICK,
             keyAliases: config.defaults.keyBinds.map,
             setEnable(isKeyBindsEnable) {
                 set({
@@ -75,7 +74,8 @@ export const useKeyboardStore = create<KeyboardStore>()(
                                     KeyEventNames.indexOf(keyEventTypeName)
                                 ]
                         );
-                    if (answer.length === 0) return;
+                    console.log(answer);
+                    if (answer[0] === undefined) return;
 
                     if (type === "keydown")
                         bus.emit("place:key_down", {
@@ -89,11 +89,11 @@ export const useKeyboardStore = create<KeyboardStore>()(
                         });
                 }
             },
-            onSelfEvent(event) {
-                if (event.key === KeyEventType.TOGGLE_COLOR_PICK)
-                    usePickerStore.getState().toggle("color");
-                if (event.key === KeyEventType.TOGGLE_PROFILE_PICK)
-                    usePickerStore.getState().toggle("profile");
+            onSelfEvent(_) {
+                // if (event.key === KeyEventType.TOGGLE_COLOR_PICK)
+                //     usePickerStore.getState().toggle("color");
+                // if (event.key === KeyEventType.TOGGLE_PROFILE_PICK)
+                //     usePickerStore.getState().toggle("profile");
             },
             addEventListeners() {
                 const { onEvent } = get();
@@ -113,7 +113,18 @@ export const useKeyboardStore = create<KeyboardStore>()(
             }
         }),
         {
-            name: "keyboard"
+            name: "keyboard",
+            onRehydrateStorage(state) {
+                if (
+                    Object.keys(state.keyAliases).length !=
+                    Object.keys(config.defaults.keyBinds.map).length
+                ) {
+                    state.keyAliases = {
+                        ...config.defaults.keyBinds.map,
+                        ...state.keyAliases
+                    };
+                }
+            }
         }
     )
 );

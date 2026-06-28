@@ -22,8 +22,9 @@ export const config = {
         },
         keyBinds: {
             map: {
-                [KeyEventType.TOGGLE_COLOR_PICK]: "",
-                [KeyEventType.TOGGLE_PROFILE_PICK]: "",
+                [KeyEventType.PUT_PIXEL]: "",
+                [KeyEventType.COLOR_PICK]: "",
+                [KeyEventType.PROFILE_PICK]: "",
                 [KeyEventType.TOGGLE_OVERLAYS]: "",
                 [KeyEventType.TOGGLE_SNAPSHOT]: ""
             },
