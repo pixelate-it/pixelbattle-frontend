@@ -3,11 +3,13 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { bus } from "@utils/events";
 import {
+    ClientNotificationMap,
     KeyEventNames,
     KeyEventType,
     KeyEventValues,
     type PlaceKeyEvent
 } from "@utils";
+import { useNotificationsStore } from "./notifications";
 
 export type KeyboardMode = "bind-select" | "disabled" | "enabled";
 
@@ -39,10 +41,22 @@ export const useKeyboardStore = create<KeyboardStore>()(
                 });
             },
             selectKey(keyType) {
-                set({
-                    mode: "bind-select",
-                    bindSelectKey: keyType
-                });
+                const { bindSelectKey, keyAliases } = get();
+
+                if (bindSelectKey === keyType)
+                    set({
+                        mode: "enabled",
+                        bindSelectKey: keyType,
+                        keyAliases: {
+                            ...keyAliases,
+                            [keyType]: config.defaults.keyBinds.map[keyType]
+                        }
+                    });
+                else
+                    set({
+                        mode: "bind-select",
+                        bindSelectKey: keyType
+                    });
             },
             clearBinds() {
                 set({
@@ -54,6 +68,28 @@ export const useKeyboardStore = create<KeyboardStore>()(
                 const { code, type } = event;
 
                 if (mode === "bind-select") {
+                    const aliasValues = Object.values(keyAliases);
+                    const aliasKeys = Object.keys(keyAliases);
+
+                    const answer = aliasValues
+                        .filter((key) => key == code)
+                        .map((key) => aliasValues[aliasKeys.indexOf(key)]);
+                    console.log(aliasKeys, aliasValues, answer);
+                    if (answer.length !== 0) {
+                        const { addNotification } =
+                            useNotificationsStore.getState();
+
+                        addNotification({
+                            ...ClientNotificationMap.KeyboardSettingsRepeat,
+                            type: "error"
+                        });
+
+                        set({
+                            mode: "enabled"
+                        });
+                        return;
+                    }
+
                     set({
                         keyAliases: {
                             ...keyAliases,
@@ -74,7 +110,6 @@ export const useKeyboardStore = create<KeyboardStore>()(
                                     KeyEventNames.indexOf(keyEventTypeName)
                                 ]
                         );
-                    console.log(answer);
                     if (answer[0] === undefined) return;
 
                     if (type === "keydown")

@@ -67,5 +67,9 @@ export const ClientNotificationMap: NotificationMap = {
     SnapshotNegativeScale: {
         title: "Снимок холста",
         message: "Указан множитель меньше нуля или равный нулю"
+    },
+    KeyboardSettingsRepeat: {
+        title: "Кнопка уже зарегистрирована",
+        message: "Кнопка уже зарегистрирована"
     }
 };

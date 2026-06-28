@@ -9,18 +9,30 @@ interface Props {
 export const SelectKeyButton = ({ keyType }: Props) => {
     const keyboard = useKeyboardStore();
 
+    const getLabel = () => {
+        if (
+            keyboard.mode === "bind-select" &&
+            keyboard.bindSelectKey === keyType
+        )
+            return "Сбросить";
+        if (keyboard.keyAliases[keyType]) return keyboard.keyAliases[keyType];
+        else return "Не назначена";
+    };
+
     return (
         <>
             <Button
                 onClick={() => {
                     keyboard.selectKey(keyType);
                 }}
-            >
-                {keyboard.keyAliases[keyType] ??
-                    (keyboard.mode === "bind-select" &&
+                type={
+                    keyboard.mode === "bind-select" &&
                     keyboard.bindSelectKey === keyType
-                        ? "Нажмите кнопку"
-                        : "Не назначена")}
+                        ? "danger"
+                        : "primary"
+                }
+            >
+                {getLabel()}
             </Button>
         </>
     );
