@@ -28,15 +28,6 @@ export function SettingsBody() {
                 <Parameter value={`${Math.round(jitter)}ms`} label={"Jitter"} />
             </div>
             <Checkbox
-                name={"smoothing"}
-                onChange={() => {
-                    settings.toggleSmoothing();
-                }}
-                syncValue={settings.smoothing}
-            >
-                Сглаживание перемещения курсора
-            </Checkbox>
-            <Checkbox
                 name={"hot-keys"}
                 onChange={() => {
                     keyboard.setEnable(keyboard.mode !== "enabled");
@@ -57,6 +48,21 @@ export function SettingsBody() {
                     Привязка клавиш
                 </Button>
             )}
+
+            <div className={styles.cursor}>
+                <label htmlFor="">Режимы курсора</label>
+                <Button
+                    onClick={() => {
+                        settings.toggleSmoothing();
+                    }}
+                >
+                    {settings.cursorMode === "visible"
+                        ? "Виден"
+                        : settings.cursorMode === "smooth-visible"
+                          ? "Плавный"
+                          : "Скрыт"}
+                </Button>
+            </div>
         </div>
     );
 }

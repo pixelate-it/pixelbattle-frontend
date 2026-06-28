@@ -18,7 +18,7 @@ export const config = {
         },
         settings: {
             snow: true,
-            smoothing: false
+            cursorMode: "visible"
         },
         keyBinds: {
             map: {

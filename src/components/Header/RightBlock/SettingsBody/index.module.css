@@ -12,3 +12,10 @@
     align-items: start;
     max-width: 400px;
 }
+
+.cursor {
+    display: flex;
+    flex-direction: row;
+    place-items: center;
+    gap: 20px;
+}

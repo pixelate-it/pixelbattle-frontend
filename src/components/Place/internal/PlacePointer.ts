@@ -21,7 +21,10 @@ export class PlacePointer extends Container {
 
         this.setup();
         this.ticker.add((ticker) => {
-            if (useSettingsStore.getState().smoothing) {
+            const { cursorMode } = useSettingsStore.getState();
+            if (cursorMode === "visible") this.visible = true;
+            if (cursorMode === "hidden") this.visible = false;
+            if (useSettingsStore.getState().cursorMode === "smooth-visible") {
                 if (
                     Number.isNaN(this.targetPosition.x) ||
                     Number.isNaN(this.targetPosition.y)
@@ -42,18 +45,18 @@ export class PlacePointer extends Container {
         const startTime = Date.now();
 
         const shake = (_time: number) => {
-            this.position.x =
+            this.targetPosition.x =
                 originalPosition.x +
                 getRandomArbitrary(-config.shakeAmount, config.shakeAmount);
-            this.position.y =
+            this.targetPosition.y =
                 originalPosition.y +
                 getRandomArbitrary(-config.shakeAmount, config.shakeAmount);
 
             this.isShaking = true;
 
             if (Date.now() - startTime > config.time.shake) {
-                this.position.x = originalPosition.x;
-                this.position.y = originalPosition.y;
+                this.targetPosition.x = originalPosition.x;
+                this.targetPosition.y = originalPosition.y;
 
                 this.isShaking = false;
                 return;
@@ -77,7 +80,8 @@ export class PlacePointer extends Container {
     }
 
     public hover(point: Point) {
-        this.visible = true;
+        const { cursorMode } = useSettingsStore.getState();
+        this.visible = cursorMode === "hidden" ? false : true;
 
         if (this.isShaking) return;
 

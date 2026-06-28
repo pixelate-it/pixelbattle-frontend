@@ -4,7 +4,7 @@ import { config } from "@config";
 
 export interface SettingsState {
     snow: boolean;
-    smoothing: boolean;
+    cursorMode: "visible" | "smooth-visible" | "hidden";
 
     toggleSnow: () => void;
     toggleSmoothing: () => void;
@@ -12,12 +12,19 @@ export interface SettingsState {
 
 export const useSettingsStore = create<SettingsState>()(
     persist(
-        (set, _get) => ({
+        (set, get) => ({
             ...config.defaults.settings,
 
             toggleSnow: () => set((state) => ({ snow: !state.snow })),
-            toggleSmoothing: () =>
-                set((state) => ({ smoothing: !state.smoothing }))
+            toggleSmoothing: () => {
+                const { cursorMode } = get();
+                if (cursorMode === "visible")
+                    set((state) => ({ cursorMode: "smooth-visible" }));
+                if (cursorMode === "smooth-visible")
+                    set((state) => ({ cursorMode: "hidden" }));
+                if (cursorMode === "hidden")
+                    set((state) => ({ cursorMode: "visible" }));
+            }
         }),
         {
             name: "settings",
