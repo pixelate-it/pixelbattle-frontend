@@ -70,7 +70,7 @@ export class PlaceOverlay extends Sprite {
         }
 
         const curr = v.overlays[this.id];
-        if (!curr) return;
+        if (!curr || curr.image === undefined) return;
         curr.opacity && (this.alpha = curr.opacity / 100);
         if (curr.position) {
             this.position = curr.position;

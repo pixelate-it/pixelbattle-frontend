@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { Point } from "pixi.js";
 import { AppImage, AppOverlay } from "@classes";
+import { indexedDBStorage } from "@utils/indexedDB";
 
 export async function blobToString(image: Blob): Promise<string> {
     const reader = new FileReader();
@@ -82,7 +83,7 @@ export const useOverlayStore = create<OverlayState>()(
                 const state = get();
                 set({
                     overlays: [
-                        ...state.overlays.filter((v, i, vo) => {
+                        ...state.overlays.filter((_, i, _1) => {
                             return i !== state.overlays.length - 1;
                         })
                     ],
@@ -127,10 +128,12 @@ export const useOverlayStore = create<OverlayState>()(
         }),
         {
             name: "overlays",
-            storage: createJSONStorage(() => localStorage),
+            storage: createJSONStorage(() => indexedDBStorage),
             version: 0,
             onRehydrateStorage: () => async (state) => {
                 if (!state) return;
+
+                indexedDBStorage.migrate();
 
                 if (Array.isArray(state.overlays)) {
                     state.overlays = await Promise.all(
