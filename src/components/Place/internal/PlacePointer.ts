@@ -42,18 +42,18 @@ export class PlacePointer extends Container {
         const startTime = Date.now();
 
         const shake = (_time: number) => {
-            this.position.x =
+            this.targetPosition.x =
                 originalPosition.x +
                 getRandomArbitrary(-config.shakeAmount, config.shakeAmount);
-            this.position.y =
+            this.targetPosition.y =
                 originalPosition.y +
                 getRandomArbitrary(-config.shakeAmount, config.shakeAmount);
 
             this.isShaking = true;
 
             if (Date.now() - startTime > config.time.shake) {
-                this.position.x = originalPosition.x;
-                this.position.y = originalPosition.y;
+                this.targetPosition.x = originalPosition.x;
+                this.targetPosition.y = originalPosition.y;
 
                 this.isShaking = false;
                 return;
