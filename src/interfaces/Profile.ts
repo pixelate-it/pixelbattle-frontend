@@ -2,11 +2,10 @@ import type { BaseResponse } from "./Response";
 
 export interface ProfileInfo extends BaseResponse {
     username: string;
-    email?: string;
     tag: string | null;
     role: UserRole;
     badges: number;
-    karma: number;
+    avatar: string | null;
     banned: string | null;
     connections: {
         discord?: {
@@ -16,6 +15,15 @@ export interface ProfileInfo extends BaseResponse {
         };
     };
 }
+
+export type ProfilePatch = Partial<{
+    avatar: {
+        startX: number;
+        startY: number;
+        endX: number;
+        endY: number;
+    } | null;
+}>;
 
 export type ProfileSearch = Pick<ProfileInfo, "id" | "role" | "username">[];
 

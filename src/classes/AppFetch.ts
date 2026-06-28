@@ -6,6 +6,7 @@ import type {
     PatchedGameInfo,
     PixelInfo,
     ProfileInfo,
+    ProfilePatch,
     ProfileSearch
 } from "@interfaces";
 import { useNotificationsStore, useProfileStore } from "@stores";
@@ -61,8 +62,12 @@ export class AppFetch {
         return AppFetch.get<ProfileInfo>(`/users/me`, true);
     }
 
+    public static patchProfile(update: ProfilePatch): Promise<ProfileInfo> {
+        return AppFetch.patch<ProfileInfo>(`/users/me`, update);
+    }
+
     public static userProfile(id: string): Promise<ProfileInfo> {
-        return AppFetch.get<ProfileInfo>(`/users/by-id/${id}`, true);
+        return AppFetch.get<ProfileInfo>(`/users/${id}`, true);
     }
 
     public static search(query: string): Promise<ProfileSearch> {

@@ -92,8 +92,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
                             hour: "2-digit",
                             minute: "2-digit"
                         })}`
-                    ],
-                    ["Карма", resolvedProfile.karma]
+                    ]
                 ].map(([name, value], index) => (
                     <div className={styles.parameter} key={index}>
                         <div>{name}</div>
