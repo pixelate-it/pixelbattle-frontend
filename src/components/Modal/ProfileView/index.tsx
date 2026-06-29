@@ -4,6 +4,7 @@ import { useProfileStore, useModalStore } from "@stores";
 import { UserRole, type Ban, type ProfileInfo } from "@interfaces";
 import { AppFetch } from "@classes";
 import { Snowflake } from "@shared";
+import { config } from "@config";
 import styles from "./index.module.css";
 
 interface ProfileViewProps {
@@ -52,24 +53,54 @@ export function ProfileView({ profile }: ProfileViewProps) {
     return (
         <div className={styles.wrapper}>
             <div className={styles.block}>
-                <div className={styles.business}>
-                    <div>{resolvedProfile.username}</div>
-                    {resolvedProfile.role !== UserRole.User && <div>-</div>}
-                    {resolvedProfile.role !== UserRole.User && (
-                        <div>
-                            {
-                                {
+                <div className={styles.header}>
+                    {resolvedProfile.avatar && (
+                        <img
+                            className={styles.avatar}
+                            src={
+                                new URL(
+                                    `/avatars/${resolvedProfile.avatar.slice(0, 2)}/${resolvedProfile.avatar}.png`,
+                                    config.url.api
+                                ).href
+                            }
+                            alt={resolvedProfile.username}
+                        />
+                    )}
+                    <div className={styles.business}>
+                        <div
+                            className={styles.username}
+                            style={{
+                                "--color": {
                                     [UserRole.User]: null,
                                     [UserRole.RESERVED_1]: null,
                                     [UserRole.RESERVED_2]: null,
                                     [UserRole.RESERVED_3]: null,
-                                    [UserRole.Academy]: "академия модерации",
-                                    [UserRole.Moderator]: "модератор",
-                                    [UserRole.Admin]: "администратор"
+                                    [UserRole.Academy]: "#5bc4f5",
+                                    [UserRole.Moderator]: "#f5c842",
+                                    [UserRole.Admin]: "#f55b5b"
                                 }[resolvedProfile.role]
-                            }
+                            }}
+                        >
+                            {resolvedProfile.username}
                         </div>
-                    )}
+                        {resolvedProfile.role !== UserRole.User && <div>-</div>}
+                        {resolvedProfile.role !== UserRole.User && (
+                            <div>
+                                {
+                                    {
+                                        [UserRole.User]: null,
+                                        [UserRole.RESERVED_1]: null,
+                                        [UserRole.RESERVED_2]: null,
+                                        [UserRole.RESERVED_3]: null,
+                                        [UserRole.Academy]:
+                                            "академия модерации",
+                                        [UserRole.Moderator]: "модератор",
+                                        [UserRole.Admin]: "администратор"
+                                    }[resolvedProfile.role]
+                                }
+                            </div>
+                        )}
+                    </div>
                 </div>
                 {resolvedProfile.tag && <div>#{resolvedProfile.tag}</div>}
             </div>

@@ -8,6 +8,13 @@
     font-size: 25;
 }
 
+.avatar {
+    width: 25px;
+    height: 25px;
+    image-rendering: pixelated;
+    border-radius: 50%;
+}
+
 .settings {
     transition: transform 1s ease;
 

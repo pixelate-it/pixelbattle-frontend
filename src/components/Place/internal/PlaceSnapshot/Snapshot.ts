@@ -96,8 +96,6 @@ export class Snapshot extends Sprite {
         const xdiff = this.width - this.startPosCM.x - x;
         const ydiff = this.height - this.startPosCM.y - y;
 
-        console.log(xdiff, ydiff);
-
         if (xdiff > 0) {
             position.x = Math.round(this.startPosCM.x);
             size.width = Math.round(xdiff);
@@ -244,7 +242,6 @@ export class Snapshot extends Sprite {
                     firstCapturing.pos,
                     firstCapturing.size
                 );
-                console.log(pos, size, firstCapturing);
 
                 setCapturingPos(pos);
                 setCapturingSize(size);

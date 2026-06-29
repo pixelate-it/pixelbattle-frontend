@@ -3,6 +3,8 @@ import { create } from "zustand";
 import { usePlaceStore } from "./place";
 import { useNotificationsStore } from "./notifications";
 import { ClientNotificationMap } from "@utils";
+import { AppFetch } from "@classes";
+import { useProfileStore } from "./profile";
 
 export type SnapshotStep =
     | "disabled"
@@ -39,6 +41,7 @@ export interface SnapshotState {
     toPreview: () => string;
     toClipboard: () => Promise<void>;
     toFile: () => Promise<void>;
+    toAvatar: () => Promise<void>;
 }
 
 export const useSnapshotStore = create<SnapshotState>((set, get) => ({
@@ -289,5 +292,19 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
         link.href = dataURL;
         link.download = `pixelbattle_snapshot_${position.x}_${position.y}_${size.width}_${size.height}.png`;
         link.click();
+    },
+    async toAvatar() {
+        const {
+            selection: { pos, size }
+        } = get();
+
+        AppFetch.patchProfile({
+            avatar: {
+                startX: pos.x,
+                startY: pos.y,
+                endX: pos.x + size.width,
+                endY: pos.y + size.height
+            }
+        }).then((user) => useProfileStore.setState({ user }));
     }
 }));

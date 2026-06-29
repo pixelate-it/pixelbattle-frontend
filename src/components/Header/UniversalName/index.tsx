@@ -1,5 +1,5 @@
 import { useLocation } from "wouter-preact";
-import { Dropdown, Icon, Parameter } from "@components";
+import { Dropdown, Icon, Parameter, type IconProps } from "@components";
 import { useInfoStore, usePlaceStore } from "@stores";
 import { config } from "@config";
 import styles from "./index.module.css";
@@ -45,15 +45,19 @@ export function UniversalName() {
                 </div>
             )}
             <div className={styles.icons}>
-                {Object.entries(config.media).map(([name, url]) => (
+                {Object.entries(config.media).map(([name, [href, title]]) => (
                     <a
-                        href={url[0]}
+                        href={href}
                         target="_blank"
                         rel="noopener noreferrer"
                         key={name}
-                        title={url[1]}
+                        title={title}
                     >
-                        <Icon icon={name} size={35} viewBoxSize={256} />
+                        <Icon
+                            icon={name as IconProps["icon"]}
+                            size={35}
+                            viewBoxSize={256}
+                        />
                     </a>
                 ))}
             </div>

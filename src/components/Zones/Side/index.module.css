@@ -40,7 +40,7 @@
     overflow-x: hidden;
     overflow-y: auto;
 
-    pointer-events: auto;
+    pointer-events: none;
 
     /* scrollbar-width: none; */
     /* &::-webkit-scrollbar {
@@ -49,25 +49,24 @@
 
     @media screen and (max-width: 768px) {
         position: static;
-        flex-direction: row-reverse;
+        flex-direction: row;
         align-items: flex-start;
         padding: 10px;
         overflow-x: auto;
         overflow-y: hidden;
-
-        mask-image: linear-gradient(
-            to right,
-            transparent 0%,
-            black 5%,
-            black 95%,
-            transparent 100%
-        );
+        scroll-snap-type: x mandatory;
+        scroll-padding: 0 10px;
 
         -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        &::-webkit-scrollbar {
+            display: none;
+        }
 
         & > * {
             flex: 0 0 auto;
             pointer-events: auto;
+            scroll-snap-align: start;
         }
     }
 }

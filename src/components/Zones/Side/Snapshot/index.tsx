@@ -1,7 +1,7 @@
 import { useSnapshotStore } from "@stores";
 import { WindowBox, Button, TextField } from "@components";
 import styles from "./index.module.css";
-import type { Point, Size } from "pixi.js";
+import type { Size } from "pixi.js";
 import { useMemo } from "preact/hooks";
 
 export const Snapshot = () => {
@@ -73,6 +73,11 @@ export const Snapshot = () => {
                         <Button onClick={() => void snapshot.toClipboard()}>
                             В буфер обмена
                         </Button>
+                        {/*
+                        <Button onClick={() => void snapshot.toAvatar()}>
+                            На аватарку
+                        </Button>
+                        */}
                     </>
                 )}
 

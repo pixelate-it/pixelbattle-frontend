@@ -3,8 +3,9 @@ import { useModalStore, useProfileStore } from "@stores";
 import { useIsMobile } from "@hooks";
 import { LoginBody } from "./LoginBody";
 import { SettingsBody } from "./SettingsBody";
-import styles from "./index.module.css";
 import { SearchBody } from "./SearchBody";
+import { config } from "@config";
+import styles from "./index.module.css";
 
 export function RightBlock() {
     const profile = useProfileStore();
@@ -24,7 +25,20 @@ export function RightBlock() {
                     }
                 >
                     {isMobile ? (
-                        <Icon icon="person-card" size={25} />
+                        profile.user?.avatar ? (
+                            <img
+                                className={styles.avatar}
+                                src={
+                                    new URL(
+                                        `/avatars/${profile.user.avatar.slice(0, 2)}/${profile.user.avatar}.png`,
+                                        config.url.api
+                                    ).href
+                                }
+                                alt={profile.user.username}
+                            />
+                        ) : (
+                            <Icon icon="person-card" size={25} />
+                        )
                     ) : (
                         <div className={styles.username}>
                             {profile.user?.username}

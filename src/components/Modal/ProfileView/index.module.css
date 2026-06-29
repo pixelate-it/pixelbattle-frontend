@@ -12,6 +12,26 @@
     gap: 10px;
 }
 
+.header {
+    display: flex;
+    align-items: end;
+    gap: 10px;
+}
+
+.avatar {
+    width: 48px;
+    height: 48px;
+    image-rendering: pixelated;
+    border-radius: 4px;
+}
+
+.username {
+    color: var(--color, inherit);
+    text-shadow:
+        0 0 8px var(--color, transparent),
+        0 0 20px color-mix(in srgb, var(--color, transparent) 50%, transparent);
+}
+
 .block:last-of-type {
     align-items: flex-start;
 }

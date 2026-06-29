@@ -1,4 +1,4 @@
-interface IconProps {
+export interface IconProps {
     className?: string;
     icon:
         | "box-arrow"
