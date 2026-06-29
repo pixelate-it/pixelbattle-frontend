@@ -49,7 +49,7 @@
 
     @media screen and (max-width: 768px) {
         position: static;
-        flex-direction: row;
+        flex-direction: row-reverse;
         align-items: flex-start;
         padding: 10px;
         overflow-x: auto;
