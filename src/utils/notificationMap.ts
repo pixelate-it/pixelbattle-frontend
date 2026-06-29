@@ -69,8 +69,8 @@ export const ClientNotificationMap: NotificationMap = {
         message: "Указан множитель меньше нуля или равный нулю"
     },
     SnapshotAvatarWrongShape: {
-        title: "Снимок холста",
-        message: "Аватар может быть только квадратом"
+        title: "Аватар должен быть квадратом",
+        message: "Ну а как иначе-то?"
     },
     SnapshotAvatarSuccess: {
         title: "Снимок холста",

@@ -38,6 +38,15 @@ export const Snapshot = () => {
         return Math.floor(maxScale * 100) / 100;
     }
 
+    function size(step: string) {
+        if (!["first_capture", "capturing"].includes(step)) return;
+
+        return {
+            first_capture: `${snapshot.firstCapturing.size.width}x${snapshot.firstCapturing.size.height}`,
+            capturing: `${snapshot.selection.size.width}x${snapshot.selection.size.height}`
+        }[step];
+    }
+
     const safeScale = useMemo(() => {
         const v = getSafeScale(snapshot.selection.size);
         if (v === 0) return 100;
@@ -55,6 +64,7 @@ export const Snapshot = () => {
                         "Закончить выделение"}
                     {snapshot.currentStep === "saving" && "Очистить буфер"}
                 </Button>
+                {size(snapshot.currentStep)}
                 <p class={styles.or}>или</p>
                 <Button onClick={() => void snapshot.resizeToFullPlace()}>
                     Всего холста
