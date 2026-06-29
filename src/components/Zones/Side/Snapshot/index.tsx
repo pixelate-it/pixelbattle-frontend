@@ -73,11 +73,9 @@ export const Snapshot = () => {
                         <Button onClick={() => void snapshot.toClipboard()}>
                             В буфер обмена
                         </Button>
-                        {/*
                         <Button onClick={() => void snapshot.toAvatar()}>
                             На аватарку
                         </Button>
-                        */}
                     </>
                 )}
 

@@ -68,6 +68,14 @@ export const ClientNotificationMap: NotificationMap = {
         title: "Снимок холста",
         message: "Указан множитель меньше нуля или равный нулю"
     },
+    SnapshotAvatarWrongShape: {
+        title: "Снимок холста",
+        message: "Аватар может быть только квадратом"
+    },
+    SnapshotAvatarSuccess: {
+        title: "Снимок холста",
+        message: "Аватар успешно установлен"
+    },
     KeyboardSettingsRepeat: {
         title: "Кнопка уже зарегистрирована",
         message: "Кнопка уже зарегистрирована"

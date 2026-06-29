@@ -17,13 +17,18 @@ export const useSettingsStore = create<SettingsState>()(
 
             toggleSnow: () => set((state) => ({ snow: !state.snow })),
             toggleSmoothing: () => {
-                const { cursorMode } = get();
-                if (cursorMode === "visible")
-                    set((state) => ({ cursorMode: "smooth-visible" }));
-                if (cursorMode === "smooth-visible")
-                    set((state) => ({ cursorMode: "hidden" }));
-                if (cursorMode === "hidden")
-                    set((state) => ({ cursorMode: "visible" }));
+                const modes: SettingsState["cursorMode"][] = [
+                    "visible",
+                    "smooth-visible",
+                    "hidden"
+                ];
+
+                set((state) => ({
+                    cursorMode:
+                        modes[
+                            (modes.indexOf(state.cursorMode) + 1) % modes.length
+                        ]
+                }));
             }
         }),
         {

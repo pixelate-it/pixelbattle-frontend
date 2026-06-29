@@ -297,6 +297,14 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
         const {
             selection: { pos, size }
         } = get();
+        const { addNotification } = useNotificationsStore.getState();
+
+        if (size.width !== size.height) {
+            return addNotification({
+                ...ClientNotificationMap.SnapshotAvatarWrongShape,
+                type: "error"
+            });
+        }
 
         AppFetch.patchProfile({
             avatar: {
@@ -305,6 +313,12 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
                 endX: pos.x + size.width,
                 endY: pos.y + size.height
             }
-        }).then((user) => useProfileStore.setState({ user }));
+        }).then((user) => {
+            addNotification({
+                ...ClientNotificationMap.SnapshotAvatarSuccess,
+                type: "success"
+            });
+            useProfileStore.setState({ user });
+        });
     }
 }));

@@ -1,4 +1,5 @@
 import { AppColor } from "@classes";
+import type { SettingsState } from "@stores";
 import { KeyEventType } from "@utils";
 
 export const config = {
@@ -18,7 +19,7 @@ export const config = {
         },
         settings: {
             snow: true,
-            cursorMode: "visible"
+            cursorMode: "visible" as SettingsState["cursorMode"]
         },
         keyBinds: {
             map: {

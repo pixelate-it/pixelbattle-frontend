@@ -51,8 +51,10 @@
     }
 }
 
-.container {
-    max-height: 400px;
-    overflow-x: hidden;
-    overflow-y: auto;
+@media screen and (max-width: 768px) {
+    .container {
+        max-height: 400px;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
 }
