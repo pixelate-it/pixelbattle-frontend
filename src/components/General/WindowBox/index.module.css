@@ -9,10 +9,6 @@
     &.opened {
         background-color: var(--window-background-selected);
     }
-
-    @media screen and (max-width: 768px) {
-        transform-origin: top left;
-    }
 }
 
 .title {
