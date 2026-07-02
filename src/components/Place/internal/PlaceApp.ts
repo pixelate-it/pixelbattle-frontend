@@ -55,7 +55,7 @@ export class PlaceApp {
             backgroundColor: config.defaults.colors.background,
             preference: ["webgl"],
             autoDensity: false,
-            antialias: false,
+            antialias: true,
             roundPixels: true
         });
 

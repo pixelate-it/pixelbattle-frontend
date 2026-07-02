@@ -1,7 +1,7 @@
 import { Point } from "pixi.js";
 import { AppImage } from "./AppImage";
 import { AppColor } from "./AppColor";
-import {  type StoredOverlay } from "@stores";
+import { type StoredOverlay } from "@stores";
 
 export class AppOverlay {
     image: AppImage;
@@ -17,10 +17,11 @@ export class AppOverlay {
         blob: Blob,
         opacity?: number
     ) {
+        console.log(opacity);
         this.image = image;
         this.imageName = imageName;
         this.position = position;
-        this.opacity = opacity ?? 100;
+        this.opacity = opacity === undefined ? 100 : opacity;
         this.blob = blob;
     }
 
