@@ -74,7 +74,6 @@ export const useKeyboardStore = create<KeyboardStore>()(
                     const answer = aliasValues
                         .filter((key) => key == code)
                         .map((key) => aliasValues[aliasKeys.indexOf(key)]);
-                    console.log(aliasKeys, aliasValues, answer);
                     if (answer.length !== 0) {
                         const { addNotification } =
                             useNotificationsStore.getState();

@@ -17,7 +17,6 @@ export class AppOverlay {
         blob: Blob,
         opacity?: number
     ) {
-        console.log(opacity);
         this.image = image;
         this.imageName = imageName;
         this.position = position;

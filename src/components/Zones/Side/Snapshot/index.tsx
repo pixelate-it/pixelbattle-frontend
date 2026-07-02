@@ -99,7 +99,6 @@ export const Snapshot = () => {
                                 getSafeScale(snapshot.selection.size)
                             );
                             snapshot.scale = v > safe ? safe : v;
-                            console.log(v, snapshot.scale, safe);
                         }
                     }}
                     type="number"
