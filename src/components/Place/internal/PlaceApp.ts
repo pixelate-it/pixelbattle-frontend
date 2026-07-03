@@ -34,6 +34,7 @@ export class PlaceApp {
                 }
             }
         });
+        usePickerStore.getState().subOnKeyboard();
     }
 
     public static async create(

@@ -6,7 +6,6 @@ import { Snapshot } from "./Snapshot";
 import { SnapshotShadow } from "./SnapshotShadow";
 import { bus } from "@utils/events";
 import { KeyEventType, type PlaceKeyEvent } from "@utils";
-import { config } from "@config";
 
 export enum Boundary {
     LeftTop = 1,
@@ -64,6 +63,9 @@ export class PlaceSnapshot extends Container {
     keyboardEvent = ({ key }: PlaceKeyEvent) => {
         if (key === KeyEventType.TOGGLE_SNAPSHOT) {
             useSnapshotStore.getState().uiToggle();
+        }
+        if (key === KeyEventType.DISABLE_SNAPSHOT) {
+            useSnapshotStore.getState().setStep("disabled");
         }
     };
 

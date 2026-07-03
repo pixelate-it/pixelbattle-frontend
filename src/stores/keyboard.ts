@@ -15,7 +15,7 @@ export type KeyboardMode = "bind-select" | "disabled" | "enabled";
 
 export interface KeyboardStore {
     mode: KeyboardMode;
-    bindSelectKey: KeyEventType;
+    bindSelectKey: KeyEventType | null;
     keyAliases: Record<KeyEventType, string>;
 
     setEnable: (value: boolean) => void;
@@ -41,9 +41,9 @@ export const useKeyboardStore = create<KeyboardStore>()(
                 });
             },
             selectKey(keyType) {
-                const { bindSelectKey, keyAliases } = get();
+                const { bindSelectKey, keyAliases, mode } = get();
 
-                if (bindSelectKey === keyType)
+                if (bindSelectKey === keyType && mode === "bind-select")
                     set({
                         mode: "enabled",
                         bindSelectKey: keyType,
@@ -67,7 +67,7 @@ export const useKeyboardStore = create<KeyboardStore>()(
                 const { mode, bindSelectKey, keyAliases } = get();
                 const { code, type } = event;
 
-                if (mode === "bind-select") {
+                if (mode === "bind-select" && bindSelectKey != null) {
                     const aliasValues = Object.values(keyAliases);
                     const aliasKeys = Object.keys(keyAliases);
 

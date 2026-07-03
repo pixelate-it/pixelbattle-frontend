@@ -1,3 +1,5 @@
+import { KeyEventType } from "@utils";
+import { bus } from "@utils/events";
 import { create } from "zustand";
 
 export interface PickerState {
@@ -7,9 +9,10 @@ export interface PickerState {
         lock: boolean;
     };
     toggle: (key: keyof PickerState["isEnabled"]) => void;
+    subOnKeyboard: () => void;
 }
 
-export const usePickerStore = create<PickerState>((set) => ({
+export const usePickerStore = create<PickerState>((set, get) => ({
     isEnabled: { color: false, profile: false, lock: false },
     toggle: (key) =>
         set((state) => ({
@@ -17,5 +20,12 @@ export const usePickerStore = create<PickerState>((set) => ({
                 ...state.isEnabled,
                 [key]: !state.isEnabled[key]
             }
-        }))
+        })),
+    subOnKeyboard: () => {
+        bus.on("place:key_down", ({ key }) => {
+            if (key === KeyEventType.TOGGLE_LOCK) {
+                get().toggle("lock");
+            }
+        });
+    }
 }));

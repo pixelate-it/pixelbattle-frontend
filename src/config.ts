@@ -27,7 +27,9 @@ export const config = {
                 [KeyEventType.COLOR_PICK]: "",
                 [KeyEventType.PROFILE_PICK]: "",
                 [KeyEventType.TOGGLE_OVERLAYS]: "",
-                [KeyEventType.TOGGLE_SNAPSHOT]: ""
+                [KeyEventType.TOGGLE_SNAPSHOT]: "",
+                [KeyEventType.DISABLE_SNAPSHOT]: "",
+                [KeyEventType.TOGGLE_LOCK]: ""
             },
             enableByDefault: false
         }
