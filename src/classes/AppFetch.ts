@@ -26,23 +26,10 @@ export class AppFetch {
     public static pixels() {
         return new Promise<HTMLImageElement>((resolve, reject) => {
             const img = new Image();
-            let url = new URL("/pixels.png", config.url.api);
-
-            if (history.state?.skipPreload) {
-                url.searchParams.append("z", "");
-
-                history.replaceState(
-                    {
-                        ...history.state,
-                        skipPreload: false
-                    },
-                    ""
-                );
-            }
-
+            const url = new URL("/pixels.png", config.url.api);
+            url.searchParams.append("t", Date.now().toString());
             img.src = url.href;
             img.crossOrigin = "anonymous";
-
             img.onload = () => resolve(img);
             img.onerror = (e) => reject(e);
         });
