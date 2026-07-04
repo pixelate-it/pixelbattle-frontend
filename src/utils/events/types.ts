@@ -1,6 +1,7 @@
 import type { NotificationInfo } from "@stores";
 import type { PlaceKeyEvent } from "@utils";
 import { WebSocketError, WebSocketStatus } from "@interfaces";
+import type { AppImage } from "@classes";
 
 export type Events = {
     "socket:status": WebSocketStatus;
@@ -22,5 +23,6 @@ export type Events = {
 
     "place:key_up": PlaceKeyEvent;
     "place:key_down": PlaceKeyEvent;
+    "place:reload": AppImage;
     //"canvas:put-pixel": { x: number; y: number; color: AppColor };
 };

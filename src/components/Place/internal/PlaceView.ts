@@ -1,5 +1,6 @@
 import { AppColor } from "@classes";
 import { usePlaceStore } from "@stores";
+import { bus } from "@utils/events";
 import { Point, Sprite, FederatedPointerEvent, Texture } from "pixi.js";
 
 export class PlaceView extends Sprite {
@@ -42,6 +43,12 @@ export class PlaceView extends Sprite {
             );
         this.on("pointermove", this.onPointerMove.bind(this));
         this.on("pointerout", this.onPointerOut.bind(this));
+        bus.on("place:reload", (image) => {
+            this.texture = Texture.from({
+                resource: image.canvas,
+                scaleMode: "nearest"
+            });
+        });
     }
 
     private onPointerMove(event: FederatedPointerEvent) {

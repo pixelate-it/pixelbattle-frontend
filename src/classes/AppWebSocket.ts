@@ -6,6 +6,7 @@ import { ConnectionNotificationMap } from "@utils";
 import { bus } from "@utils/events";
 import { solvePoW } from "@utils/pow";
 import { config } from "@config";
+import { usePlaceStore } from "@stores";
 
 export class AppWebSocket {
     private static connection: WebSocket;
@@ -204,6 +205,7 @@ export class AppWebSocket {
     private static onOpen() {
         this.attempts = 0;
         bus.emit("socket:status", WebSocketStatus.ACTIVE);
+        usePlaceStore.getState().fetchImage();
     }
 
     private static onError(_: Event) {

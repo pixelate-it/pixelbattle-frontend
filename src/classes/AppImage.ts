@@ -44,6 +44,16 @@ export class AppImage {
         return this.cachedImageData.data;
     }
 
+    public update(image: HTMLImageElement): AppImage {
+        this.ctx.clearRect(0, 0, this.size.x, this.size.y);
+        this._imageData = null;
+        this.ctx.drawImage(image, 0, 0);
+        this.canvas.dispatchEvent(
+            new Event("update", { bubbles: false, cancelable: false })
+        );
+        return this;
+    }
+
     public static async fromBlob(blob: Blob, isAlpha?: boolean) {
         const bitmap = await createImageBitmap(blob);
         const instance = new AppImage(bitmap, isAlpha, blob);
