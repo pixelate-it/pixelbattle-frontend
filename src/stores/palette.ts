@@ -14,6 +14,7 @@ export interface PaletteState {
     addColor: (color: AppColor) => void;
     addAndSelect: (color: AppColor) => void;
     removeColor: (color: AppColor) => void;
+    moveColor: (color: AppColor, offset: number) => void;
     reset: () => void;
 }
 
@@ -67,6 +68,25 @@ export const usePaletteStore = create<PaletteState>()(
                         colors: filteredColors,
                         selected: newSelected
                     };
+                    AppColor;
+                });
+            },
+            moveColor: (color: AppColor, offs: number) => {
+                const { colors } = get();
+                const result = [...colors];
+                const fromIndex = colors.findIndex((value) =>
+                    Object.is(color, value)
+                );
+                const offset = offs > 0 ? Math.floor(offs) : Math.ceil(offs);
+                const toIndex = Math.max(
+                    0,
+                    Math.min(result.length - 1, fromIndex + offset)
+                );
+
+                const [item] = result.splice(fromIndex, 1);
+                result.splice(toIndex, 0, item);
+                set({
+                    colors: result
                 });
             },
             reset: () => {
