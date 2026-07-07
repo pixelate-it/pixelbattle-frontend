@@ -10,7 +10,7 @@
         "preview:open": "vite preview --host 0.0.0.0",
         "proto:generate": "buf generate"
     },
-    "version": "26.6.28",
+    "version": "26.7.7",
     "homepage": "https://github.com/pixelate-it/pixelbattle-frontend#readme",
     "repository": {
         "type": "git",
@@ -22,7 +22,7 @@
         "mitt": "^3.0.1",
         "pixi-viewport": "^6.0.3",
         "pixi.js": "^8.19.0",
-        "preact": "^10.29.3",
+        "preact": "^10.29.5",
         "react-colorful": "^5.7.0",
         "vite-plugin-glsl": "^1.6.0",
         "wouter-preact": "^3.10.0",
@@ -37,6 +37,6 @@
         "lightningcss": "^1.32.0",
         "prettier": "^3.8.0",
         "typescript": "^5.9.3",
-        "vite": "^8.1.2"
+        "vite": "^8.1.3"
     }
 }
