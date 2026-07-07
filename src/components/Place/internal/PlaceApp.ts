@@ -1,4 +1,4 @@
-import { Application, Point } from "pixi.js";
+import { Application } from "pixi.js";
 import { Viewport } from "pixi-viewport";
 import type { RefObject } from "preact";
 import { usePickerStore, type PlaceState } from "@stores";
@@ -8,17 +8,15 @@ import { config } from "@config";
 export class PlaceApp {
     public app: Application;
     public viewport: Viewport;
-    public container: PlaceContainer;
+    public container: PlaceContainer | null = null;
 
     private constructor(
         public canvasRef: RefObject<HTMLCanvasElement>,
         app: Application,
-        viewport: Viewport,
-        container: PlaceContainer
+        viewport: Viewport
     ) {
         this.app = app;
         this.viewport = viewport;
-        this.container = container;
 
         usePickerStore.subscribe((event, prev) => {
             if (prev.isEnabled.lock !== event.isEnabled.lock) {
@@ -38,23 +36,19 @@ export class PlaceApp {
     }
 
     public static async create(
-        canvasRef: RefObject<HTMLCanvasElement>,
-        place: PlaceState
+        canvasRef: RefObject<HTMLCanvasElement>
     ): Promise<PlaceApp> {
         const app = new Application();
-
         const rect = canvasRef.current!.getBoundingClientRect();
         const realWidth = rect.width * window.devicePixelRatio;
         const realHeight = rect.height * window.devicePixelRatio;
-
-        const size = place.image?.size ?? new Point(0, 0);
 
         await app.init({
             canvas: canvasRef.current!,
             width: realWidth,
             height: realHeight,
             backgroundColor: config.defaults.colors.background,
-            preference: ["webgl"],
+            preference: "webgl",
             autoDensity: false,
             antialias: true,
             roundPixels: true
@@ -63,39 +57,47 @@ export class PlaceApp {
         const viewport = new Viewport({
             screenWidth: realWidth,
             screenHeight: realHeight,
-            worldWidth: size.x,
-            worldHeight: size.y,
+            worldWidth: config.defaults.worldSize.x,
+            worldHeight: config.defaults.worldSize.y,
             events: app.renderer.events,
             disableOnContextMenu: true
         });
-
-        const container = new PlaceContainer(viewport, canvasRef);
-
-        const initialZoom =
-            Math.min(realWidth / size.x, realHeight / size.y) * 0.9;
 
         viewport
             .drag()
             .pinch()
             .wheel()
-            .clampZoom({
-                minScale: 1,
-                maxScale: 50
-            })
+            .clampZoom({ minScale: 1, maxScale: 50 });
+
+        app.stage.addChild(viewport);
+
+        const instance = new PlaceApp(canvasRef, app, viewport);
+        window.addEventListener("resize", instance.onResize);
+
+        return instance;
+    }
+
+    public load(place: PlaceState) {
+        const size = place.image!.size;
+
+        const container = new PlaceContainer(this.viewport, this.canvasRef);
+        this.container = container;
+        this.viewport.worldWidth = size.x;
+        this.viewport.worldHeight = size.y;
+        this.viewport.addChild(container);
+
+        const rect = this.canvasRef.current!.getBoundingClientRect();
+        const realWidth = rect.width * window.devicePixelRatio;
+        const realHeight = rect.height * window.devicePixelRatio;
+        const initialZoom =
+            Math.min(realWidth / size.x, realHeight / size.y) * 0.9;
+
+        this.viewport
             .moveCenter(size.x / 2, size.y / 2)
             .setZoom(initialZoom, true)
             .on("clicked", container.onClick.bind(container));
 
-        app.stage.addChild(viewport);
-        viewport.addChild(container);
-
-        const instance = new PlaceApp(canvasRef, app, viewport, container);
-
         place.setContainer(container);
-
-        window.addEventListener("resize", instance.onResize);
-
-        return instance;
     }
 
     destroy() {

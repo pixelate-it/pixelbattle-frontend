@@ -23,11 +23,15 @@ export class AppFetch {
     private static isRefreshing = false;
     private static refreshSubscribers: ((error?: Error) => void)[] = [];
 
-    public static pixels() {
+    public static pixels(force = false) {
         return new Promise<HTMLImageElement>((resolve, reject) => {
             const img = new Image();
             const url = new URL("/pixels.png", config.url.api);
-            url.searchParams.append("t", Date.now().toString());
+
+            if (force) {
+                url.searchParams.append("t", Date.now().toString());
+            }
+
             img.src = url.href;
             img.crossOrigin = "anonymous";
             img.onload = () => resolve(img);

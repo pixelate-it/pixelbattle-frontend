@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { usePlaceStore, useKeyboardStore } from "@stores";
 import { PlaceApp } from "./internal";
 import styles from "./index.module.css";
@@ -7,29 +7,37 @@ export function Place() {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const isLoading = usePlaceStore((state) => state.isLoading);
     const keyboard = useKeyboardStore();
+    const [app, setApp] = useState<PlaceApp | null>(null);
 
     useEffect(() => {
-        if (isLoading) return;
-
+        let cancelled = false;
         let instance: PlaceApp | null = null;
 
         (async () => {
-            instance = await PlaceApp.create(
-                canvasRef,
-                usePlaceStore.getState()
-            );
+            instance = await PlaceApp.create(canvasRef);
+            if (cancelled) {
+                instance.destroy();
+                return;
+            }
+            setApp(instance);
         })();
 
         keyboard.addEventListeners();
         keyboard.addIntegrations();
 
         return () => {
+            cancelled = true;
             keyboard.removeEventListeners();
             keyboard.removeIntegrations();
-
             instance?.destroy();
+            setApp(null);
         };
-    }, [isLoading]);
+    }, []);
+
+    useEffect(() => {
+        if (isLoading || !app) return;
+        app.load(usePlaceStore.getState());
+    }, [isLoading, app]);
 
     return <canvas ref={canvasRef} className={styles.canvas}></canvas>;
 }

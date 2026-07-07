@@ -4,7 +4,6 @@ import "./ui.events";
 import { bus } from "@utils/events";
 import { AppWebSocket } from "@classes";
 import { useInfoStore, usePlaceStore, useProfileStore } from "@stores";
-import { OverlaysMigration } from "@migrations";
 
 let cleanup: (() => void) | null = null;
 
@@ -16,8 +15,6 @@ export async function bootstrap() {
         usePlaceStore.getState().fetchImage(),
         useProfileStore.getState().fetch()
     ]);
-
-    if (OverlaysMigration.check()) await OverlaysMigration.migrate();
 
     AppWebSocket.connect();
 

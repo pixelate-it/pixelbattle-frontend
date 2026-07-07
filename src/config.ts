@@ -32,6 +32,10 @@ export const config = {
                 [KeyEventType.TOGGLE_LOCK]: ""
             },
             enableByDefault: false
+        },
+        worldSize: {
+            x: 200,
+            y: 200
         }
     },
     time: {

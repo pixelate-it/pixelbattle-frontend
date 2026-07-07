@@ -18,7 +18,6 @@
             "@components": ["./src/components"],
             "@hooks": ["./src/hooks"],
             "@interfaces": ["./src/interfaces"],
-            "@migrations": ["./src/migrations"],
             "@pages": ["./src/pages"],
             "@stores": ["./src/stores"],
             "@utils": ["./src/utils/index"],
