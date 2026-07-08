@@ -14,7 +14,7 @@ export interface PaletteState {
     addColor: (color: AppColor) => void;
     addAndSelect: (color: AppColor) => void;
     removeColor: (color: AppColor) => void;
-    moveColor: (color: AppColor, offset: number) => void;
+    moveColor: (color: AppColor, posOffset: number) => void;
     reset: () => void;
 }
 
@@ -68,7 +68,6 @@ export const usePaletteStore = create<PaletteState>()(
                         colors: filteredColors,
                         selected: newSelected
                     };
-                    AppColor;
                 });
             },
             moveColor: (color: AppColor, offs: number) => {
