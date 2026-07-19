@@ -9,6 +9,7 @@ export interface PickerState {
         lock: boolean;
     };
     toggle: (key: keyof PickerState["isEnabled"]) => void;
+    disablePickModes: () => void;
     subOnKeyboard: () => void;
 }
 
@@ -19,6 +20,14 @@ export const usePickerStore = create<PickerState>((set, get) => ({
             isEnabled: {
                 ...state.isEnabled,
                 [key]: !state.isEnabled[key]
+            }
+        })),
+    disablePickModes: () =>
+        set((state) => ({
+            isEnabled: {
+                ...state.isEnabled,
+                color: false,
+                profile: false
             }
         })),
     subOnKeyboard: () => {

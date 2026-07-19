@@ -1,17 +1,12 @@
 import { Viewport } from "pixi-viewport";
 import type { DragEvent } from "pixi-viewport/dist/types";
 import { Container, Point, FederatedPointerEvent } from "pixi.js";
-import { h, type RefObject } from "preact";
-import { AppColor, AppFetch, AppWebSocket } from "@classes";
+import { type RefObject } from "preact";
 import {
-    usePaletteStore,
-    useProfileStore,
-    useInfoStore,
     usePickerStore,
     useNotificationsStore,
     usePlaceStore,
     useCooldownStore,
-    useModalStore,
     useSnapshotStore
 } from "@stores";
 import {
@@ -26,11 +21,10 @@ import { PlaceOverlays } from "./PlaceOverlays";
 import { PlaceLongPress } from "./PlaceLongPress";
 import { PixelInfoTracker } from "./PixelInfoTracker";
 import { pickColorAt } from "./pickColorAt";
-import { ProfileView } from "@components";
-import { type ProfileInfo } from "@interfaces";
+import { placePixel, type Reason } from "./PlacePixelPlacer";
+import { applyColorPick } from "./PlaceColorPicker";
+import { openProfilePicker } from "./PlaceProfilePicker";
 import { bus } from "@utils/events";
-
-type Reason = "Cooldown" | "Not logged" | "Game ended" | "Banned";
 
 export class PlaceContainer extends Container {
     private pointer = new PlacePointer();
@@ -49,7 +43,7 @@ export class PlaceContainer extends Container {
         this.snapshot = new PlaceSnapshot(viewport);
         this.overlay = new PlaceOverlays(viewport);
         this.longPressPicker = new PlaceLongPress(viewport, this, (point) =>
-            this.onWillColorPick(pickColorAt(point))
+            applyColorPick(this.pointer, pickColorAt(point))
         );
         this.pixelInfoTracker = new PixelInfoTracker(this.pointer);
         this.setup();
@@ -85,12 +79,12 @@ export class PlaceContainer extends Container {
 
         if (ev.button === 0) {
             if (picker.isEnabled.profile) {
-                this.onWillProfilePick(placePoint);
+                openProfilePicker(placePoint);
                 return;
             }
 
             if (picker.isEnabled.color) {
-                this.onWillColorPick(color);
+                applyColorPick(this.pointer, color);
                 return;
             }
             this.onWillPlace(placePoint);
@@ -98,7 +92,7 @@ export class PlaceContainer extends Container {
         }
 
         if (ev.button === 2) {
-            this.onWillColorPick(color);
+            applyColorPick(this.pointer, color);
         }
     }
 
@@ -110,14 +104,14 @@ export class PlaceContainer extends Container {
                     Math.floor(this.pointer.position.y)
                 )
             );
-            this.onWillColorPick(color);
+            applyColorPick(this.pointer, color);
         }
         if (key === KeyEventType.PROFILE_PICK) {
             const position = new Point(
                 Math.floor(this.pointer.position.x),
                 Math.floor(this.pointer.position.y)
             );
-            this.onWillProfilePick(position);
+            openProfilePicker(position);
         }
         if (key === KeyEventType.PUT_PIXEL) {
             const position = new Point(
@@ -134,9 +128,7 @@ export class PlaceContainer extends Container {
         this.viewport.on("drag-start", this.onDragStart.bind(this));
         this.viewport.on("drag-end", this.onDragEnd.bind(this));
 
-        this.place.on("will-place", this.onWillPlace.bind(this));
         this.place.on("place", this.onPlace.bind(this));
-        this.place.on("will-color-pick", this.onWillColorPick.bind(this));
         this.place.on("hover", this.onHover.bind(this));
         this.place.on("out", this.onOut.bind(this));
 
@@ -170,47 +162,8 @@ export class PlaceContainer extends Container {
     }
 
     public onWillPlace(point: Point) {
-        const cooldownStore = useCooldownStore.getState();
-        const profileStore = useProfileStore.getState();
-        const infoStore = useInfoStore.getState();
-        const placeStore = usePlaceStore.getState();
-        const paletteStore = usePaletteStore.getState();
-
-        const image = placeStore.image;
-        const info = infoStore.info;
-
-        if (cooldownStore.hasCooldown()) {
-            return this.emit("cant-place", { reason: "Cooldown" });
-        }
-
-        if (!profileStore.isAuthenticated()) {
-            return this.emit("cant-place", { reason: "Not logged" });
-        }
-
-        if (!info || !image) return;
-
-        if (info.ended) {
-            return this.emit("cant-place", { reason: "Game ended" });
-        }
-
-        if (profileStore.isBanned()) {
-            return this.emit("cant-place", { reason: "Banned" });
-        }
-
-        if (AppWebSocket.closed) {
-            return this.emit("cant-place", { reason: "NoConnection" });
-        }
-
-        const color = image.getPixel(point);
-
-        this.place.setSquare(point, paletteStore.selected);
-
-        AppWebSocket.putPixel(
-            point.x + point.y * image.size.x,
-            paletteStore.selected
-        ).catch(() => {
-            this.place.setSquare(point, color);
-        });
+        const reason = placePixel(this.place, point);
+        if (reason) this.emit("cant-place", { reason });
     }
 
     public onPlace(point: Point) {
@@ -225,51 +178,7 @@ export class PlaceContainer extends Container {
         this.pixelInfoTracker.onHover(point);
     }
 
-    public update() {
-        this.place.texture.update();
-    }
-
     public onOut() {
         this.pixelInfoTracker.onOut();
-    }
-
-    public onWillProfilePick(point: Point) {
-        usePickerStore.setState({
-            isEnabled: {
-                ...usePickerStore.getState().isEnabled,
-                color: false,
-                profile: false
-            }
-        });
-
-        useModalStore.getState().open(
-            "Профиль",
-            h(ProfileView, {
-                profile: new Promise<ProfileInfo | null>(async (resolve) => {
-                    const pixel = await AppFetch.getPixel(point);
-                    if (!pixel.author) return resolve(null);
-
-                    const profile = await AppFetch.userProfile(pixel.author.id);
-                    if (!profile) return resolve(null);
-
-                    resolve(profile);
-                })
-            })
-        );
-    }
-
-    public onWillColorPick(color: AppColor) {
-        usePickerStore.setState({
-            isEnabled: {
-                ...usePickerStore.getState().isEnabled,
-                color: false,
-                profile: false
-            }
-        });
-
-        this.pointer.background.tint = color;
-        this.pointer.border.tint = color.getReadableColor();
-
-        usePaletteStore.getState().addAndSelect(color);
     }
 }

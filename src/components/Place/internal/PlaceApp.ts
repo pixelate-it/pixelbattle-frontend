@@ -90,7 +90,7 @@ export class PlaceApp {
         const realWidth = rect.width * window.devicePixelRatio;
         const realHeight = rect.height * window.devicePixelRatio;
         const initialZoom =
-            Math.min(realWidth / size.x, realHeight / size.y) * 0.9;
+            Math.max(realWidth / size.x, realHeight / size.y) * 0.9;
 
         this.viewport
             .moveCenter(size.x / 2, size.y / 2)

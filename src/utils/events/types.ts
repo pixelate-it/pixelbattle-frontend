@@ -2,6 +2,7 @@ import type { NotificationInfo } from "@stores";
 import type { PlaceKeyEvent } from "@utils";
 import { WebSocketError, WebSocketStatus } from "@interfaces";
 import type { AppImage } from "@classes";
+import type { Point } from "pixi.js";
 
 export type Events = {
     "socket:status": WebSocketStatus;
@@ -20,6 +21,7 @@ export type Events = {
     "socket:pixel": { id: number; color: number };
 
     "ui:notify": Omit<NotificationInfo, "id">;
+    "ui:profile_pick": Point;
 
     "place:key_up": PlaceKeyEvent;
     "place:key_down": PlaceKeyEvent;
