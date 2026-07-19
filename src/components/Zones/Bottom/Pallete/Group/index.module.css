@@ -4,3 +4,22 @@
     flex-wrap: wrap;
     /* transition: all 0.2s ease-in-out; */
 }
+
+.scrollable {
+    max-height: calc(var(--size) * 3 + 38px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    /* The selected swatch's outline draws 4px past its own box
+       (2px outline + 2px offset); without this padding overflow-y:
+       auto clips it off at the container edge. */
+    padding: 4px;
+    margin: -4px;
+}
+
+@media screen and (max-width: 600px) {
+    .spaced {
+        gap: 22px;
+    }
+}

@@ -6,23 +6,26 @@ import { AppColor, AppFetch, AppWebSocket } from "@classes";
 import {
     usePaletteStore,
     useProfileStore,
-    useCoordinatesStore,
     useInfoStore,
     usePickerStore,
     useNotificationsStore,
     usePlaceStore,
     useCooldownStore,
-    useOverlayStore,
-    OverlayViewMode,
     useModalStore,
     useSnapshotStore
 } from "@stores";
-import { ClientNotificationMap, KeyEventType } from "@utils";
+import {
+    ClientNotificationMap,
+    KeyEventType,
+    type PlaceKeyEvent
+} from "@utils";
 import { PlacePointer } from "./PlacePointer";
 import { PlaceView } from "./PlaceView";
 import { PlaceSnapshot } from "./PlaceSnapshot/index";
 import { PlaceOverlays } from "./PlaceOverlays";
-import { config } from "@config";
+import { PlaceLongPress } from "./PlaceLongPress";
+import { PixelInfoTracker } from "./PixelInfoTracker";
+import { pickColorAt } from "./pickColorAt";
 import { ProfileView } from "@components";
 import { type ProfileInfo } from "@interfaces";
 import { bus } from "@utils/events";
@@ -35,11 +38,8 @@ export class PlaceContainer extends Container {
     private overlay: PlaceOverlays;
     public snapshot: PlaceSnapshot;
 
-    private pixelInfo = {
-        lastPoint: new Point(-1, -1),
-        lastPointTimeout: -1,
-        timeoutId: -1
-    };
+    private longPressPicker: PlaceLongPress;
+    private pixelInfoTracker: PixelInfoTracker;
 
     constructor(
         private viewport: Viewport,
@@ -48,53 +48,19 @@ export class PlaceContainer extends Container {
         super();
         this.snapshot = new PlaceSnapshot(viewport);
         this.overlay = new PlaceOverlays(viewport);
+        this.longPressPicker = new PlaceLongPress(viewport, this, (point) =>
+            this.onWillColorPick(pickColorAt(point))
+        );
+        this.pixelInfoTracker = new PixelInfoTracker(this.pointer);
         this.setup();
     }
 
-    private pickColorAt = (placePoint: Point) => {
-        const overlays = useOverlayStore.getState();
-        const image = usePlaceStore.getState().image!;
-
-        const getColorFromOverlay = (current: number) => {
-            const overlay = overlays.overlays[current];
-            const pos = overlay.position;
-            const img = overlay.image;
-            const isOnTop =
-                placePoint.x >= pos.x &&
-                placePoint.y >= pos.y &&
-                placePoint.x < pos.x + img.size.x &&
-                placePoint.y < pos.y + img.size.y;
-
-            if (!isOnTop) return undefined;
-
-            const overlayPoint = new Point(
-                placePoint.x - pos.x,
-                placePoint.y - pos.y
-            );
-            const color = overlay.getPixel(
-                overlayPoint,
-                image.getPixel(placePoint)
-            );
-            if (img.getPixel(overlayPoint).alpha > 0) return color;
-            return undefined;
-        };
-
-        if (overlays.current !== -1)
-            if (overlays.viewMode === OverlayViewMode.All)
-                for (let i = overlays.overlays.length - 1; i >= 0; i--) {
-                    const v = getColorFromOverlay(i);
-                    if (undefined === v) continue;
-                    else return v;
-                }
-            else if (OverlayViewMode.Single === overlays.viewMode) {
-                const v = getColorFromOverlay(overlays.current);
-                if (v) return v;
-            }
-
-        return image.getPixel(placePoint);
-    };
-
     public onClick(event: DragEvent) {
+        if (this.longPressPicker.triggered) {
+            this.longPressPicker.consumeTriggered();
+            return;
+        }
+
         const ev = event.event as FederatedPointerEvent;
         const position = ev.getLocalPosition(this);
         const placePoint = new Point(
@@ -110,7 +76,7 @@ export class PlaceContainer extends Container {
             placePoint.y > image.size.y;
         if (isOutsideOfCanvas) return;
 
-        const color = this.pickColorAt(placePoint);
+        const color = pickColorAt(placePoint);
         const picker = usePickerStore.getState();
         const snapshotStep = useSnapshotStore.getState().currentStep;
 
@@ -136,6 +102,32 @@ export class PlaceContainer extends Container {
         }
     }
 
+    private onKeyDown = ({ key }: PlaceKeyEvent) => {
+        if (key === KeyEventType.COLOR_PICK) {
+            const color = pickColorAt(
+                new Point(
+                    Math.floor(this.pointer.position.x),
+                    Math.floor(this.pointer.position.y)
+                )
+            );
+            this.onWillColorPick(color);
+        }
+        if (key === KeyEventType.PROFILE_PICK) {
+            const position = new Point(
+                Math.floor(this.pointer.position.x),
+                Math.floor(this.pointer.position.y)
+            );
+            this.onWillProfilePick(position);
+        }
+        if (key === KeyEventType.PUT_PIXEL) {
+            const position = new Point(
+                Math.floor(this.pointer.position.x),
+                Math.floor(this.pointer.position.y)
+            );
+            this.onWillPlace(position);
+        }
+    };
+
     public setup() {
         this.on("cant-place", this.onCantPlace.bind(this));
 
@@ -148,31 +140,7 @@ export class PlaceContainer extends Container {
         this.place.on("hover", this.onHover.bind(this));
         this.place.on("out", this.onOut.bind(this));
 
-        bus.on("place:key_down", ({ key }) => {
-            if (key === KeyEventType.COLOR_PICK) {
-                const color = this.pickColorAt(
-                    new Point(
-                        Math.floor(this.pointer.position.x),
-                        Math.floor(this.pointer.position.y)
-                    )
-                );
-                this.onWillColorPick(color);
-            }
-            if (key === KeyEventType.PROFILE_PICK) {
-                const position = new Point(
-                    Math.floor(this.pointer.position.x),
-                    Math.floor(this.pointer.position.y)
-                );
-                this.onWillProfilePick(position);
-            }
-            if (key === KeyEventType.PUT_PIXEL) {
-                const position = new Point(
-                    Math.floor(this.pointer.position.x),
-                    Math.floor(this.pointer.position.y)
-                );
-                this.onWillPlace(position);
-            }
-        });
+        bus.on("place:key_down", this.onKeyDown);
 
         this.addChild(this.place);
         this.addChild(this.overlay);
@@ -254,26 +222,7 @@ export class PlaceContainer extends Container {
     }
 
     public onHover(point: Point) {
-        useCoordinatesStore.setState({ coordinates: point.clone() });
-        this.pointer.hover(point);
-
-        if (this.pixelInfo.lastPoint.equals(point)) return;
-        if (this.pixelInfo.timeoutId !== -1) {
-            window.clearTimeout(this.pixelInfo.timeoutId);
-            this.pixelInfo.timeoutId = -1;
-        }
-
-        useCoordinatesStore.getState().info = "loading";
-        this.pixelInfo.lastPoint = point.clone();
-        this.pixelInfo.timeoutId = window.setTimeout(() => {
-            if (
-                useCoordinatesStore.getState().coordinates.x === -1 ||
-                useCoordinatesStore.getState().coordinates.y === -1
-            ) {
-                return;
-            }
-            useCoordinatesStore.getState().fetchInfo();
-        }, config.time.pixelInfo);
+        this.pixelInfoTracker.onHover(point);
     }
 
     public update() {
@@ -281,8 +230,7 @@ export class PlaceContainer extends Container {
     }
 
     public onOut() {
-        useCoordinatesStore.getState().removeCoordinates();
-        this.pointer.out();
+        this.pixelInfoTracker.onOut();
     }
 
     public onWillProfilePick(point: Point) {

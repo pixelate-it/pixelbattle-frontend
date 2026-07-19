@@ -44,4 +44,5 @@ export function Modal() {
 }
 
 export * from "./BanForm";
+export * from "./ConfirmDialog";
 export * from "./ProfileView";

@@ -9,12 +9,7 @@ export function NotFound() {
                 <p className={styles.message}>
                     Возможно вы перешли по неправильному адресу
                 </p>
-                <Link
-                    to="/"
-                    replace
-                    className={styles.link}
-                    state={{ skipPreload: true }}
-                >
+                <Link to="/" replace className={styles.link}>
                     Вернуться на главную
                 </Link>
             </section>

@@ -56,6 +56,11 @@
         overflow-y: hidden;
         scroll-snap-type: x mandatory;
         scroll-padding: 0 10px;
+        overscroll-behavior-x: contain;
+        /* Panels inside this carousel scroll vertically on their own
+           (see WindowBox .container); pin this axis to horizontal so
+           iOS Safari doesn't fight the nested scroller over a swipe. */
+        touch-action: pan-x;
 
         @supports (-webkit-touch-callout: none) {
             pointer-events: auto;

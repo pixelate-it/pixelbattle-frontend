@@ -1,11 +1,12 @@
-import { useSnapshotStore } from "@stores";
-import { WindowBox, Button, TextField } from "@components";
+import { useModalStore, useSnapshotStore } from "@stores";
+import { WindowBox, Button, ConfirmDialog, TextField } from "@components";
 import styles from "./index.module.css";
 import type { Size } from "pixi.js";
 import { useMemo } from "preact/hooks";
 
 export const Snapshot = () => {
     const snapshot = useSnapshotStore();
+    const modal = useModalStore();
 
     // function getMaxSizeForPNG(
     //     size: { x: number; y: number },
@@ -83,7 +84,20 @@ export const Snapshot = () => {
                         <Button onClick={() => void snapshot.toClipboard()}>
                             В буфер обмена
                         </Button>
-                        <Button onClick={() => void snapshot.toAvatar()}>
+                        <Button
+                            onClick={() =>
+                                modal.open(
+                                    "Смена аватара",
+                                    <ConfirmDialog
+                                        message="Заменить текущую аватарку выделенным снимком? Старая аватарка будет потеряна безвозвратно."
+                                        confirmLabel="Установить"
+                                        onConfirm={() =>
+                                            void snapshot.toAvatar()
+                                        }
+                                    />
+                                )
+                            }
+                        >
                             На аватарку
                         </Button>
                     </>

@@ -87,6 +87,24 @@ export class AppImage {
         return this.fromBlob(blob, isAlpha);
     }
 
+    public static async placeholder(size: Point, text: string) {
+        const canvas = document.createElement("canvas");
+        canvas.width = size.x;
+        canvas.height = size.y;
+
+        const ctx = canvas.getContext("2d")!;
+        ctx.fillStyle = "#282828";
+        ctx.fillRect(0, 0, size.x, size.y);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = `${Math.max(8, Math.round(size.x / 16))}px sans-serif`;
+        ctx.fillText(text, size.x / 2, size.y / 2, size.x - size.x / 10);
+
+        return this.fromCanvas(canvas, false);
+    }
+
     public getPixel(point: Point): AppColor {
         const data = this.buffer;
         const index = (point.x + point.y * this.size.x) * 4;

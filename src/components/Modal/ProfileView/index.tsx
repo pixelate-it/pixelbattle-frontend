@@ -1,5 +1,6 @@
 import { useState, useEffect } from "preact/hooks";
-import { BanForm, Button } from "@components";
+import { useLocation } from "wouter-preact";
+import { BanForm, Button, ConfirmDialog } from "@components";
 import { useProfileStore, useModalStore } from "@stores";
 import { UserRole, type Ban, type ProfileInfo } from "@interfaces";
 import { AppFetch } from "@classes";
@@ -19,6 +20,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
     const [loading, setLoading] = useState(profile instanceof Promise);
     const { user } = useProfileStore();
     const { open, close } = useModalStore();
+    const [, navigate] = useLocation();
 
     useEffect(() => {
         if (profile instanceof Promise) {
@@ -222,7 +224,21 @@ export function ProfileView({ profile }: ProfileViewProps) {
                     <hr className={styles.separator} />
                     <div className={styles.block}>
                         {user?.id === resolvedProfile.id && (
-                            <Button href="/logout" type="danger">
+                            <Button
+                                type="danger"
+                                onClick={() =>
+                                    open(
+                                        "Выход из аккаунта",
+                                        <ConfirmDialog
+                                            message="Вы точно хотите выйти из аккаунта?"
+                                            confirmLabel="Выйти"
+                                            onConfirm={() =>
+                                                navigate("/logout")
+                                            }
+                                        />
+                                    )
+                                }
+                            >
                                 Выйти из аккаунта
                             </Button>
                         )}

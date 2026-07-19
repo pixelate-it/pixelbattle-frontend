@@ -19,7 +19,11 @@ export const config = {
         },
         settings: {
             snow: true,
-            cursorMode: "visible" as SettingsState["cursorMode"]
+            cursorMode: "visible" as SettingsState["cursorMode"],
+            longPressPicker: {
+                enabled: true,
+                durationMs: 250
+            }
         },
         keyBinds: {
             map: {
@@ -54,6 +58,10 @@ export const config = {
     cooldown: {
         buffer: 50,
         staff: 50
+    },
+    longPressPicker: {
+        minMs: 100,
+        maxMs: 600
     },
     shakeAmount: 0.1,
     zoom: {

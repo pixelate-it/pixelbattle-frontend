@@ -52,5 +52,11 @@
         max-height: 400px;
         overflow-x: hidden;
         overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        /* The sidebar this sits in scrolls horizontally (scroll-snap
+           carousel); without an explicit pan-y hint iOS Safari sometimes
+           routes a vertical swipe here to the outer carousel instead. */
+        touch-action: pan-y;
     }
 }

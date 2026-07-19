@@ -21,7 +21,7 @@ export const Palette = () => {
                 ))}
             </PaletteGroup>
             <hr className={styles.hr} />
-            <PaletteGroup>
+            <PaletteGroup spaced>
                 <ColorCreate />
                 <ColorPick />
                 <ProfilePick />

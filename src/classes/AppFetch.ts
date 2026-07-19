@@ -2,6 +2,7 @@ import type { Point } from "pixi.js";
 import type {
     Ban,
     ErrorResponse,
+    FillArea,
     GameInfo,
     PatchedGameInfo,
     PixelInfo,
@@ -23,14 +24,15 @@ export class AppFetch {
     private static isRefreshing = false;
     private static refreshSubscribers: ((error?: Error) => void)[] = [];
 
-    public static pixels(force = false) {
+    public static pixels() {
         return new Promise<HTMLImageElement>((resolve, reject) => {
             const img = new Image();
             const url = new URL("/pixels.png", config.url.api);
 
-            if (force) {
-                url.searchParams.append("t", Date.now().toString());
-            }
+            // Always bypass the cache: browsers/ISPs can serve a stale
+            // snapshot of the canvas, making freshly placed pixels look
+            // like they "reverted" after a reload or reconnect.
+            url.searchParams.append("t", Date.now().toString());
 
             img.src = url.href;
             img.crossOrigin = "anonymous";
@@ -81,6 +83,10 @@ export class AppFetch {
 
     public static unbanUser(id: string): Promise<unknown> {
         return AppFetch.delete(`/bans/${id}`);
+    }
+
+    public static fill(area: FillArea): Promise<FillArea> {
+        return AppFetch.post<FillArea>("/fill", area, true);
     }
 
     public static checkBan(id: string): Promise<Ban> {
