@@ -1,8 +1,18 @@
 import { AppColor } from "@classes";
 import type { SettingsState } from "@stores";
 import { KeyEventType } from "@utils";
+import { UserRole } from "@interfaces";
 
 export const config = {
+    roleColors: {
+        [UserRole.User]: null,
+        [UserRole.RESERVED_1]: null,
+        [UserRole.RESERVED_2]: null,
+        [UserRole.RESERVED_3]: null,
+        [UserRole.Academy]: "#5bc4f5",
+        [UserRole.Moderator]: "#f5c842",
+        [UserRole.Admin]: "#f55b5b"
+    } as Record<UserRole, string | null>,
     defaults: {
         colors: {
             background: new AppColor("#282828"),

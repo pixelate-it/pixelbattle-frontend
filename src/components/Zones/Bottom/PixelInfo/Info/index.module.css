@@ -13,6 +13,12 @@
     color: var(--grey-text);
     margin-inline: 5px;
 }
+.author {
+    color: var(--color, inherit);
+    text-shadow:
+        0 0 8px var(--color, transparent),
+        0 0 20px color-mix(in srgb, var(--color, transparent) 50%, transparent);
+}
 /* @keyframes appear {
     from {
         opacity: 0;

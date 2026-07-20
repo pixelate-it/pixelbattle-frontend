@@ -17,6 +17,7 @@ export function RightBlock() {
         <div className={styles.right_block}>
             {profile.isAuthenticated() ? (
                 <button
+                    className={!isMobile ? styles.profile : undefined}
                     title={t("Профиль")}
                     onClick={() =>
                         modal.open(
@@ -25,22 +26,21 @@ export function RightBlock() {
                         )
                     }
                 >
-                    {isMobile ? (
-                        profile.user?.avatar ? (
-                            <img
-                                className={styles.avatar}
-                                src={
-                                    new URL(
-                                        `/avatars/${profile.user.avatar.slice(0, 2)}/${profile.user.avatar}.png`,
-                                        config.url.api
-                                    ).href
-                                }
-                                alt={profile.user.username}
-                            />
-                        ) : (
-                            <Icon icon="person-card" size={25} />
-                        )
+                    {profile.user?.avatar ? (
+                        <img
+                            className={styles.avatar}
+                            src={
+                                new URL(
+                                    `/avatars/${profile.user.avatar.slice(0, 2)}/${profile.user.avatar}.png`,
+                                    config.url.api
+                                ).href
+                            }
+                            alt={profile.user.username}
+                        />
                     ) : (
+                        <Icon icon="person-card" size={25} />
+                    )}
+                    {!isMobile && (
                         <div className={styles.username}>
                             {profile.user?.username}
                         </div>

@@ -18,7 +18,7 @@ export interface SettingsState {
 
 export const useSettingsStore = create<SettingsState>()(
     persist(
-        (set, get) => ({
+        (set) => ({
             ...config.defaults.settings,
 
             toggleSnow: () => set((state) => ({ snow: !state.snow })),

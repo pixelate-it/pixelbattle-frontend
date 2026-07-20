@@ -140,12 +140,12 @@ export class PlaceContainer extends Container {
         this.addChild(this.pointer);
     }
 
-    public onDragStart(event: DragEvent) {
+    public onDragStart(_event: DragEvent) {
         if (this.canvasRef.current)
             this.canvasRef.current.style.cursor = "grabbing";
     }
 
-    public onDragEnd(event: DragEvent) {
+    public onDragEnd(_event: DragEvent) {
         if (this.canvasRef.current)
             this.canvasRef.current.style.cursor = "crosshair";
 

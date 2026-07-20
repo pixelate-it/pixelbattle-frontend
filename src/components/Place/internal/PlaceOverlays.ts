@@ -45,9 +45,7 @@ export class PlaceOverlays extends Container {
             if (ai < bi) {
                 const v = this.sprites[bi - 1];
                 this.removeChild(v);
-                this.sprites = this.sprites.filter(
-                    (vi, vo, _) => vo !== bi - 1
-                );
+                this.sprites = this.sprites.filter((_vi, vo) => vo !== bi - 1);
             }
         };
         check(useOverlayStore.getState());

@@ -6,7 +6,7 @@ import { useSnapshotStore } from "@stores";
 import type { Viewport } from "pixi-viewport";
 
 export class SnapshotFilter extends Filter {
-    constructor(viewport: Viewport) {
+    constructor(_viewport: Viewport) {
         const glProgram = new GlProgram({
             fragment,
             vertex

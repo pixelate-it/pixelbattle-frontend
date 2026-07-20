@@ -1,0 +1,33 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [next, main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      NODE_VERSION: "26.5"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          token: ${{ secrets.PAT_TOKEN }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "yarn"
+
+      - run: yarn install --frozen-lockfile
+      - uses: bufbuild/buf-action@v1
+        with:
+          setup_only: true
+      - run: yarn proto:generate
+      - run: yarn typecheck
+      - run: yarn test

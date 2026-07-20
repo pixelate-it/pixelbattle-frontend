@@ -3,10 +3,9 @@ import { ProfileView, TextField } from "@components";
 import type { ProfileSearch } from "@interfaces";
 import { useModalStore } from "@stores";
 import { useTranslation } from "@hooks";
+import { USERNAME_PATTERN } from "@utils";
 import { AppFetch } from "@classes";
 import styles from "./index.module.css";
-
-const USERNAME_PATTERN = /^[a-zA-Z0-9_.-]+$/;
 
 export function SearchBody() {
     const [query, setQuery] = useState("");

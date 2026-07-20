@@ -1,5 +1,6 @@
 import type { PixelInfo } from "@interfaces";
 import { useTranslation } from "@hooks";
+import { config } from "@config";
 import styles from "./index.module.css";
 
 export function Info({ info }: { info: PixelInfo | null | "loading" }) {
@@ -31,7 +32,14 @@ export function Info({ info }: { info: PixelInfo | null | "loading" }) {
     return (
         <div className={styles.wrapper}>
             <p className={styles.info}>
-                <strong className={styles.author}>
+                <strong
+                    className={styles.author}
+                    style={{
+                        "--color": author
+                            ? config.roleColors[author.role]
+                            : null
+                    }}
+                >
                     {author?.username ?? t("Без автора")}
                 </strong>
                 {info.tag && (

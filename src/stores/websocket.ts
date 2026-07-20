@@ -16,7 +16,7 @@ export interface WebsocketState extends WebSocketState {
     clearAttempts: () => void;
 }
 
-export const useWebsocketStore = create<WebsocketState>((set, get) => ({
+export const useWebsocketStore = create<WebsocketState>((set) => ({
     status: WebSocketStatus.CONNECTING,
     attempts: 0,
     error: null,

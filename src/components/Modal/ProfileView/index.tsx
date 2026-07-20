@@ -77,15 +77,8 @@ export function ProfileView({ profile }: ProfileViewProps) {
                         <div
                             className={styles.username}
                             style={{
-                                "--color": {
-                                    [UserRole.User]: null,
-                                    [UserRole.RESERVED_1]: null,
-                                    [UserRole.RESERVED_2]: null,
-                                    [UserRole.RESERVED_3]: null,
-                                    [UserRole.Academy]: "#5bc4f5",
-                                    [UserRole.Moderator]: "#f5c842",
-                                    [UserRole.Admin]: "#f55b5b"
-                                }[resolvedProfile.role]
+                                "--color":
+                                    config.roleColors[resolvedProfile.role]
                             }}
                         >
                             {resolvedProfile.username}

@@ -27,7 +27,7 @@ export class SnapshotCorner extends Container {
 
         let time = performance.now();
         let pulseTime = 0;
-        this.onRender = (renderer) => {
+        this.onRender = (_renderer) => {
             const current = performance.now();
             const timeFix = (time - current) / (1000 / 60);
             time = current;

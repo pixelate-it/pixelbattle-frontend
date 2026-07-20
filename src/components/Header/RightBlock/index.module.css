@@ -4,6 +4,12 @@
     align-items: center;
 }
 
+.profile {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
 .username {
     font-size: 25;
 }

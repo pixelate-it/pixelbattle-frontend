@@ -13,7 +13,7 @@ export interface ModalStore {
     close: () => void;
 }
 
-export const useModalStore = create<ModalStore>((set, get) => ({
+export const useModalStore = create<ModalStore>((set) => ({
     modal: null,
     open: (title: string, children: ComponentChildren) => {
         set({ modal: { title, children } });

@@ -1,4 +1,5 @@
-import { defineConfig, loadEnv } from "vite";
+import { loadEnv } from "vite";
+import { defineConfig } from "vitest/config";
 import alias from "@rollup/plugin-alias";
 import preact from "@preact/preset-vite";
 
@@ -26,6 +27,8 @@ export default defineConfig(({ mode }) => {
             }),
             alias({
                 entries: [
+                    { find: "react", replacement: "preact/compat" },
+                    { find: "react-dom", replacement: "preact/compat" },
                     {
                         find: "@proto",
                         replacement: resolve(import.meta.dirname, "./src/proto")
@@ -129,6 +132,15 @@ export default defineConfig(({ mode }) => {
             transformer: "lightningcss",
             lightningcss: {
                 targets: browserslistToTargets(browserslist(">= 0.25%"))
+            }
+        },
+        test: {
+            environment: "jsdom",
+            include: ["src/**/*.test.ts"],
+            server: {
+                deps: {
+                    inline: ["zustand"]
+                }
             }
         }
     };
