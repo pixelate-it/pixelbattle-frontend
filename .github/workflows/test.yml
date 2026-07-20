@@ -1,4 +1,4 @@
-name: Test
+name: Run vitest
 
 on:
   pull_request:
