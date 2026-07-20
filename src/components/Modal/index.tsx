@@ -2,10 +2,12 @@ import { isMobile } from "pixi.js";
 import { useEffect } from "preact/hooks";
 import { Icon } from "@components";
 import { useModalStore } from "@stores";
+import { useTranslation } from "@hooks";
 import styles from "./index.module.css";
 
 export function Modal() {
     const modal = useModalStore();
+    const { t } = useTranslation();
 
     useEffect(() => {
         if (!modal.modal) return;
@@ -29,7 +31,7 @@ export function Modal() {
         >
             <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
                 <div className={styles.top}>
-                    <h3 className={styles.title}>{modal?.modal.title}</h3>
+                    <h3 className={styles.title}>{t(modal!.modal!.title)}</h3>
                     <button
                         className={styles.close}
                         onClick={() => modal.close()}

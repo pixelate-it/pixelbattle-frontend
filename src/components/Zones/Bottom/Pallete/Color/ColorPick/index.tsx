@@ -1,12 +1,14 @@
 import { Icon } from "@components";
 import { usePickerStore } from "@stores";
+import { useTranslation } from "@hooks";
 import styles from "./index.module.css";
 
 export function ColorPick() {
     const picker = usePickerStore();
+    const { t } = useTranslation();
 
     return (
-        <div className={styles.wrapper} title="Пипетка">
+        <div className={styles.wrapper} title={t("Пипетка")}>
             <input
                 type="checkbox"
                 name="color-pick"

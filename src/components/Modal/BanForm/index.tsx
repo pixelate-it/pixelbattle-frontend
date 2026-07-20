@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { useModalStore } from "@stores";
+import { useTranslation } from "@hooks";
 import { AppFetch } from "@classes";
 import { Button, TextField } from "@components";
 import styles from "./index.module.css";
@@ -22,6 +23,7 @@ export function BanForm({ userId }: BanFormProps) {
     const [customDays, setCustomDays] = useState("");
     const [selected, setSelected] = useState<number | null>(1);
     const { close } = useModalStore();
+    const { t } = useTranslation();
 
     const handleSubmit = async () => {
         const days = customDays !== "" ? parseInt(customDays) : selected;
@@ -36,15 +38,15 @@ export function BanForm({ userId }: BanFormProps) {
     return (
         <div className={styles.wrapper}>
             <div className={styles.block}>
-                <div>Причина</div>
+                <div>{t("Причина")}</div>
                 <TextField
-                    placeholder="Не указано"
+                    placeholder={t("Не указано")}
                     value={reason}
                     onInput={setReason}
                 />
             </div>
             <div className={styles.block}>
-                <div>Срок</div>
+                <div>{t("Срок")}</div>
                 <div className={styles.presets}>
                     {PRESETS.map(({ label, days }) => (
                         <button
@@ -65,11 +67,11 @@ export function BanForm({ userId }: BanFormProps) {
                                         : "transparent"
                             }}
                         >
-                            {label}
+                            {t(label)}
                         </button>
                     ))}
                     <TextField
-                        placeholder="Свой срок (дни)"
+                        placeholder={t("Свой срок (дни)")}
                         type="number"
                         min={1}
                         value={customDays}
@@ -81,7 +83,7 @@ export function BanForm({ userId }: BanFormProps) {
                 </div>
             </div>
             <Button onClick={handleSubmit} type="danger">
-                Забанить
+                {t("Забанить")}
             </Button>
         </div>
     );

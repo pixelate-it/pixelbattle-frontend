@@ -1,12 +1,14 @@
 import { Icon } from "@components";
 import { usePickerStore } from "@stores";
+import { useTranslation } from "@hooks";
 import styles from "./index.module.css";
 
 export function LockPick() {
     const picker = usePickerStore();
+    const { t } = useTranslation();
 
     return (
-        <div className={styles.wrapper} title="Закрепить позицию холста">
+        <div className={styles.wrapper} title={t("Закрепить позицию холста")}>
             <input
                 type="checkbox"
                 name="lock-pick"

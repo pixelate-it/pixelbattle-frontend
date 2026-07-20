@@ -6,9 +6,15 @@ import {
     useSettingsStore,
     useWebsocketStore
 } from "@stores";
-import { useIsTouchDevice } from "@hooks";
+import { useIsTouchDevice, useTranslation } from "@hooks";
+import { SUPPORTED_LOCALES } from "@utils";
 import { config } from "@config";
 import { KeyBindsModalBody } from "./KeyBindsModalBody";
+
+const LOCALE_NAMES = {
+    ru: "Русский",
+    en: "English"
+};
 
 export function SettingsBody() {
     const { lastRTT, averageRTT, jitter } = useWebsocketStore();
@@ -16,6 +22,7 @@ export function SettingsBody() {
     const keyboard = useKeyboardStore();
     const settings = useSettingsStore();
     const isTouchDevice = useIsTouchDevice();
+    const { t, locale, setLocale } = useTranslation();
 
     return (
         <div className={styles.wrapper}>
@@ -38,13 +45,13 @@ export function SettingsBody() {
                         onChange={() => settings.toggleLongPressPicker()}
                         syncValue={settings.longPressPicker.enabled}
                     >
-                        Пипетка при долгом нажатии
+                        {t("Пипетка при долгом нажатии")}
                     </Checkbox>
                     {settings.longPressPicker.enabled && (
                         <div className={styles.cursor}>
-                            <label htmlFor="">Задержка (мс)</label>
+                            <label htmlFor="">{t("Задержка (мс)")}</label>
                             <TextField
-                                placeholder="мс"
+                                placeholder={t("мс")}
                                 type="number"
                                 min={config.longPressPicker.minMs}
                                 max={config.longPressPicker.maxMs}
@@ -69,7 +76,7 @@ export function SettingsBody() {
                         }}
                         syncValue={keyboard.mode !== "disabled"}
                     >
-                        Функция горячих клавиш
+                        {t("Функция горячих клавиш")}
                     </Checkbox>
                     {keyboard.mode === "enabled" && (
                         <Button
@@ -80,24 +87,41 @@ export function SettingsBody() {
                                 );
                             }}
                         >
-                            Привязка клавиш
+                            {t("Привязка клавиш")}
                         </Button>
                     )}
                 </>
             )}
 
             <div className={styles.cursor}>
-                <label htmlFor="">Режимы курсора</label>
+                <label htmlFor="">{t("Режимы курсора")}</label>
                 <Button
                     onClick={() => {
                         settings.toggleSmoothing();
                     }}
                 >
                     {settings.cursorMode === "visible"
-                        ? "Виден"
+                        ? t("Виден")
                         : settings.cursorMode === "smooth-visible"
-                          ? "Плавный"
-                          : "Скрыт"}
+                          ? t("Плавный")
+                          : t("Скрыт")}
+                </Button>
+            </div>
+
+            <div className={styles.cursor}>
+                <label htmlFor="">{t("Язык")}</label>
+                <Button
+                    onClick={() => {
+                        const next =
+                            SUPPORTED_LOCALES[
+                                (SUPPORTED_LOCALES.indexOf(locale) + 1) %
+                                    SUPPORTED_LOCALES.length
+                            ];
+
+                        setLocale(next);
+                    }}
+                >
+                    {LOCALE_NAMES[locale]}
                 </Button>
             </div>
         </div>

@@ -1,6 +1,7 @@
 import { useLocation } from "wouter-preact";
 import { Dropdown, Icon, Parameter, type IconProps } from "@components";
 import { useInfoStore, usePlaceStore } from "@stores";
+import { useTranslation } from "@hooks";
 import { config } from "@config";
 import styles from "./index.module.css";
 
@@ -8,18 +9,19 @@ export function UniversalName() {
     const [location] = useLocation();
     const info = useInfoStore();
     const place = usePlaceStore();
+    const { t } = useTranslation();
 
     const isActive = location === "/" && info.info && place.image;
 
     return (
         <Dropdown
             name={
-                <div className={styles.name_wrapper} title="Об игре">
+                <div className={styles.name_wrapper} title={t("Об игре")}>
                     <h1 className={styles.name}>
                         {isActive ? info.info!.name : "Pixel Battle"}
                     </h1>
                     {isActive && (
-                        <div title={"Онлайн"} className={styles.online}>
+                        <div title={t("Онлайн")} className={styles.online}>
                             <div className={styles.online_icon} />
                             {info.info!.online.toString()}
                         </div>
@@ -31,11 +33,11 @@ export function UniversalName() {
             {isActive && (
                 <div className={styles.params}>
                     <Parameter
-                        label="Кулдаун"
-                        value={info.info!.cooldown + "мс"}
+                        label={t("Кулдаун")}
+                        value={info.info!.cooldown + t("мс")}
                     />
                     <Parameter
-                        label="Размер"
+                        label={t("Размер")}
                         value={place.image!.size.x + "x" + place.image!.size.y}
                     />
                     {/* <Parameter
@@ -51,7 +53,7 @@ export function UniversalName() {
                         target="_blank"
                         rel="noopener noreferrer"
                         key={name}
-                        title={title}
+                        title={t(title)}
                     >
                         <Icon
                             icon={name as IconProps["icon"]}

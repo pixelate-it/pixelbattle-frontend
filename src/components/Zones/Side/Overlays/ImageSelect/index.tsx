@@ -1,5 +1,6 @@
 import { useRef, useState } from "preact/hooks";
 import { Button } from "@components";
+import { useTranslation } from "@hooks";
 import { useUploadImage } from "../useUploadImage";
 import styles from "./index.module.css";
 
@@ -7,6 +8,7 @@ export const ImageSelect = () => {
     const { uploadImage } = useUploadImage();
     const [isHovered, setIsHovered] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const { t } = useTranslation();
 
     function onDrop(event: DragEvent) {
         event.preventDefault();
@@ -51,9 +53,9 @@ export const ImageSelect = () => {
             onDragOver={hover}
             onDragLeave={unhover}
         >
-            <p class={styles.label}>Перетащите изображение</p>
+            <p class={styles.label}>{t("Перетащите изображение")}</p>
 
-            <p class={styles.or}>или</p>
+            <p class={styles.or}>{t("или")}</p>
 
             <input
                 type="file"
@@ -64,7 +66,7 @@ export const ImageSelect = () => {
             />
 
             <Button onClick={() => fileInputRef.current?.click()}>
-                Выберите файл
+                {t("Выберите файл")}
             </Button>
         </div>
     );

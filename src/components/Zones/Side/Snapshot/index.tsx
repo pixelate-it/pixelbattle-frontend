@@ -1,5 +1,6 @@
 import { useModalStore, useSnapshotStore } from "@stores";
 import { WindowBox, Button, ConfirmDialog, TextField } from "@components";
+import { useTranslation } from "@hooks";
 import styles from "./index.module.css";
 import type { Size } from "pixi.js";
 import { useMemo } from "preact/hooks";
@@ -7,6 +8,7 @@ import { useMemo } from "preact/hooks";
 export const Snapshot = () => {
     const snapshot = useSnapshotStore();
     const modal = useModalStore();
+    const { t } = useTranslation();
 
     // function getMaxSizeForPNG(
     //     size: { x: number; y: number },
@@ -55,34 +57,39 @@ export const Snapshot = () => {
     }, [snapshot.selection]);
 
     return (
-        <WindowBox title="Снимок холста">
+        <WindowBox title={t("Снимок холста")}>
             <div className={styles.wrapper}>
                 <Button onClick={() => void snapshot.uiToggle()}>
-                    {snapshot.currentStep === "disabled" && "Выделить область"}
+                    {snapshot.currentStep === "disabled" &&
+                        t("Выделить область")}
                     {snapshot.currentStep === "first_capture" &&
-                        "Закончить выделение"}
+                        t("Закончить выделение")}
                     {snapshot.currentStep === "capturing" &&
-                        "Закончить выделение"}
-                    {snapshot.currentStep === "saving" && "Очистить буфер"}
+                        t("Закончить выделение")}
+                    {snapshot.currentStep === "saving" && t("Очистить буфер")}
                 </Button>
                 {size(snapshot.currentStep)}
-                <p class={styles.or}>или</p>
+                <p class={styles.or}>{t("или")}</p>
                 <Button onClick={() => void snapshot.resizeToFullPlace()}>
-                    Всего холста
+                    {t("Всего холста")}
                 </Button>
 
                 {snapshot.currentStep !== "saving" ? (
                     <></>
                 ) : (
                     <>
-                        <p class={styles.groupTitle + styles.label}>Превью</p>
+                        <p class={styles.groupTitle + styles.label}>
+                            {t("Превью")}
+                        </p>
                         <img src={snapshot.toPreview()} alt="" />
-                        <p class={styles.groupTitle + styles.label}>Действия</p>
+                        <p class={styles.groupTitle + styles.label}>
+                            {t("Действия")}
+                        </p>
                         <Button onClick={() => void snapshot.toFile()}>
-                            Сохранить
+                            {t("Сохранить")}
                         </Button>
                         <Button onClick={() => void snapshot.toClipboard()}>
-                            В буфер обмена
+                            {t("В буфер обмена")}
                         </Button>
                         <Button
                             onClick={() =>
@@ -98,14 +105,14 @@ export const Snapshot = () => {
                                 )
                             }
                         >
-                            На аватарку
+                            {t("На аватарку")}
                         </Button>
                     </>
                 )}
 
-                <p class={styles.label}>Множитель масштаба</p>
+                <p class={styles.label}>{t("Множитель масштаба")}</p>
                 <TextField
-                    placeholder="Кратно"
+                    placeholder={t("Кратно")}
                     onInput={(ivo: string) => {
                         if (!isNaN(ivo as any)) {
                             const v = Number(ivo);

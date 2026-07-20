@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "@components";
 import { usePaletteStore } from "@stores";
+import { useTranslation } from "@hooks";
 import styles from "./index.module.css";
 
 export const ColorDelete = () => {
     const palette = usePaletteStore();
+    const { t } = useTranslation();
     const [shift, setShift] = useState<boolean>(false);
     const touchTimerRef = useRef<NodeJS.Timeout>();
     const [disabled, setDisabled] = useState<boolean>(true);
@@ -61,7 +63,7 @@ export const ColorDelete = () => {
                     ? ""
                     : styles.buttonDisabled
             ].join(" ")}
-            title="Удалить выбранный цвет"
+            title={t("Удалить выбранный цвет")}
             onMouseDown={onClickStart}
             onMouseUp={onClickEnd}
             onTouchStart={onClickStart}

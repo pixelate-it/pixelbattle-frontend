@@ -1,16 +1,19 @@
 import { Link } from "wouter-preact";
+import { useTranslation } from "@hooks";
 import styles from "./index.module.css";
 
 export function NotFound() {
+    const { t } = useTranslation();
+
     return (
         <div className={styles.container}>
             <section className={styles.wrapper}>
-                <h1 className={styles.title}>Страница не найдена</h1>
+                <h1 className={styles.title}>{t("Страница не найдена")}</h1>
                 <p className={styles.message}>
-                    Возможно вы перешли по неправильному адресу
+                    {t("Возможно вы перешли по неправильному адресу")}
                 </p>
                 <Link to="/" replace className={styles.link}>
-                    Вернуться на главную
+                    {t("Вернуться на главную")}
                 </Link>
             </section>
         </div>

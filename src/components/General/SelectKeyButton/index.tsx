@@ -1,6 +1,7 @@
 import type { KeyEventType } from "@utils";
 import { Button } from "../Button";
 import { useKeyboardStore } from "@stores";
+import { useTranslation } from "@hooks";
 
 interface Props {
     keyType: KeyEventType;
@@ -8,15 +9,16 @@ interface Props {
 
 export const SelectKeyButton = ({ keyType }: Props) => {
     const keyboard = useKeyboardStore();
+    const { t } = useTranslation();
 
     const getLabel = () => {
         if (
             keyboard.mode === "bind-select" &&
             keyboard.bindSelectKey === keyType
         )
-            return "Сбросить";
+            return t("Сбросить");
         if (keyboard.keyAliases[keyType]) return keyboard.keyAliases[keyType];
-        else return "Не назначена";
+        else return t("Не назначена");
     };
 
     return (

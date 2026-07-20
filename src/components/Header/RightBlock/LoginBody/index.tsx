@@ -1,5 +1,6 @@
 import { useState, useMemo } from "preact/hooks";
 import { Button, Checkbox } from "@components";
+import { useTranslation } from "@hooks";
 import { config } from "@config";
 import styles from "./index.module.css";
 
@@ -9,6 +10,7 @@ interface AgreementState {
 }
 
 export function LoginBody() {
+    const { t } = useTranslation();
     const [agreement, setAgreement] = useState<AgreementState>({
         terms: false,
         rules: false
@@ -25,40 +27,40 @@ export function LoginBody() {
 
     return (
         <div class={styles.wrapper}>
-            Для начала...
+            {t("Для начала...")}
             <div class={styles.checkboxes}>
                 <Checkbox
                     name="terms"
                     onChange={(val) => updateAgreement("terms", val)}
                 >
-                    Я согласен с{" "}
+                    {t("Я согласен с")}{" "}
                     <a
                         href={config.media.help[0] + "/legal/privacy"}
                         target="_blank"
                     >
-                        Политикой конфиденциальности
+                        {t("Политикой конфиденциальности")}
                     </a>{" "}
-                    и{" "}
+                    {t("и")}{" "}
                     <a
                         href={config.media.help[0] + "/legal/terms"}
                         target="_blank"
                     >
-                        Условиями использования
+                        {t("Условиями использования")}
                     </a>
                 </Checkbox>
                 <Checkbox
                     name="rules"
                     onChange={(val) => updateAgreement("rules", val)}
                 >
-                    Я согласен с{" "}
+                    {t("Я согласен с")}{" "}
                     <a href={config.media.help[0] + "/rules"} target="_blank">
-                        Правилами PixelBattle
+                        {t("Правилами PixelBattle")}
                     </a>
                 </Checkbox>
             </div>
 
             <Button href="/login" disabled={!isAllowed}>
-                Войти
+                {t("Войти")}
             </Button>
         </div>
     );

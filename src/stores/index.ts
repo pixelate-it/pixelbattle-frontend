@@ -2,6 +2,7 @@ export * from "./cooldown";
 export * from "./coordinates";
 export * from "./info";
 export * from "./keyboard";
+export * from "./locale";
 export * from "./modal";
 export * from "./notifications";
 export * from "./overlays";

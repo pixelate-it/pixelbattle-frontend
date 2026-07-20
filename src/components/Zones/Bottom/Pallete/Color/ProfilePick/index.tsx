@@ -1,12 +1,14 @@
 import { Icon } from "@components";
 import { usePickerStore } from "@stores";
+import { useTranslation } from "@hooks";
 import styles from "./index.module.css";
 
 export function ProfilePick() {
     const picker = usePickerStore();
+    const { t } = useTranslation();
 
     return (
-        <div className={styles.wrapper} title="Открыть профиль автора">
+        <div className={styles.wrapper} title={t("Открыть профиль автора")}>
             <input
                 type="checkbox"
                 name="profile-pick"

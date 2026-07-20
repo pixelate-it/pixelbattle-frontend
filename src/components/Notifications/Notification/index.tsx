@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { useNotificationsStore, type NotificationInfo } from "@stores";
+import { useTranslation } from "@hooks";
 import { config } from "@config";
 import styles from "./index.module.css";
 
@@ -10,6 +11,7 @@ export const Notification = ({
 }) => {
     const [className, setClassName] = useState("");
     const [_time, setTime] = useState<NodeJS.Timeout>(setTimeout(() => {}, 0));
+    const { t } = useTranslation();
 
     useEffect(() => {
         setTime(
@@ -36,8 +38,8 @@ export const Notification = ({
                 className
             ].join(" ")}
         >
-            <p className={styles.title}>{notification.title}</p>
-            <p className={styles.message}>{notification.message}</p>
+            <p className={styles.title}>{t(notification.title)}</p>
+            <p className={styles.message}>{t(notification.message)}</p>
         </div>
     );
 };

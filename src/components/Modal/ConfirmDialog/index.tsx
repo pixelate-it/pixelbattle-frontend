@@ -1,5 +1,6 @@
 import { Button } from "@components";
 import { useModalStore } from "@stores";
+import { useTranslation } from "@hooks";
 import styles from "./index.module.css";
 
 interface ConfirmDialogProps {
@@ -16,12 +17,13 @@ export function ConfirmDialog({
     onConfirm
 }: ConfirmDialogProps) {
     const { close } = useModalStore();
+    const { t } = useTranslation();
 
     return (
         <div className={styles.wrapper}>
-            <p className={styles.message}>{message}</p>
+            <p className={styles.message}>{t(message)}</p>
             <div className={styles.buttons}>
-                <Button onClick={() => close()}>{cancelLabel}</Button>
+                <Button onClick={() => close()}>{t(cancelLabel)}</Button>
                 <Button
                     type="danger"
                     onClick={() => {
@@ -29,7 +31,7 @@ export function ConfirmDialog({
                         onConfirm();
                     }}
                 >
-                    {confirmLabel}
+                    {t(confirmLabel)}
                 </Button>
             </div>
         </div>

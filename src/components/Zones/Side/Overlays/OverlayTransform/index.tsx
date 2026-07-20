@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { Button, Icon, TextField } from "@components";
 import { useInfoStore, useOverlayStore } from "@stores";
+import { useTranslation } from "@hooks";
 import { useUploadImage } from "../useUploadImage";
 import styles from "./index.module.css";
 
@@ -8,6 +9,7 @@ export const OverlayTransform = () => {
     const overlays = useOverlayStore();
 
     const info = useInfoStore();
+    const { t } = useTranslation();
 
     const [prevActive, setPrevActive] = useState(false);
     const [nextActive, setNextActive] = useState(false);
@@ -74,12 +76,12 @@ export const OverlayTransform = () => {
             </div>
             <div class={styles.groups}>
                 <div class={styles.group}>
-                    <p class={styles.groupTitle}>Координаты</p>
+                    <p class={styles.groupTitle}>{t("Координаты")}</p>
                     <div class={styles.coordinates}>
                         <TextField
                             max={info.info?.canvas.width}
                             type="number"
-                            placeholder="X координата"
+                            placeholder={t("X координата")}
                             defaultValue={overlays.overlays[
                                 overlays.current
                             ].position.x.toString()}
@@ -88,7 +90,7 @@ export const OverlayTransform = () => {
                         <TextField
                             max={info.info?.canvas.height}
                             type="number"
-                            placeholder="Y координата"
+                            placeholder={t("Y координата")}
                             defaultValue={overlays.overlays[
                                 overlays.current
                             ].position.y.toString()}
@@ -97,12 +99,12 @@ export const OverlayTransform = () => {
                     </div>
                 </div>
                 <div class={styles.group}>
-                    <p class={styles.groupTitle}>Прозрачность</p>
+                    <p class={styles.groupTitle}>{t("Прозрачность")}</p>
                     <TextField
                         min={0}
                         max={100}
                         type="number"
-                        placeholder="Прозрачность"
+                        placeholder={t("Прозрачность")}
                         defaultValue={overlays.overlays[
                             overlays.current
                         ].opacity.toString()}

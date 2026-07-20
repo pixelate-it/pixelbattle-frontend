@@ -1,4 +1,5 @@
 import { Point } from "pixi.js";
+import { useTranslation } from "@hooks";
 import styles from "./index.module.css";
 
 export function Coordinates({
@@ -8,11 +9,13 @@ export function Coordinates({
     coordinates: Point;
     empty: boolean;
 }) {
+    const { t } = useTranslation();
+
     if (empty) {
         // Fixes jumping when sidebar in scroll mode
         return (
             <p className={[styles.coordinates, styles.empty].join(" ")}>
-                Пусто
+                {t("Пусто")}
             </p>
         );
     }

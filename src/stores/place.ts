@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { AppFetch, AppImage } from "@classes";
 import { PlaceContainer } from "@place-internal";
 import { bus } from "@utils/events";
+import { t } from "./locale";
 import { config } from "@config";
 
 export interface PlaceState {
@@ -48,7 +49,7 @@ export const usePlaceStore = create<PlaceState>((set, get) => ({
                     config.defaults.worldSize.x,
                     config.defaults.worldSize.y
                 ),
-                "Технические неполадки"
+                t("Технические неполадки")
             );
 
             set({

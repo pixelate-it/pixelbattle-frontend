@@ -1,3 +1,4 @@
+export * from "./i18n";
 export * from "./keyboard";
 export * from "./notificationMap";
 export * from "./objectEquals";

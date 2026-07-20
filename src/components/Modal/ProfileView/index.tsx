@@ -3,6 +3,7 @@ import { useLocation } from "wouter-preact";
 import { BanForm, Button, ConfirmDialog } from "@components";
 import { useProfileStore, useModalStore } from "@stores";
 import { UserRole, type Ban, type ProfileInfo } from "@interfaces";
+import { useTranslation } from "@hooks";
 import { AppFetch } from "@classes";
 import { Snowflake } from "@shared";
 import { config } from "@config";
@@ -21,6 +22,8 @@ export function ProfileView({ profile }: ProfileViewProps) {
     const { user } = useProfileStore();
     const { open, close } = useModalStore();
     const [, navigate] = useLocation();
+    const { t, locale } = useTranslation();
+    const dateLocale = locale === "ru" ? "ru-RU" : "en-US";
 
     useEffect(() => {
         if (profile instanceof Promise) {
@@ -43,12 +46,14 @@ export function ProfileView({ profile }: ProfileViewProps) {
     }, [resolvedProfile?.banned]);
 
     if (loading) {
-        return <div className={styles.wrapper}>Загрузка...</div>;
+        return <div className={styles.wrapper}>{t("Загрузка...")}</div>;
     }
 
     if (!resolvedProfile) {
         return (
-            <div className={styles.wrapper}>Не удалось загрузить профиль</div>
+            <div className={styles.wrapper}>
+                {t("Не удалось загрузить профиль")}
+            </div>
         );
     }
 
@@ -95,9 +100,9 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                         [UserRole.RESERVED_2]: null,
                                         [UserRole.RESERVED_3]: null,
                                         [UserRole.Academy]:
-                                            "академия модерации",
-                                        [UserRole.Moderator]: "модератор",
-                                        [UserRole.Admin]: "администратор"
+                                            t("академия модерации"),
+                                        [UserRole.Moderator]: t("модератор"),
+                                        [UserRole.Admin]: t("администратор")
                                     }[resolvedProfile.role]
                                 }
                             </div>
@@ -112,16 +117,16 @@ export function ProfileView({ profile }: ProfileViewProps) {
                 {[
                     ["ID", resolvedProfile.id],
                     [
-                        "Дата регистрации",
+                        t("Дата регистрации"),
                         `${new Date(
                             Snowflake.decode(resolvedProfile.id).timestamp
-                        ).toLocaleString("ru-RU", {
+                        ).toLocaleString(dateLocale, {
                             day: "numeric",
                             month: "long",
                             year: "numeric"
                         })} ${new Date(
                             Snowflake.decode(resolvedProfile.id).timestamp
-                        ).toLocaleString("ru-RU", {
+                        ).toLocaleString(dateLocale, {
                             hour: "2-digit",
                             minute: "2-digit"
                         })}`
@@ -152,30 +157,30 @@ export function ProfileView({ profile }: ProfileViewProps) {
                     <div className={styles.block}>
                         {[
                             [
-                                "Блокировка",
+                                t("Блокировка"),
                                 banned
                                     ? banned.until
-                                        ? `до ${new Date(
+                                        ? `${t("до")} ${new Date(
                                               banned.until
-                                          ).toLocaleString("ru-RU", {
+                                          ).toLocaleString(dateLocale, {
                                               day: "numeric",
                                               month: "long",
                                               year: "numeric"
                                           })} ${new Date(
                                               banned.until
-                                          ).toLocaleString("ru-RU", {
+                                          ).toLocaleString(dateLocale, {
                                               hour: "2-digit",
                                               minute: "2-digit"
                                           })}`
-                                        : "навсегда"
+                                        : t("навсегда")
                                     : "..."
                             ],
                             [
-                                "Причина",
+                                t("Причина"),
                                 banned
                                     ? banned.reason
                                         ? banned.reason
-                                        : "Не указана"
+                                        : t("Не указана")
                                     : "..."
                             ]
                         ].map(([name, value]) => (
@@ -239,7 +244,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                     )
                                 }
                             >
-                                Выйти из аккаунта
+                                {t("Выйти из аккаунта")}
                             </Button>
                         )}
                         {user &&
@@ -258,7 +263,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                     }
                                     type="danger"
                                 >
-                                    Забанить
+                                    {t("Забанить")}
                                 </Button>
                             )}
                         {user &&
@@ -273,7 +278,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                     }}
                                     type="primary"
                                 >
-                                    Разбанить
+                                    {t("Разбанить")}
                                 </Button>
                             )}
                     </div>

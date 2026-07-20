@@ -1,11 +1,14 @@
 import type { PixelInfo } from "@interfaces";
+import { useTranslation } from "@hooks";
 import styles from "./index.module.css";
 
 export function Info({ info }: { info: PixelInfo | null | "loading" }) {
+    const { t } = useTranslation();
+
     if (info === null) {
         return (
             <div className={[styles.wrapper, styles.empty].join(" ")}>
-                Пусто
+                {t("Пусто")}
             </div>
         );
     }
@@ -18,7 +21,7 @@ export function Info({ info }: { info: PixelInfo | null | "loading" }) {
                     opacity: info ? 1 : 0
                 }}
             >
-                Загрузка...
+                {t("Загрузка...")}
             </div>
         );
     }
@@ -29,7 +32,7 @@ export function Info({ info }: { info: PixelInfo | null | "loading" }) {
         <div className={styles.wrapper}>
             <p className={styles.info}>
                 <strong className={styles.author}>
-                    {author?.username ?? "Без автора"}
+                    {author?.username ?? t("Без автора")}
                 </strong>
                 {info.tag && (
                     <span className={styles.tag}>{info.tag.name}</span>

@@ -2,12 +2,14 @@ import { useState } from "preact/hooks";
 import { HexColorInput, HexColorPicker } from "react-colorful";
 import { Button, Icon } from "@components";
 import { usePaletteStore } from "@stores";
+import { useTranslation } from "@hooks";
 import { AppColor } from "@classes";
 import styles from "./index.module.css";
 import "./index.css";
 
 export function ColorCreate() {
     const palette = usePaletteStore();
+    const { t } = useTranslation();
     const [color, setColor] = useState(palette.selected.toHex());
     const [open, setOpen] = useState(false);
 
@@ -34,15 +36,19 @@ export function ColorCreate() {
                     <HexColorPicker color={color} onChange={setColor} />
                     <HexColorInput color={color} onChange={setColor} prefixed />
                     <div className={styles.buttons}>
-                        <Button onClick={onSelect}>Готово</Button>
+                        <Button onClick={onSelect}>{t("Готово")}</Button>
                         <Button onClick={toggle} type="danger">
-                            Отмена
+                            {t("Отмена")}
                         </Button>
                     </div>
                 </div>
             ) : null}
 
-            <button onClick={openPicker} className={styles.button} title="Добавить цвет">
+            <button
+                onClick={openPicker}
+                className={styles.button}
+                title={t("Добавить цвет")}
+            >
                 <Icon icon="plus" />
                 {/* <img
                     width={15}
