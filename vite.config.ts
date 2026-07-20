@@ -137,6 +137,11 @@ export default defineConfig(({ mode }) => {
         test: {
             environment: "jsdom",
             include: ["src/**/*.test.ts"],
+            setupFiles: ["./src/test-setup.ts"],
+            // no .env file in CI - config.ts needs some parseable URL
+            env: {
+                VITE_BACKEND: env.VITE_BACKEND || "http://localhost:8081"
+            },
             server: {
                 deps: {
                     inline: ["zustand"]
