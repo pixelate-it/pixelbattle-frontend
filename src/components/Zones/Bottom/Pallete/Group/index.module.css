@@ -1,16 +1,16 @@
+@import "../../../../../styles/media.css";
+
 .group {
     display: flex;
     gap: 10px;
     flex-wrap: wrap;
+    justify-content: center;
     /* transition: all 0.2s ease-in-out; */
 }
 
 .scrollable {
+    composes: scrollYTouch from "../../../../../styles/utilities.module.css";
     max-height: calc(var(--size) * 3 + 38px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
-    touch-action: pan-y;
     /* The selected swatch's outline draws 4px past its own box
        (2px outline + 2px offset); without this padding overflow-y:
        auto clips it off at the container edge. */
@@ -18,7 +18,7 @@
     margin: -4px;
 }
 
-@media screen and (max-width: 600px) {
+@media (--narrow) {
     .spaced {
         gap: 22px;
     }

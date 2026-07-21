@@ -1,3 +1,5 @@
+@import "../../../../../../styles/media.css";
+
 .wrapper {
     position: relative;
 }
@@ -32,4 +34,9 @@
     width: 15px;
     height: 15px;
     pointer-events: none;
+
+    @media (--narrow) {
+        width: 20px;
+        height: 20px;
+    }
 }

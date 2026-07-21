@@ -1,3 +1,5 @@
+@import "../../../styles/media.css";
+
 .wrapper {
     display: grid;
     /* grid-template-rows 1fr 1fr */
@@ -7,8 +9,12 @@
     pointer-events: none;
     margin-top: auto;
     gap: 5px;
+    /* This toolbar must never lose the fight for space against an open
+       sidebar panel above it in the same flex column - it's the only
+       always-visible control surface. */
+    flex-shrink: 0;
 
-    @media screen and (max-width: 600px) {
+    @media (--narrow) {
         align-self: stretch;
     }
 }
@@ -17,7 +23,7 @@
     grid-area: Cooldown;
     justify-self: start;
 
-    @media screen and (max-width: 600px) {
+    @media (--narrow) {
         margin-left: 5px;
     }
 }
@@ -30,7 +36,7 @@
     gap: 5px;
     align-items: flex-end;
 
-    @media screen and (max-width: 600px) {
+    @media (--narrow) {
         margin-right: 5px;
     }
 }

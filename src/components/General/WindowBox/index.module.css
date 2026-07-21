@@ -1,3 +1,5 @@
+@import "../../../styles/media.css";
+
 .window {
     background-color: var(--window-background);
     border-radius: 8px;
@@ -47,10 +49,17 @@
     }
 }
 
-@media screen and (max-width: 768px) {
+@media (--mobile) {
     .container {
-        max-height: 400px;
+        /* Scales down with viewport height instead of a flat 400px, so
+           an open window doesn't out-compete the always-visible bottom
+           toolbar for space on short screens - see the shared custom
+           property's comment in styles/variables.css. */
+        max-height: var(--window-mobile-max-content-height);
         overflow-x: hidden;
+        /* Same touch-scroll declarations as .scrollYTouch in
+           utilities.module.css (kept inline, not composed: lightningcss
+           doesn't allow `composes` inside a nested @media rule). */
         overflow-y: auto;
         overscroll-behavior: contain;
         -webkit-overflow-scrolling: touch;

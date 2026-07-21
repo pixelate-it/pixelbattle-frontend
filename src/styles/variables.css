@@ -8,4 +8,11 @@
     --success: #7ad53e;
     --white: #fff;
     --black: #000;
+
+    /* Capped by viewport height (not just a flat 400px) so an open
+       WindowBox never demands more room than a short mobile screen
+       actually has to give - see WindowBox's .container and
+       Zones/Side's .sidebar/.sidebar_container, which both need to
+       agree on this to avoid one starving the other's space. */
+    --window-mobile-max-content-height: min(400px, 40dvh);
 }

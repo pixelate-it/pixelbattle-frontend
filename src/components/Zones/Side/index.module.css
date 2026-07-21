@@ -1,23 +1,4 @@
-/*.sidebar
-  display flex
-  flex-direction column
-  gap 10px
-  align-items flex-end
-  pointer-events none
-  flex 1 1 auto
-  overflow-y auto
-  overflow-x hidden
-  border-radius 8px
-  align-self flex-end
-
-  @media screen and (max-width 720px)
-    flex-direction row-reverse
-    overflow-y auto
-    overflow-x auto
-    -webkit-overflow-scrolling touch
-    position static
-    box-sizing border-box
-    padding 10px*/
+@import "../../../styles/media.css";
 
 .sidebar {
     display: flex;
@@ -29,6 +10,25 @@
     box-sizing: border-box;
     pointer-events: none;
     overflow: hidden;
+
+    @media (--mobile) {
+        /* A non-'visible' overflow zeroes a flex item's automatic
+           minimum size, so .workspace's fixed-height column was free to
+           shrink this well below a fully opened WindowBox's height,
+           silently clipping the bottom of any open panel. This needs to
+           stay small enough to leave room for the always-visible bottom
+           toolbar too - it tracks WindowBox's own responsive cap rather
+           than assuming a flat worst-case height (title ~40px + 12px
+           padding-bottom + the shared content cap). */
+        min-height: calc(var(--window-mobile-max-content-height) + 52px);
+        /* width: fit-content has no cap, so with two panels open the
+           sidebar's own box could grow wider than the viewport and
+           drift off its left edge - unreachable, since <body> has
+           overflow: hidden and there's no page-level scroll to bring it
+           back. Keep the box on-screen; .sidebar_container's own
+           overflow-x: auto is what should reveal the rest. */
+        max-width: 100%;
+    }
 }
 
 .sidebar_container {
@@ -47,14 +47,28 @@
         display: none;
     } */
 
-    @media screen and (max-width: 768px) {
+    @media (--mobile) {
         position: static;
-        flex-direction: row-reverse;
+        /* Same automatic-minimum-size issue as .sidebar above: overflow-y
+           hidden here strips this element's own floor too, so it needs
+           its own explicit min-height rather than inheriting one. */
+        min-height: calc(var(--window-mobile-max-content-height) + 52px);
+        /* Not flex-direction: row-reverse - Chrome under-reports
+           scrollWidth for reversed flex directions (verified: even at
+           its own reported max scrollLeft, the trailing panel is clipped
+           by several px). Overlays is kept visually last (rightmost, to
+           match its anchored position in the desktop column layout) via
+           `order` below instead, which stays on the bug-free positive
+           scrollLeft range. */
+        flex-direction: row;
         align-items: flex-start;
         padding: 10px;
         overflow-x: auto;
         overflow-y: hidden;
-        scroll-snap-type: x mandatory;
+        /* mandatory (not proximity) can rest short of the true scroll
+           max when the last panel's tail doesn't line up with a snap
+           point, clipping it the same way the row-reverse bug did. */
+        scroll-snap-type: x proximity;
         scroll-padding: 0 10px;
         overscroll-behavior-x: contain;
         /* Panels inside this carousel scroll vertically on their own
@@ -76,6 +90,13 @@
             flex: 0 0 auto;
             pointer-events: auto;
             scroll-snap-align: start;
+        }
+
+        & > *:first-child {
+            /* Overlays is rendered first; give it the highest order so
+               it still lands rightmost, matching its position in the
+               desktop (column, unreversed) layout. */
+            order: 1;
         }
     }
 }

@@ -1,3 +1,5 @@
+@import "../../../../../../styles/media.css";
+
 .button {
     display: grid;
     width: var(--size);
@@ -22,15 +24,20 @@
     color: var(--danger);
     display: block;
     transform: rotateZ(45deg);
-    /* position absolute 
-    top 50% 
-    left 50% 
-    transform translate(-50%, -50%) rotateZ(45deg) 
-    width 15px 
-    height 15px 
-    pointer-events none 
-    color red 
+    /* position absolute
+    top 50%
+    left 50%
+    transform translate(-50%, -50%) rotateZ(45deg)
+    width 15px
+    height 15px
+    pointer-events none
+    color red
     fill red  */
+
+    @media (--narrow) {
+        width: 20px;
+        height: 20px;
+    }
 }
 
 .buttonDisabled {

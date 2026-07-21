@@ -1,0 +1,5 @@
+/* Shared responsive breakpoints. Import into a .module.css before using
+   @media (--narrow) / @media (--mobile) — lightningcss resolves
+   @custom-media per-file, so each consumer needs its own @import. */
+@custom-media --narrow screen and (max-width: 600px);
+@custom-media --mobile screen and (max-width: 768px);
