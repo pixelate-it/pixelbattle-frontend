@@ -4,6 +4,7 @@ export * from "./info";
 export * from "./keyboard";
 export * from "./locale";
 export * from "./modal";
+export * from "./notice";
 export * from "./notifications";
 export * from "./overlays";
 export * from "./palette";

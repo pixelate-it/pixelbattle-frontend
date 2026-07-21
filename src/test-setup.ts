@@ -1,3 +1,22 @@
+import { vi } from "vitest";
+
+// idb-keyval (used by useOverlayStore's persist middleware) needs a real
+// IndexedDB, which jsdom doesn't provide - every setState touching that
+// store would otherwise reject in the background with "indexedDB is not
+// defined". Same problem as localStorage below; fake it the same way.
+const idbMemoryStore = new Map<string, unknown>();
+
+vi.mock("idb-keyval", () => ({
+    createStore: () => null,
+    get: async (key: string) => idbMemoryStore.get(key),
+    set: async (key: string, value: unknown) => {
+        idbMemoryStore.set(key, value);
+    },
+    del: async (key: string) => {
+        idbMemoryStore.delete(key);
+    }
+}));
+
 // Node's own experimental Web Storage API throws when accessed without
 // --localstorage-file, and can shadow jsdom's working implementation
 // depending on init order. Force a reliable in-memory localStorage so

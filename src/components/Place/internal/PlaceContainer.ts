@@ -18,6 +18,7 @@ import { PlacePointer } from "./PlacePointer";
 import { PlaceView } from "./PlaceView";
 import { PlaceSnapshot } from "./PlaceSnapshot/index";
 import { PlaceOverlays } from "./PlaceOverlays";
+import { PlaceNotice } from "./PlaceNotice";
 import { PlaceLongPress } from "./PlaceLongPress";
 import { PixelInfoTracker } from "./PixelInfoTracker";
 import { pickColorAt } from "./pickColorAt";
@@ -30,6 +31,7 @@ export class PlaceContainer extends Container {
     private pointer = new PlacePointer();
     private place = new PlaceView();
     private overlay: PlaceOverlays;
+    private notice: PlaceNotice;
     public snapshot: PlaceSnapshot;
 
     private longPressPicker: PlaceLongPress;
@@ -42,6 +44,7 @@ export class PlaceContainer extends Container {
         super();
         this.snapshot = new PlaceSnapshot(viewport);
         this.overlay = new PlaceOverlays(viewport);
+        this.notice = new PlaceNotice();
         this.longPressPicker = new PlaceLongPress(viewport, this, (point) =>
             applyColorPick(this.pointer, pickColorAt(point))
         );
@@ -134,10 +137,16 @@ export class PlaceContainer extends Container {
 
         bus.on("place:key_down", this.onKeyDown);
 
+        // notice.closedSprite goes in before `place` so the pixel canvas
+        // (opaque across its whole world-space area) paints over the
+        // part of the tab tucked behind its edge, while notice.openSprite
+        // stays on top with everything else.
+        this.addChild(this.notice.closedSprite);
         this.addChild(this.place);
         this.addChild(this.overlay);
         this.addChild(this.snapshot);
         this.addChild(this.pointer);
+        this.addChild(this.notice.openSprite);
     }
 
     public onDragStart(_event: DragEvent) {
