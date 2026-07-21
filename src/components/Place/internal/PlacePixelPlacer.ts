@@ -1,5 +1,5 @@
 import { Point } from "pixi.js";
-import { AppWebSocket } from "@classes";
+import { appWebSocket } from "@classes";
 import {
     usePaletteStore,
     useProfileStore,
@@ -40,7 +40,7 @@ export function placePixel(view: PlaceView, point: Point): Reason | undefined {
         return "Banned";
     }
 
-    if (AppWebSocket.closed) {
+    if (appWebSocket.closed) {
         return "NoConnection";
     }
 
@@ -48,10 +48,9 @@ export function placePixel(view: PlaceView, point: Point): Reason | undefined {
 
     view.setSquare(point, paletteStore.selected);
 
-    AppWebSocket.putPixel(
-        point.x + point.y * image.size.x,
-        paletteStore.selected
-    ).catch(() => {
-        view.setSquare(point, color);
-    });
+    appWebSocket
+        .putPixel(point.x + point.y * image.size.x, paletteStore.selected)
+        .catch(() => {
+            view.setSquare(point, color);
+        });
 }

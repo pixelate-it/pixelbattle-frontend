@@ -1,0 +1,373 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { create, toBinary } from "@bufbuild/protobuf";
+import {
+    EnvelopeSchema,
+    ServerMessageSchema,
+    ErrorSchema,
+    ErrorCode
+} from "@proto";
+import { AppWebSocket } from "./AppWebSocket";
+import { AppFetch } from "./AppFetch";
+import { AppColor } from "./AppColor";
+import { WebSocketStatus, WebSocketError } from "@interfaces";
+import { bus } from "@utils/events";
+import { usePlaceStore } from "@stores";
+import { config } from "@config";
+
+vi.mock("@utils/pow", () => ({
+    solvePoW: vi.fn()
+}));
+
+import { solvePoW } from "@utils/pow";
+
+class FakeWebSocket {
+    static CONNECTING = 0;
+    static OPEN = 1;
+    static CLOSING = 2;
+    static CLOSED = 3;
+    static instances: FakeWebSocket[] = [];
+
+    readyState = FakeWebSocket.CONNECTING;
+    binaryType = "";
+    url: string;
+    sent: unknown[] = [];
+
+    onopen: (() => void) | null = null;
+    onmessage: ((event: { data: unknown }) => void) | null = null;
+    onclose: ((event: { code: number }) => void) | null = null;
+    onerror: ((event: unknown) => void) | null = null;
+
+    constructor(url: string | URL) {
+        this.url = url.toString();
+        FakeWebSocket.instances.push(this);
+    }
+
+    send(data: unknown) {
+        this.sent.push(data);
+    }
+
+    close(code = 1000) {
+        if (this.readyState === FakeWebSocket.CLOSED) return;
+        this.readyState = FakeWebSocket.CLOSED;
+        this.onclose?.({ code });
+    }
+
+    // test helpers, not part of the real WebSocket API
+    open() {
+        this.readyState = FakeWebSocket.OPEN;
+        this.onopen?.();
+    }
+
+    receive(data: unknown) {
+        this.onmessage?.({ data });
+    }
+}
+
+function latestSocket() {
+    return FakeWebSocket.instances[FakeWebSocket.instances.length - 1];
+}
+
+async function connectAndSolve(ws: AppWebSocket) {
+    ws.connect();
+    const socket = latestSocket();
+    socket.open();
+
+    vi.mocked(solvePoW).mockResolvedValueOnce("deadbeef");
+    socket.receive(JSON.stringify({ challenge: "abc", difficulty: 4 }));
+    // solvePoW resolution runs as a microtask.
+    await Promise.resolve();
+    await Promise.resolve();
+
+    return socket;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function serverEnvelope(op: any) {
+    return toBinary(
+        EnvelopeSchema,
+        create(EnvelopeSchema, {
+            id: 1,
+            timestamp: BigInt(0),
+            payload: {
+                case: "server",
+                value: create(ServerMessageSchema, { op })
+            }
+        })
+    );
+}
+
+describe("AppWebSocket", () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+        FakeWebSocket.instances = [];
+        vi.stubGlobal("WebSocket", FakeWebSocket);
+        vi.spyOn(AppFetch, "refreshToken").mockResolvedValue(undefined);
+        usePlaceStore.setState({ fetchImage: vi.fn() });
+        vi.mocked(solvePoW).mockReset();
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.useRealTimers();
+    });
+
+    it("opens a socket at /socket derived from the configured backend origin", () => {
+        const ws = new AppWebSocket();
+
+        ws.connect();
+
+        expect(latestSocket().url).toBe(
+            new URL(
+                "/socket",
+                config.url.api.origin.replace("http", "ws")
+            ).toString()
+        );
+        expect(latestSocket().binaryType).toBe("arraybuffer");
+    });
+
+    it("emits CONNECTING status as soon as connect() is called", () => {
+        const ws = new AppWebSocket();
+        const statuses: WebSocketStatus[] = [];
+        bus.on("socket:status", (s) => statuses.push(s));
+
+        ws.connect();
+
+        expect(statuses).toEqual([WebSocketStatus.CONNECTING]);
+    });
+
+    it("solves the PoW challenge and replies with the nonce", async () => {
+        const ws = new AppWebSocket();
+        vi.mocked(solvePoW).mockResolvedValueOnce("deadbeef");
+
+        ws.connect();
+        const socket = latestSocket();
+        socket.open();
+        socket.receive(JSON.stringify({ challenge: "abc", difficulty: 4 }));
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(solvePoW).toHaveBeenCalledWith("abc", 4);
+        expect(socket.sent).toContainEqual(
+            JSON.stringify({ nonce: "deadbeef" })
+        );
+    });
+
+    it("closes with 4008 if the PoW challenge can't be solved", async () => {
+        const ws = new AppWebSocket();
+        vi.mocked(solvePoW).mockRejectedValueOnce(new Error("bad challenge"));
+
+        ws.connect();
+        const socket = latestSocket();
+        socket.open();
+        socket.receive(JSON.stringify({ challenge: "abc", difficulty: 4 }));
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(socket.readyState).toBe(FakeWebSocket.CLOSED);
+    });
+
+    it("emits ACTIVE and triggers a place image refetch once the native socket opens", async () => {
+        const ws = new AppWebSocket();
+        const statuses: WebSocketStatus[] = [];
+        bus.on("socket:status", (s) => statuses.push(s));
+
+        await connectAndSolve(ws);
+
+        expect(statuses).toContain(WebSocketStatus.ACTIVE);
+        expect(usePlaceStore.getState().fetchImage).toHaveBeenCalled();
+    });
+
+    it("decodes server 'state' messages onto the bus", async () => {
+        const ws = new AppWebSocket();
+        const socket = await connectAndSolve(ws);
+        const states: unknown[] = [];
+        bus.on("socket:state", (s) => states.push(s));
+
+        socket.receive(
+            serverEnvelope({
+                case: "state",
+                value: {
+                    name: "round-1",
+                    cooldown: 5,
+                    ended: false,
+                    online: 42
+                }
+            })
+        );
+
+        expect(states).toHaveLength(1);
+        expect(states[0]).toMatchObject({
+            name: "round-1",
+            cooldown: 5,
+            ended: false,
+            online: 42
+        });
+    });
+
+    it("decodes server 'pixel' messages onto the bus", async () => {
+        const ws = new AppWebSocket();
+        const socket = await connectAndSolve(ws);
+        const pixels: unknown[] = [];
+        bus.on("socket:pixel", (p) => pixels.push(p));
+
+        socket.receive(
+            serverEnvelope({
+                case: "pixel",
+                value: { id: 7, color: 0xff0000 }
+            })
+        );
+
+        expect(pixels).toEqual([{ id: 7, color: 0xff0000 }]);
+    });
+
+    it("emits ui:notify for a known error code", async () => {
+        const ws = new AppWebSocket();
+        const socket = await connectAndSolve(ws);
+        const notifications: unknown[] = [];
+        bus.on("ui:notify", (n) => notifications.push(n));
+
+        socket.receive(
+            toBinary(
+                EnvelopeSchema,
+                create(EnvelopeSchema, {
+                    id: 1,
+                    timestamp: BigInt(0),
+                    payload: {
+                        case: "error",
+                        value: create(ErrorSchema, {
+                            code: ErrorCode.USER_COOLDOWN
+                        })
+                    }
+                })
+            )
+        );
+
+        expect(notifications).toHaveLength(1);
+    });
+
+    it("reports NoConnection-equivalent state via `closed` once CLOSED", async () => {
+        const ws = new AppWebSocket();
+        const socket = await connectAndSolve(ws);
+
+        expect(ws.closed).toBe(false);
+
+        socket.close(1000);
+
+        expect(ws.closed).toBe(true);
+    });
+
+    it("does not reconnect on a normal (1000) close", async () => {
+        const ws = new AppWebSocket();
+        const socket = await connectAndSolve(ws);
+        const errors: (WebSocketError | null)[] = [];
+        bus.on("socket:error", (e) => errors.push(e));
+
+        socket.close(1000);
+        await vi.runOnlyPendingTimersAsync();
+
+        expect(errors).toEqual([WebSocketError.DUPLICATE]);
+        expect(FakeWebSocket.instances).toHaveLength(1);
+    });
+
+    it("reconnects with exponential backoff after a 4000 close", async () => {
+        const ws = new AppWebSocket();
+        await connectAndSolve(ws);
+
+        latestSocket().close(4000);
+        expect(FakeWebSocket.instances).toHaveLength(1);
+
+        // first attempt: base delay (config.ws.reconnect)
+        await vi.advanceTimersByTimeAsync(config.ws.reconnect - 1);
+        expect(FakeWebSocket.instances).toHaveLength(1);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(FakeWebSocket.instances).toHaveLength(2);
+        expect(AppFetch.refreshToken).toHaveBeenCalledTimes(1);
+
+        // second attempt: doubled delay
+        latestSocket().close(4000);
+        await vi.advanceTimersByTimeAsync(config.ws.reconnect * 2 - 1);
+        expect(FakeWebSocket.instances).toHaveLength(2);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(FakeWebSocket.instances).toHaveLength(3);
+    });
+
+    it("caps reconnect delay at reconnectMaxDelay", async () => {
+        const ws = new AppWebSocket();
+        await connectAndSolve(ws);
+
+        // Drive enough 4000-closes to blow past the point where doubling
+        // would exceed reconnectMaxDelay.
+        let attempt = 0;
+        while (
+            config.ws.reconnect * 2 ** attempt <
+            config.ws.reconnectMaxDelay
+        ) {
+            attempt++;
+        }
+
+        for (let i = 0; i < attempt; i++) {
+            latestSocket().close(4000);
+            await vi.runOnlyPendingTimersAsync();
+        }
+
+        const countBefore = FakeWebSocket.instances.length;
+        latestSocket().close(4000);
+        await vi.advanceTimersByTimeAsync(config.ws.reconnectMaxDelay - 1);
+        expect(FakeWebSocket.instances).toHaveLength(countBefore);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(FakeWebSocket.instances).toHaveLength(countBefore + 1);
+    });
+
+    it("stops reconnecting once reconnectAttempts is exceeded", async () => {
+        const ws = new AppWebSocket();
+        await connectAndSolve(ws);
+
+        for (let i = 0; i < config.ws.reconnectAttempts; i++) {
+            latestSocket().close(4000);
+            await vi.runOnlyPendingTimersAsync();
+        }
+
+        const countBefore = FakeWebSocket.instances.length;
+        latestSocket().close(4000);
+        await vi.runOnlyPendingTimersAsync();
+
+        expect(FakeWebSocket.instances).toHaveLength(countBefore);
+    });
+
+    it("only sends pixels once the socket is open and the PoW challenge is solved", async () => {
+        const ws = new AppWebSocket();
+        ws.connect();
+        const socket = latestSocket();
+
+        await ws.putPixel(5, new AppColor("#ff0000"));
+        expect(socket.sent).toHaveLength(0);
+
+        socket.open();
+        await ws.putPixel(5, new AppColor("#ff0000"));
+        expect(socket.sent).toHaveLength(0); // open but PoW not solved yet
+
+        vi.mocked(solvePoW).mockResolvedValueOnce("deadbeef");
+        socket.receive(JSON.stringify({ challenge: "abc", difficulty: 4 }));
+        await Promise.resolve();
+        await Promise.resolve();
+
+        // Solving also fires an immediate ping (startPingInterval's first
+        // call), so compare against the count right before this putPixel
+        // rather than an absolute number.
+        const sentBeforePixel = socket.sent.length;
+        await ws.putPixel(5, new AppColor("#ff0000"));
+        expect(socket.sent).toHaveLength(sentBeforePixel + 1);
+    });
+
+    it("close() tears down timers and closes the socket without triggering reconnect", async () => {
+        const ws = new AppWebSocket();
+        await connectAndSolve(ws);
+        const socket = latestSocket();
+
+        ws.close();
+
+        expect(socket.readyState).toBe(FakeWebSocket.CLOSED);
+        await vi.runOnlyPendingTimersAsync();
+        expect(FakeWebSocket.instances).toHaveLength(1);
+    });
+});

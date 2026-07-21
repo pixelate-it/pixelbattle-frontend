@@ -2,35 +2,43 @@ import { create, toBinary, fromBinary } from "@bufbuild/protobuf";
 import { WebSocketError, WebSocketStatus } from "@interfaces";
 import { AppColor, AppFetch } from "@classes";
 import { EnvelopeSchema, ClientMessageSchema } from "@proto";
-import { ConnectionNotificationMap } from "@utils";
+import { ConnectionNotificationMap, RttTracker } from "@utils";
 import { bus } from "@utils/events";
 import { solvePoW } from "@utils/pow";
 import { config } from "@config";
 import { usePlaceStore } from "@stores";
 
+// Instance-based (not static) so tests can construct isolated instances
+// instead of sharing one static class's global state across the suite.
+// The app itself only ever needs one connection, so `appWebSocket` below
+// is the singleton every non-test call site should use.
 export class AppWebSocket {
-    private static connection: WebSocket;
-    private static interval: NodeJS.Timeout;
-    private static pong: NodeJS.Timeout | null = null;
-    private static attempts = 0;
-    private static isSolved = false;
+    private connection!: WebSocket;
+    private interval!: NodeJS.Timeout;
+    private pong: NodeJS.Timeout | null = null;
+    private attempts = 0;
+    private isSolved = false;
+    private rtt = new RttTracker();
+    private resp: Map<number, number> = new Map();
+    private _nextId = 1;
 
-    public static connect() {
+    public connect() {
         this.isSolved = false;
+        this.rtt.reset();
 
         bus.emit("socket:status", WebSocketStatus.CONNECTING);
         this.createWebSocket();
         this.setupEventListeners();
     }
 
-    private static startPingInterval() {
+    private startPingInterval() {
         if (this.interval) clearInterval(this.interval);
 
         this.ping();
         this.interval = setInterval(() => this.ping(), 5000);
     }
 
-    private static ping() {
+    private ping() {
         if (this.connection.readyState === WebSocket.OPEN && this.isSolved) {
             const time = Date.now();
             const id = this.nextId;
@@ -63,14 +71,12 @@ export class AppWebSocket {
         }
     }
 
-    private static _nextId = 1;
-
-    private static get nextId() {
+    private get nextId() {
         if (!this._nextId) this._nextId = 1;
         return this._nextId++;
     }
 
-    private static createWebSocket() {
+    private createWebSocket() {
         const url = new URL("/socket", config.url.api.origin);
 
         url.protocol = url.protocol.replace("http", "ws");
@@ -78,23 +84,23 @@ export class AppWebSocket {
         this.connection = new WebSocket(url);
     }
 
-    private static setupEventListeners() {
-        AppWebSocket.connection.binaryType = "arraybuffer";
-        AppWebSocket.connection.onopen = this.onOpen.bind(this);
-        AppWebSocket.connection.onmessage = this.onMessage.bind(this);
-        AppWebSocket.connection.onclose = this.onClose.bind(this);
-        AppWebSocket.connection.onerror = this.onError.bind(this);
+    private setupEventListeners() {
+        this.connection.binaryType = "arraybuffer";
+        this.connection.onopen = this.onOpen.bind(this);
+        this.connection.onmessage = this.onMessage.bind(this);
+        this.connection.onclose = this.onClose.bind(this);
+        this.connection.onerror = this.onError.bind(this);
     }
 
-    private static send(data: Uint8Array<ArrayBuffer>) {
+    private send(data: Uint8Array<ArrayBuffer>) {
         if (this.connection.readyState === WebSocket.OPEN && this.isSolved) {
             this.connection.send(data);
         }
     }
 
-    public static async putPixel(id: number, color: AppColor) {
+    public async putPixel(id: number, color: AppColor) {
         if (this.connection.readyState === WebSocket.OPEN) {
-            AppWebSocket.send(
+            this.send(
                 toBinary(
                     EnvelopeSchema,
                     create(EnvelopeSchema, {
@@ -115,10 +121,7 @@ export class AppWebSocket {
         }
     }
 
-    private static resp: Map<number, number> = new Map();
-    private static rttSamples: number[] = [];
-
-    private static async onMessage(event: MessageEvent) {
+    private async onMessage(event: MessageEvent) {
         if (!this.isSolved) {
             try {
                 const data =
@@ -151,28 +154,10 @@ export class AppWebSocket {
                     this.pong = null;
                 }
 
-                const lastRTT = Date.now() - Number(op.value.senderSendTime);
-
-                this.rttSamples.push(lastRTT);
-                if (this.rttSamples.length > 5) this.rttSamples.shift();
-
-                const averageRTT = Math.round(
-                    this.rttSamples.reduce((a, b) => a + b, 0) /
-                        this.rttSamples.length
+                bus.emit(
+                    "socket:metrics",
+                    this.rtt.record(Number(op.value.senderSendTime))
                 );
-
-                let jitter = 0;
-                if (this.rttSamples.length > 1) {
-                    let sumDiff = 0;
-                    for (let i = 1; i < this.rttSamples.length; i++) {
-                        sumDiff += Math.abs(
-                            this.rttSamples[i] - this.rttSamples[i - 1]
-                        );
-                    }
-                    jitter = Math.round(sumDiff / (this.rttSamples.length - 1));
-                }
-
-                bus.emit("socket:metrics", { lastRTT, averageRTT, jitter });
             }
 
             if (op.case === "state") {
@@ -202,18 +187,18 @@ export class AppWebSocket {
         }
     }
 
-    private static onOpen() {
+    private onOpen() {
         this.attempts = 0;
         bus.emit("socket:status", WebSocketStatus.ACTIVE);
         usePlaceStore.getState().fetchImage();
     }
 
-    private static onError(_: Event) {
+    private onError(_: Event) {
         bus.emit("socket:error", WebSocketError.CONNECTION);
         bus.emit("socket:status", WebSocketStatus.CLOSED);
     }
 
-    private static onClose(event: CloseEvent) {
+    private onClose(event: CloseEvent) {
         switch (event.code) {
             case 1000:
                 bus.emit("socket:status", WebSocketStatus.CLOSED);
@@ -247,14 +232,14 @@ export class AppWebSocket {
         }
     }
 
-    static get closed() {
+    get closed() {
         return (
-            AppWebSocket.connection.readyState === WebSocket.CLOSED ||
-            AppWebSocket.connection.readyState === WebSocket.CLOSING
+            this.connection.readyState === WebSocket.CLOSED ||
+            this.connection.readyState === WebSocket.CLOSING
         );
     }
 
-    public static close() {
+    public close() {
         if (this.interval) clearInterval(this.interval);
         if (this.pong) clearTimeout(this.pong);
         if (this.connection) {
@@ -263,7 +248,7 @@ export class AppWebSocket {
         }
     }
 
-    private static reconnect() {
+    private reconnect() {
         if (!this.closed) return;
 
         this._nextId = 1;
@@ -272,12 +257,22 @@ export class AppWebSocket {
 
         bus.emit("socket:reconnect_attempt", this.attempts);
 
+        // Exponential backoff so a real outage doesn't hammer the server at
+        // a constant rate for all 10 attempts - doubles each retry, capped
+        // at reconnectMaxDelay.
+        const delay = Math.min(
+            config.ws.reconnect * 2 ** (this.attempts - 1),
+            config.ws.reconnectMaxDelay
+        );
+
         setTimeout(async () => {
             try {
                 await AppFetch.refreshToken();
             } catch {}
 
             this.connect();
-        }, config.ws.reconnect);
+        }, delay);
     }
 }
+
+export const appWebSocket = new AppWebSocket();

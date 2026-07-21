@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { Point } from "pixi.js";
 import { placePixel } from "./PlacePixelPlacer";
-import { AppColor, AppWebSocket } from "@classes";
+import { AppColor, appWebSocket } from "@classes";
 import {
     useCooldownStore,
     useProfileStore,
@@ -45,8 +45,8 @@ function readyToPlace() {
 describe("placePixel", () => {
     beforeEach(() => {
         readyToPlace();
-        vi.spyOn(AppWebSocket, "closed", "get").mockReturnValue(false);
-        vi.spyOn(AppWebSocket, "putPixel").mockResolvedValue(undefined);
+        vi.spyOn(appWebSocket, "closed", "get").mockReturnValue(false);
+        vi.spyOn(appWebSocket, "putPixel").mockResolvedValue(undefined);
     });
 
     it("rejects with Cooldown while a cooldown request is in flight", () => {
@@ -67,7 +67,7 @@ describe("placePixel", () => {
         const view = fakeView();
         expect(placePixel(view, new Point(0, 0))).toBeUndefined();
         expect(view.setSquare).not.toHaveBeenCalled();
-        expect(AppWebSocket.putPixel).not.toHaveBeenCalled();
+        expect(appWebSocket.putPixel).not.toHaveBeenCalled();
     });
 
     it("rejects with 'Game ended' once the game has ended", () => {
@@ -85,7 +85,7 @@ describe("placePixel", () => {
     });
 
     it("rejects with NoConnection when the socket is closed", () => {
-        vi.spyOn(AppWebSocket, "closed", "get").mockReturnValue(true);
+        vi.spyOn(appWebSocket, "closed", "get").mockReturnValue(true);
 
         expect(placePixel(fakeView(), new Point(0, 0))).toBe("NoConnection");
     });
@@ -99,14 +99,14 @@ describe("placePixel", () => {
         expect(reason).toBeUndefined();
         expect(view.setSquare).toHaveBeenCalledWith(point, SELECTED_COLOR);
         // Index into the flat pixel buffer: x + y * width.
-        expect(AppWebSocket.putPixel).toHaveBeenCalledWith(
+        expect(appWebSocket.putPixel).toHaveBeenCalledWith(
             3 + 4 * 10,
             SELECTED_COLOR
         );
     });
 
     it("reverts the optimistic draw if the server rejects the pixel", async () => {
-        vi.spyOn(AppWebSocket, "putPixel").mockRejectedValue(
+        vi.spyOn(appWebSocket, "putPixel").mockRejectedValue(
             new Error("rejected")
         );
 

@@ -2,7 +2,7 @@ import "./socket.events";
 import "./ui.events";
 
 import { bus } from "@utils/events";
-import { AppWebSocket } from "@classes";
+import { appWebSocket } from "@classes";
 import { useInfoStore, usePlaceStore, useProfileStore } from "@stores";
 
 let cleanup: (() => void) | null = null;
@@ -16,10 +16,10 @@ export async function bootstrap() {
         useProfileStore.getState().fetch()
     ]);
 
-    AppWebSocket.connect();
+    appWebSocket.connect();
 
     cleanup = () => {
-        AppWebSocket.close();
+        appWebSocket.close();
         bus.all.clear();
         cleanup = null;
     };

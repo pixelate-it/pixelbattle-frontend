@@ -63,7 +63,8 @@ export const config = {
     },
     ws: {
         reconnectAttempts: 10,
-        reconnect: 2500
+        reconnect: 2500,
+        reconnectMaxDelay: 30000
     },
     cooldown: {
         buffer: 50,
