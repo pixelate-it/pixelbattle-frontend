@@ -87,7 +87,12 @@ export class AppImage {
         return this.fromBlob(blob, isAlpha);
     }
 
-    public static async placeholder(size: Point, text: string) {
+    // The canvas this backs is always rendered with Pixi's "nearest"
+    // scaleMode (correct for real placed pixels), which makes text drawn
+    // onto it look blocky once zoomed - so instead of text, this draws a
+    // 160x80 pixel-art warning icon, which is designed to read correctly
+    // under blocky nearest-neighbor scaling.
+    public static async placeholder(size: Point) {
         const canvas = document.createElement("canvas");
         canvas.width = size.x;
         canvas.height = size.y;
@@ -96,13 +101,53 @@ export class AppImage {
         ctx.fillStyle = "#282828";
         ctx.fillRect(0, 0, size.x, size.y);
 
-        ctx.fillStyle = "#ffffff";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.font = `${Math.max(8, Math.round(size.x / 16))}px sans-serif`;
-        ctx.fillText(text, size.x / 2, size.y / 2, size.x - size.x / 10);
+        this.drawWarningIcon(ctx, size);
 
         return this.fromCanvas(canvas, false);
+    }
+
+    private static drawWarningIcon(ctx: CanvasRenderingContext2D, size: Point) {
+        const COLS = 16;
+        const ROWS = 8;
+        const CELL = 10;
+        const ART_WIDTH = COLS * CELL;
+        const ART_HEIGHT = ROWS * CELL;
+
+        const offsetX = Math.round((size.x - ART_WIDTH) / 2);
+        const offsetY = Math.round((size.y - ART_HEIGHT) / 2);
+        const centerCol = (COLS - 1) / 2;
+
+        const TRIANGLE = "#f5c842";
+        const MARK = "#282828";
+
+        const paint = (col: number, row: number, color: string) => {
+            ctx.fillStyle = color;
+            ctx.fillRect(
+                offsetX + col * CELL,
+                offsetY + row * CELL,
+                CELL,
+                CELL
+            );
+        };
+
+        // grows by two columns per row, reaching the full width at the base
+        for (let row = 0; row < ROWS; row++) {
+            const halfWidth = row + 0.5;
+            for (let col = 0; col < COLS; col++) {
+                if (Math.abs(col - centerCol) <= halfWidth) {
+                    paint(col, row, TRIANGLE);
+                }
+            }
+        }
+
+        // punch an exclamation mark out of the solid triangle: a bar, a
+        // one-row gap, then a dot
+        const markCols = [Math.floor(centerCol), Math.ceil(centerCol)];
+        for (const row of [1, 2, 3, 4, 6]) {
+            for (const col of markCols) {
+                paint(col, row, MARK);
+            }
+        }
     }
 
     public getPixel(point: Point): AppColor {
