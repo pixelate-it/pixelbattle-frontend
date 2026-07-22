@@ -139,14 +139,14 @@ export class PlaceContainer extends Container {
 
         // notice.closedSprite goes in before `place` so the pixel canvas
         // (opaque across its whole world-space area) paints over the
-        // part of the tab tucked behind its edge, while notice.openSprite
-        // stays on top with everything else.
+        // part of the tab tucked behind its edge, while
+        // notice.openContainer stays on top with everything else.
         this.addChild(this.notice.closedSprite);
         this.addChild(this.place);
         this.addChild(this.overlay);
         this.addChild(this.snapshot);
         this.addChild(this.pointer);
-        this.addChild(this.notice.openSprite);
+        this.addChild(this.notice.openContainer);
     }
 
     public onDragStart(_event: DragEvent) {

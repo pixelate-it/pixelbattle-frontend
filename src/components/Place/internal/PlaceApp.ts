@@ -96,8 +96,25 @@ export class PlaceApp {
         this.viewport.addChild(container);
 
         const rect = this.canvasRef.current!.getBoundingClientRect();
+        const widthRatio = rect.width / size.x;
+        const heightRatio = rect.height / size.y;
+
+        // Math.max is a "cover" fit: zoom enough that the *more*
+        // constrained dimension is filled, cropping the other. That's
+        // fine in portrait, but on a wide/short (landscape) viewport it
+        // zooms in based on width alone, and the same zoom crops height
+        // down to a sliver - verified this could leave less than a
+        // quarter of the world visible vertically on a phone turned
+        // sideways. Landscape uses Math.min instead (a "contain" fit -
+        // never crops, letterboxes a bit top/bottom or left/right
+        // instead) - portrait keeps the cover fit since it doesn't run
+        // into this problem in practice and its zoom level is already
+        // tuned around it.
+        const isLandscape = rect.width > rect.height;
         const initialZoom =
-            Math.max(rect.width / size.x, rect.height / size.y) * 0.75;
+            (isLandscape
+                ? Math.min(widthRatio, heightRatio)
+                : Math.max(widthRatio, heightRatio)) * 0.75;
 
         this.viewport
             .moveCenter(size.x / 2, size.y / 2)

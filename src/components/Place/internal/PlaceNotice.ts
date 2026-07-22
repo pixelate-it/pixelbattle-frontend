@@ -1,4 +1,4 @@
-import { FederatedPointerEvent, Sprite, Texture } from "pixi.js";
+import { Container, FederatedPointerEvent, Sprite, Texture } from "pixi.js";
 import { t, useLocaleStore, useNoticeStore, usePlaceStore } from "@stores";
 import { config } from "@config";
 
@@ -124,14 +124,23 @@ function wrapText(
 // like the overlay stencils - shrinking as the player zooms out, rather
 // than staying a fixed screen size.
 //
-// Not a Container itself: `openSprite` and `closedSprite` need to live
-// at different points in PlaceContainer's own child order (the closed
-// tab behind PlaceView, so the pixel canvas occludes the part tucked
-// behind its edge; the open card in front, on top of everything), so
-// PlaceContainer adds each of them directly rather than adding one
-// wrapping container for both.
+// Not a Container itself: `openContainer` and `closedSprite` need to
+// live at different points in PlaceContainer's own child order (the
+// closed tab behind PlaceView, so the pixel canvas occludes the part
+// tucked behind its edge; the open card in front, on top of
+// everything), so PlaceContainer adds each of them directly rather
+// than adding one wrapping container for both.
 export class PlaceNotice {
-    public openSprite = new Sprite();
+    // openSprite can't directly parent linkHit itself - Pixi v8
+    // deprecates addChild on Sprite (and other leaf render types),
+    // since they're meant to stay childless. openContainer holds both,
+    // and carries the width/height/position layout() used to set
+    // directly on openSprite - openSprite stays an unscaled, unmoved
+    // child of it, so linkHit's own position/size (in the same
+    // texture-pixel units openSprite's local space always was) still
+    // lines up with the drawn link text without any extra math.
+    public openContainer = new Container();
+    private openSprite = new Sprite();
     public closedSprite = new Sprite();
     // A dedicated hit-region sized to just the link text, rather than
     // hit-testing a click position against `linkRect` by hand - this is
@@ -143,6 +152,8 @@ export class PlaceNotice {
     private unsubscribeLocale: () => void;
 
     constructor() {
+        this.openContainer.addChild(this.openSprite, this.linkHit);
+
         this.openSprite.eventMode = "static";
         this.openSprite.on("pointertap", this.onOpenTap);
 
@@ -150,7 +161,6 @@ export class PlaceNotice {
         this.linkHit.eventMode = "static";
         this.linkHit.cursor = "pointer";
         this.linkHit.on("pointertap", this.onLinkTap);
-        this.openSprite.addChild(this.linkHit);
 
         this.closedSprite.eventMode = "static";
         this.closedSprite.on("pointertap", this.onClosedTap);
@@ -163,12 +173,13 @@ export class PlaceNotice {
     destroy() {
         this.unsubscribeNotice();
         this.unsubscribeLocale();
-        // Not `{ children: true }` on openSprite - that would recurse
-        // into linkHit with the same options and try to destroy its
-        // Texture.WHITE, which is shared. Destroy linkHit (sans texture)
-        // on its own first instead.
+        // Not `destroy({ children: true })` on openContainer - that
+        // would recurse into linkHit and try to destroy its
+        // Texture.WHITE, which is shared. Destroy linkHit (sans
+        // texture) and openSprite on their own first instead.
         this.linkHit.destroy();
         this.openSprite.destroy({ texture: true });
+        this.openContainer.destroy();
         this.closedSprite.destroy({ texture: true });
     }
 
@@ -189,7 +200,7 @@ export class PlaceNotice {
     private redraw = () => {
         const opened = ALLOW_COLLAPSE ? useNoticeStore.getState().opened : true;
 
-        this.openSprite.visible = opened;
+        this.openContainer.visible = opened;
         this.closedSprite.visible = !opened;
 
         const dpr = (window.devicePixelRatio || 1) * SUPERSAMPLE;
@@ -224,7 +235,9 @@ export class PlaceNotice {
             const lineHeight = 18 * dpr;
             const lines = wrapText(
                 ctx,
-                t("Ля-ля-ля, здесь типо написаны правила"),
+                t(
+                    "Запрещены боты, NSFW-контент, символы ненависти (свастика, «Z» и т.п.) и ссылки не из разрешённого списка."
+                ),
                 width - pad * 2
             );
             let y = pad + 30 * dpr;
@@ -310,8 +323,12 @@ export class PlaceNotice {
         // invisible on a large one), keeping each card's original aspect
         // ratio so the text layout drawn onto its texture still fits.
         const cardWidth = size.x * CARD_WIDTH_RATIO;
-        this.openSprite.width = cardWidth;
-        this.openSprite.height = cardWidth * (CARD_HEIGHT_CSS / CARD_WIDTH_CSS);
+        // Sized/positioned on openContainer rather than openSprite
+        // directly - openSprite stays an unscaled (0,0) child of it, so
+        // this scale applies equally to linkHit alongside it.
+        this.openContainer.width = cardWidth;
+        this.openContainer.height =
+            cardWidth * (CARD_HEIGHT_CSS / CARD_WIDTH_CSS);
 
         // The long edge (vertical, along the canvas boundary) drives the
         // scale here, same idea as the card above - the short edge (the
@@ -326,8 +343,8 @@ export class PlaceNotice {
         // not overlapping it, and scaling with zoom like everything else
         // on the canvas instead of staying a fixed screen size.
         const gap = size.x * CANVAS_GAP_RATIO;
-        this.openSprite.x = size.x + gap;
-        this.openSprite.y = 0;
+        this.openContainer.x = size.x + gap;
+        this.openContainer.y = 0;
 
         // The tab is pulled back toward the canvas so a chunk of its own
         // width sits underneath it - PlaceContainer renders it behind
