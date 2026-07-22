@@ -49,10 +49,6 @@
 
     @media (--mobile) {
         position: static;
-        /* Same automatic-minimum-size issue as .sidebar above: overflow-y
-           hidden here strips this element's own floor too, so it needs
-           its own explicit min-height rather than inheriting one. */
-        min-height: calc(var(--window-mobile-max-content-height) + 52px);
         /* Not flex-direction: row-reverse - Chrome under-reports
            scrollWidth for reversed flex directions (verified: even at
            its own reported max scrollLeft, the trailing panel is clipped
@@ -76,10 +72,6 @@
            iOS Safari doesn't fight the nested scroller over a swipe. */
         touch-action: pan-x;
 
-        @supports (-webkit-touch-callout: none) {
-            pointer-events: auto;
-        }
-
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
         &::-webkit-scrollbar {
@@ -97,6 +89,28 @@
                it still lands rightmost, matching its position in the
                desktop (column, unreversed) layout. */
             order: 1;
+        }
+
+        /* Reserving room for a fully-opened panel - and, on iOS, making
+           this element itself pointer-events: auto so its native
+           momentum touch-scroll works (see "i hate webkit" in git log) -
+           only makes sense once something is actually open. Applied
+           unconditionally, this empty/padded box sat on top of the Place
+           canvas at all times and swallowed every touch meant for it,
+           since pointer-events: auto covers this element's whole box,
+           not just wherever content happens to be visibly painted.
+           .hasOpen is toggled from SideBar based on each WindowBox's own
+           open state. */
+        &.hasOpen {
+            /* Same automatic-minimum-size issue as .sidebar above:
+               overflow-y hidden here strips this element's own floor
+               too, so it needs its own explicit min-height rather than
+               inheriting one. */
+            min-height: calc(var(--window-mobile-max-content-height) + 52px);
+
+            @supports (-webkit-touch-callout: none) {
+                pointer-events: auto;
+            }
         }
     }
 }

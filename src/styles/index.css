@@ -18,6 +18,11 @@ html {
         sans-serif;
     background-color: #282828;
     overflow: hidden;
+    /* iOS Safari's document-level rubber-band/bounce gesture can still
+       steal a touch-drag meant for the Place canvas even though the
+       canvas itself has touch-action: none - overflow: hidden alone
+       doesn't suppress it, this does. */
+    overscroll-behavior: none;
 }
 
 * {

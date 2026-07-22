@@ -5,11 +5,15 @@ import { ImageSelect } from "./ImageSelect";
 import { OverlayTransform } from "./OverlayTransform";
 import styles from "./index.module.css";
 
-export const Overlays = () => {
+interface OverlaysProps {
+    onToggle?: (opened: boolean) => void;
+}
+
+export const Overlays = ({ onToggle }: OverlaysProps) => {
     const overlays = useOverlayStore();
     const { t } = useTranslation();
     return (
-        <WindowBox title={t("Трафареты")}>
+        <WindowBox title={t("Трафареты")} onToggle={onToggle}>
             {overlays.current !== -1 ? (
                 <>
                     <OverlayTransform />

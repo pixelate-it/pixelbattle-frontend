@@ -10,6 +10,31 @@ export function Place() {
     const [app, setApp] = useState<PlaceApp | null>(null);
 
     useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+
+        // touch-action: none (set both in CSS here and by Pixi's own
+        // EventSystem) should be enough per spec, but WebKit has a history
+        // of not fully honoring it for sustained touch-drags on real
+        // devices. Force it with a non-passive listener so the browser can
+        // never claim the gesture as a native scroll/rubber-band/pinch-zoom
+        // - JSX's onTouchMove would attach passively and couldn't do this.
+        const preventDefault = (event: TouchEvent) => event.preventDefault();
+
+        canvas.addEventListener("touchstart", preventDefault, {
+            passive: false
+        });
+        canvas.addEventListener("touchmove", preventDefault, {
+            passive: false
+        });
+
+        return () => {
+            canvas.removeEventListener("touchstart", preventDefault);
+            canvas.removeEventListener("touchmove", preventDefault);
+        };
+    }, []);
+
+    useEffect(() => {
         let cancelled = false;
         let instance: PlaceApp | null = null;
 

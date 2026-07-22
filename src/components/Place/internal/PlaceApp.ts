@@ -40,13 +40,22 @@ export class PlaceApp {
     ): Promise<PlaceApp> {
         const app = new Application();
         const rect = canvasRef.current!.getBoundingClientRect();
-        const realWidth = rect.width * window.devicePixelRatio;
-        const realHeight = rect.height * window.devicePixelRatio;
 
+        // width/height here are logical (CSS) pixels, not device pixels -
+        // resolution is what tells Pixi to render at a sharper internal
+        // buffer size. Passing device-pixel-multiplied dimensions AS width/
+        // height while leaving resolution at its default of 1 (as this used
+        // to) still renders crisply, but silently breaks Pixi's own touch/
+        // pointer coordinate mapping on any devicePixelRatio != 1 screen -
+        // i.e. every phone - since EventSystem.mapPositionToPoint divides
+        // by `resolution` to convert client coordinates back to world
+        // space, and that division no longer cancels out the DPR scaling
+        // baked into the canvas's buffer size.
         await app.init({
             canvas: canvasRef.current!,
-            width: realWidth,
-            height: realHeight,
+            width: rect.width,
+            height: rect.height,
+            resolution: window.devicePixelRatio,
             backgroundColor: config.defaults.colors.background,
             preference: "webgl",
             autoDensity: false,
@@ -55,8 +64,8 @@ export class PlaceApp {
         });
 
         const viewport = new Viewport({
-            screenWidth: realWidth,
-            screenHeight: realHeight,
+            screenWidth: rect.width,
+            screenHeight: rect.height,
             worldWidth: config.defaults.worldSize.x,
             worldHeight: config.defaults.worldSize.y,
             events: app.renderer.events,
@@ -87,10 +96,8 @@ export class PlaceApp {
         this.viewport.addChild(container);
 
         const rect = this.canvasRef.current!.getBoundingClientRect();
-        const realWidth = rect.width * window.devicePixelRatio;
-        const realHeight = rect.height * window.devicePixelRatio;
         const initialZoom =
-            Math.max(realWidth / size.x, realHeight / size.y) * 0.9;
+            Math.max(rect.width / size.x, rect.height / size.y) * 0.75;
 
         this.viewport
             .moveCenter(size.x / 2, size.y / 2)
@@ -110,10 +117,9 @@ export class PlaceApp {
     private onResize = () => {
         const rect = this.canvasRef.current!.getBoundingClientRect();
 
-        const realWidth = rect.width * window.devicePixelRatio;
-        const realHeight = rect.height * window.devicePixelRatio;
-
-        this.app.renderer.resize(realWidth, realHeight);
-        this.viewport.resize(realWidth, realHeight);
+        // resolution isn't passed here - resize() keeps whatever was set
+        // at init when omitted.
+        this.app.renderer.resize(rect.width, rect.height);
+        this.viewport.resize(rect.width, rect.height);
     };
 }

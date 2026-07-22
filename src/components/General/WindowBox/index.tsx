@@ -6,13 +6,16 @@ interface WindowProps {
     children: ComponentChildren;
     title: string;
     showTip?: boolean;
+    onToggle?: (opened: boolean) => void;
 }
 
-export function WindowBox({ children, title }: WindowProps) {
+export function WindowBox({ children, title, onToggle }: WindowProps) {
     const [opened, setOpened] = useState<boolean>(false);
 
     const click = () => {
-        setOpened(!opened);
+        const next = !opened;
+        setOpened(next);
+        onToggle?.(next);
     };
 
     return (

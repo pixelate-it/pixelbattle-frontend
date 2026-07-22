@@ -5,7 +5,11 @@ import styles from "./index.module.css";
 import type { Size } from "pixi.js";
 import { useMemo } from "preact/hooks";
 
-export const Snapshot = () => {
+interface SnapshotProps {
+    onToggle?: (opened: boolean) => void;
+}
+
+export const Snapshot = ({ onToggle }: SnapshotProps) => {
     const snapshot = useSnapshotStore();
     const modal = useModalStore();
     const { t } = useTranslation();
@@ -57,7 +61,7 @@ export const Snapshot = () => {
     }, [snapshot.selection]);
 
     return (
-        <WindowBox title={t("Снимок холста")}>
+        <WindowBox title={t("Снимок холста")} onToggle={onToggle}>
             <div className={styles.wrapper}>
                 <Button onClick={() => void snapshot.uiToggle()}>
                     {snapshot.currentStep === "disabled" &&
