@@ -3,7 +3,6 @@ import { create } from "zustand";
 import { AppFetch, AppImage } from "@classes";
 import { PlaceContainer } from "@place-internal";
 import { bus } from "@utils/events";
-import { t } from "./locale";
 import { config } from "@config";
 
 export interface PlaceState {
@@ -59,7 +58,10 @@ async function doFetchImage(
     set({ isLoading: true, error: null });
 
     try {
-        const HTMLimage = await AppFetch.pixels();
+        // Don't cache-bust the very first load, so the request can be
+        // served from the preload hint in index.html instead of the
+        // browser downloading the same image twice.
+        const HTMLimage = await AppFetch.pixels(false);
         const processedImage = AppImage.fromImage(HTMLimage, false);
 
         set({ image: processedImage, isLoading: false });
@@ -67,8 +69,7 @@ async function doFetchImage(
         console.error("Failed to fetch place image:", error);
 
         const placeholder = await AppImage.placeholder(
-            new Point(config.defaults.worldSize.x, config.defaults.worldSize.y),
-            t("Технические неполадки")
+            new Point(config.defaults.worldSize.x, config.defaults.worldSize.y)
         );
 
         set({

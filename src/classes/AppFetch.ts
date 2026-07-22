@@ -24,15 +24,21 @@ export class AppFetch {
     private static isRefreshing = false;
     private static refreshSubscribers: ((error?: Error) => void)[] = [];
 
-    public static pixels() {
+    public static pixels(bustCache = true) {
         return new Promise<HTMLImageElement>((resolve, reject) => {
             const img = new Image();
             const url = new URL("/pixels.png", config.url.api);
 
-            // Always bypass the cache: browsers/ISPs can serve a stale
-            // snapshot of the canvas, making freshly placed pixels look
-            // like they "reverted" after a reload or reconnect.
-            url.searchParams.append("t", Date.now().toString());
+            if (bustCache) {
+                // Bypass the cache on reloads/resyncs: browsers/ISPs can
+                // serve a stale snapshot of the canvas, making freshly
+                // placed pixels look like they "reverted". Skipped only for
+                // the very first load (see usePlaceStore.fetchImage) so it
+                // can be served from index.html's <link rel="preload"> for
+                // this exact URL (vite/preload.ts) instead of the browser
+                // discarding those bytes and re-downloading the same image.
+                url.searchParams.append("t", Date.now().toString());
+            }
 
             img.src = url.href;
             img.crossOrigin = "anonymous";
