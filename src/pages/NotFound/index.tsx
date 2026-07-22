@@ -1,9 +1,10 @@
-import { Link } from "wouter-preact";
+import { useLocation } from "preact-iso/router";
 import { useTranslation } from "@hooks";
 import styles from "./index.module.css";
 
 export function NotFound() {
     const { t } = useTranslation();
+    const { route } = useLocation();
 
     return (
         <div className={styles.container}>
@@ -12,9 +13,17 @@ export function NotFound() {
                 <p className={styles.message}>
                     {t("Возможно вы перешли по неправильному адресу")}
                 </p>
-                <Link to="/" replace className={styles.link}>
+                <a
+                    href="/"
+                    className={styles.link}
+                    onClick={(event) => {
+                        event.preventDefault();
+                        // replace so the 404 page isn't left in browser history
+                        route("/", true);
+                    }}
+                >
                     {t("Вернуться на главную")}
-                </Link>
+                </a>
             </section>
         </div>
     );

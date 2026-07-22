@@ -1,6 +1,6 @@
 import { render } from "preact";
 import { useEffect } from "preact/hooks";
-import { Switch, Route } from "wouter-preact";
+import { LocationProvider, Router, Route } from "preact-iso/router";
 
 import { Header, Modal } from "@components";
 import { Home, Login, Logout, NotFound } from "@pages";
@@ -28,17 +28,17 @@ export function App() {
     }, []);
 
     return (
-        <>
+        <LocationProvider>
             <Header />
             <Modal />
-            <Switch>
+            <Router>
                 <Route path="/" component={Home} />
                 <Route path="/login" component={Login} />
                 <Route path="/logout" component={Logout} />
                 {/* <Route path="/users/:id" component={Home} /> */}
-                <Route path={undefined} component={NotFound} />
-            </Switch>
-        </>
+                <Route default component={NotFound} />
+            </Router>
+        </LocationProvider>
     );
 }
 

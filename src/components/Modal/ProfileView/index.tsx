@@ -1,5 +1,5 @@
 import { useState, useEffect } from "preact/hooks";
-import { useLocation } from "wouter-preact";
+import { useLocation } from "preact-iso/router";
 import { BanForm, Button, ConfirmDialog } from "@components";
 import { useProfileStore, useModalStore } from "@stores";
 import { UserRole, type Ban, type ProfileInfo } from "@interfaces";
@@ -21,7 +21,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
     const [loading, setLoading] = useState(profile instanceof Promise);
     const { user } = useProfileStore();
     const { open, close } = useModalStore();
-    const [, navigate] = useLocation();
+    const { route: navigate } = useLocation();
     const { t, locale } = useTranslation();
     const dateLocale = locale === "ru" ? "ru-RU" : "en-US";
 

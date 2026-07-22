@@ -1286,6 +1286,11 @@ postcss@^8.5.17:
     picocolors "^1.1.1"
     source-map-js "^1.2.1"
 
+preact-iso@^2.12.0:
+  version "2.12.0"
+  resolved "https://registry.yarnpkg.com/preact-iso/-/preact-iso-2.12.0.tgz#2048de1b37a19369b94b2ac39d4b6cfa694ce56c"
+  integrity sha512-k0Y44UONBJ1zBXXCBhJRAa5O4ww8a5FHdLD6l21IxcnsTmDBto4n7KPQAH6xqegsKDMX4SuJ02qItiUlciIlZQ==
+
 preact@^10.29.7:
   version "10.29.7"
   resolved "https://registry.yarnpkg.com/preact/-/preact-10.29.7.tgz#b70df2eb06e982c7ac65b6df1541e5846ac0f6ba"
@@ -1305,11 +1310,6 @@ react-colorful@^5.8.0:
   version "5.8.0"
   resolved "https://registry.yarnpkg.com/react-colorful/-/react-colorful-5.8.0.tgz#9bc89aac3e8c847b503489614e2d28227b36641f"
   integrity sha512-Wy9OzPfjSN9bF12OB8N7UQvlsZ0I+7wHxpN+bV5BjNQGxOj6IiwkRjevJK9yOBjJWGQvAaf1OXtn8rUeEatAng==
-
-regexparam@^3.0.0:
-  version "3.0.0"
-  resolved "https://registry.yarnpkg.com/regexparam/-/regexparam-3.0.0.tgz#1673e09d41cb7fd41eaafd4040a6aa90daa0a21a"
-  integrity sha512-RSYAtP31mvYLkAHrOlh25pCNQ5hWnT106VukGaaFfuJrZFkGRX5GhUAdPqpSDXxOhA2c4akmRuplv1mRqnBn6Q==
 
 require-from-string@^2.0.2:
   version "2.0.2"
@@ -1591,14 +1591,6 @@ why-is-node-running@^2.3.0:
   dependencies:
     siginfo "^2.0.0"
     stackback "0.0.2"
-
-wouter-preact@^3.10.0:
-  version "3.10.0"
-  resolved "https://registry.yarnpkg.com/wouter-preact/-/wouter-preact-3.10.0.tgz#910c828d023bcbf9987ebbfd4b4d133df5bf7095"
-  integrity sha512-4a1kd1XX2N1APGOSNXwTNKr0Jgsl1vIdvuyZ+MGlPfZs3uXmDSz70kUfDa8+2O3MXhZNaEa1c6mHzSihdtdpiw==
-  dependencies:
-    mitt "^3.0.1"
-    regexparam "^3.0.0"
 
 xml-name-validator@^5.0.0:
   version "5.0.0"

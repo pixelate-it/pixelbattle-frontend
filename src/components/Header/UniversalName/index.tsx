@@ -1,4 +1,4 @@
-import { useLocation } from "wouter-preact";
+import { useLocation } from "preact-iso/router";
 import { Dropdown, Icon, Parameter, type IconProps } from "@components";
 import { useInfoStore, usePlaceStore } from "@stores";
 import { useTranslation } from "@hooks";
@@ -6,12 +6,12 @@ import { config } from "@config";
 import styles from "./index.module.css";
 
 export function UniversalName() {
-    const [location] = useLocation();
+    const { path } = useLocation();
     const info = useInfoStore();
     const place = usePlaceStore();
     const { t } = useTranslation();
 
-    const isActive = location === "/" && info.info && place.image;
+    const isActive = path === "/" && info.info && place.image;
 
     return (
         <Dropdown
