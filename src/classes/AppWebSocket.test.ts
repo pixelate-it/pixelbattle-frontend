@@ -220,6 +220,30 @@ describe("AppWebSocket", () => {
         expect(pixels).toEqual([{ id: 7, color: 0xff0000 }]);
     });
 
+    it("decodes server 'fill' messages onto the bus", async () => {
+        const ws = new AppWebSocket();
+        const socket = await connectAndSolve(ws);
+        const fills: unknown[] = [];
+        bus.on("socket:fill", (f) => fills.push(f));
+
+        socket.receive(
+            serverEnvelope({
+                case: "fill",
+                value: {
+                    startX: 1,
+                    startY: 2,
+                    endX: 10,
+                    endY: 20,
+                    color: 0x00ff00
+                }
+            })
+        );
+
+        expect(fills).toEqual([
+            { startX: 1, startY: 2, endX: 10, endY: 20, color: 0x00ff00 }
+        ]);
+    });
+
     it("emits ui:notify for a known error code", async () => {
         const ws = new AppWebSocket();
         const socket = await connectAndSolve(ws);

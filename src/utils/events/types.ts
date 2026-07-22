@@ -1,6 +1,6 @@
 import type { NotificationInfo } from "@stores";
 import type { PlaceKeyEvent } from "@utils";
-import { WebSocketError, WebSocketStatus } from "@interfaces";
+import { WebSocketError, WebSocketStatus, type FillArea } from "@interfaces";
 import type { AppImage } from "@classes";
 import type { Point } from "pixi.js";
 
@@ -19,6 +19,7 @@ export type Events = {
         banned?: bigint;
     };
     "socket:pixel": { id: number; color: number };
+    "socket:fill": FillArea;
 
     "ui:notify": Omit<NotificationInfo, "id">;
     "ui:profile_pick": Point;

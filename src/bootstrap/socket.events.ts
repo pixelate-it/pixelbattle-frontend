@@ -63,3 +63,14 @@ bus.on("socket:pixel", ({ id, color }) => {
         );
     }
 });
+bus.on("socket:fill", ({ startX, startY, endX, endY, color }) => {
+    const place = usePlaceStore.getState();
+
+    if (place.image) {
+        place.image.fillRect(
+            new Point(startX, startY),
+            new Point(endX, endY),
+            new AppColor(color)
+        );
+    }
+});

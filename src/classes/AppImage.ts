@@ -134,4 +134,34 @@ export class AppImage {
             new Event("update", { bubbles: false, cancelable: false })
         );
     }
+
+    public fillRect(start: Point, end: Point, color: AppColor): void {
+        const data = this.buffer;
+        const [r, g, b] = color.toUint8RgbArray();
+        const a = color.alpha * 255;
+
+        const minX = Math.max(0, Math.min(start.x, end.x));
+        const maxX = Math.min(this.size.x - 1, Math.max(start.x, end.x));
+        const minY = Math.max(0, Math.min(start.y, end.y));
+        const maxY = Math.min(this.size.y - 1, Math.max(start.y, end.y));
+
+        for (let y = minY; y <= maxY; y++) {
+            for (let x = minX; x <= maxX; x++) {
+                const index = (x + y * this.size.x) * 4;
+
+                data[index] = r;
+                data[index + 1] = g;
+                data[index + 2] = b;
+                data[index + 3] = a;
+            }
+        }
+
+        // One putImageData for the whole region instead of routing through
+        // setPixel per-cell, which would repaint the entire canvas once per
+        // pixel - prohibitively slow for a large filled area.
+        this.ctx.putImageData(this.cachedImageData, 0, 0);
+        this.canvas.dispatchEvent(
+            new Event("update", { bubbles: false, cancelable: false })
+        );
+    }
 }

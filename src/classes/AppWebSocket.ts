@@ -174,6 +174,16 @@ export class AppWebSocket {
                     color: op.value.color
                 });
             }
+
+            if (op.case === "fill") {
+                bus.emit("socket:fill", {
+                    startX: op.value.startX,
+                    startY: op.value.startY,
+                    endX: op.value.endX,
+                    endY: op.value.endY,
+                    color: op.value.color
+                });
+            }
         }
 
         if (payload.case === "error") {
