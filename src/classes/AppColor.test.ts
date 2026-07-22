@@ -36,4 +36,41 @@ describe("AppColor", () => {
             );
         }
     });
+
+    it("converts to an rgb object", () => {
+        expect(new AppColor("#ff8000").toRgbObject()).toEqual({
+            r: 255,
+            g: 128,
+            b: 0
+        });
+    });
+
+    it("converts primary colors to hsl", () => {
+        expect(new AppColor("#ff0000").toHsl()).toEqual({
+            h: 0,
+            s: 100,
+            l: 50
+        });
+        expect(new AppColor("#00ff00").toHsl()).toEqual({
+            h: 120,
+            s: 100,
+            l: 50
+        });
+    });
+
+    it("converts grayscale colors to hsl without a NaN hue", () => {
+        expect(new AppColor("#808080").toHsl()).toEqual({
+            h: 0,
+            s: 0,
+            l: 50
+        });
+        expect(new AppColor("black").toHsl()).toEqual({ h: 0, s: 0, l: 0 });
+        expect(new AppColor("white").toHsl()).toEqual({ h: 0, s: 0, l: 100 });
+    });
+
+    it("round-trips hsl back through AppColor to the same hex", () => {
+        const original = new AppColor("#3366cc");
+        const roundTripped = new AppColor(original.toHsl());
+        expect(roundTripped.toHex()).toBe(original.toHex());
+    });
 });

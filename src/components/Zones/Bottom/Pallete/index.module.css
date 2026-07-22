@@ -33,6 +33,19 @@
            bar sizes off this custom property. */
         --size: 34px;
     }
+
+    /* With everything but ColorCreate's own wrapper hidden (see
+       Palette/index.tsx), this bar's only remaining content is the
+       color-picker popup, itself positioned relative to Workspace's
+       .workspace rather than this element (see Create/index.css) - so
+       .palette itself is left with nothing to actually wrap, but its
+       own padding/background still rendered as a small solid strip
+       sitting at wherever it naturally flows to, independent of (and
+       not necessarily aligned with) the popup's own position. */
+    &.emptied {
+        padding: 0;
+        background-color: transparent;
+    }
 }
 .hr {
     display: block;

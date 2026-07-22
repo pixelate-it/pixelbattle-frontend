@@ -1,13 +1,66 @@
+@import "../../../../../../styles/media.css";
+
 .color-picker {
     position: absolute;
     transform: translate(-50%, -100%);
     left: 50%;
     padding: 20px;
+    /* Without this, the mobile `width: calc(100% - 20px)` below only
+       sets the content box - the 20px padding on each side then adds
+       another 40px on top, overflowing the popup 20px past its
+       container. overflow-y: auto forces overflow-x to auto too per
+       spec (only one axis can be `visible`), so that overflow showed
+       up as a real, if subtle, native horizontal scrollbar/thumb. */
+    box-sizing: border-box;
     background-color: var(--window-background);
     border-radius: 8px;
     display: flex;
     flex-direction: column;
     gap: 12px;
+
+    /* On mobile the "+" button can sit near the edge of a cramped
+       palette bar, leaving too little room for the popup to grow
+       from it - center it on the horizontal axis instead of the
+       button's position, and anchor it to the bottom rather than
+       also centering vertically (this popup's own height can exceed
+       a phone's viewport height, and centering an over-tall box
+       pushes it equally off-screen top and bottom with no way to
+       scroll to the clipped part - see the max-height/overflow-y
+       below for the rest of that fix).
+
+       This intentionally stays `position: absolute`, not `fixed`.
+       `.wrapper`'s own `position: relative` is turned off below so
+       the containing-block search skips past every unpositioned flex
+       container above it (.group, .palette, Bottom's grid `.wrapper`)
+       up to Workspace's `.workspace` (position: absolute; inset: 48px
+       0), which already spans the full viewport width and derives
+       its height from #app's `height: 100dvh`. `position: fixed`'s
+       *own* separate viewport-tracking is exactly what was buggy
+       here: it doesn't reliably follow Safari's dynamic address bar,
+       so a `bottom` offset ended up resolved against stale bounds,
+       leaving a gap with page content showing through underneath.
+       Plain `position: absolute` inside `.workspace` piggybacks on
+       the 100dvh sizing #app already gets right through normal
+       layout instead, sidestepping that bug entirely. */
+    @media (--mobile) {
+        left: 50%;
+        /* Lifted a bit off the true bottom edge rather than hugging it
+           at the bare minimum - gives the card some breathing room
+           instead of sitting flush against the edge/home indicator. */
+        bottom: max(16px, env(safe-area-inset-bottom, 16px));
+        transform: translateX(-50%);
+        /* `width`, not `max-width` - .palette itself goes full-width
+           on mobile (see its own --narrow rule), so a popup that's
+           only as wide as its content leaves a wide strip of the
+           palette's own color swatches exposed on either side instead
+           of covering it. This should look like a proper bottom
+           sheet, not a small card floating over a wider bar. */
+        width: calc(100% - 20px);
+        /* Matches the doubled `bottom` above so there's comparable
+           clearance at the top too if content ever reaches this cap. */
+        max-height: calc(100% - 40px);
+        overflow-y: auto;
+    }
 }
 
 .color-picker input {
@@ -16,5 +69,26 @@
     background-color: var(--window-background-2);
     padding: 8px 10px;
     box-sizing: border-box;
-    border-radius: 8px;
+    border-radius: 4px;
+}
+
+/* react-colorful's own root element has a hardcoded 200px width (not
+   a percentage), so it won't stretch to fill a wider .color-picker -
+   without this it sits flush left once the mobile rule above makes
+   the popup much wider than the picker itself. */
+.color-picker .react-colorful {
+    margin: 0 auto;
+}
+
+/* Match the 4px radius used everywhere else in this popup (see the
+   inputs above) - react-colorful defaults its saturation panel and
+   hue bar to 8px. .react-colorful__interactive is the actual
+   pointer-draggable surface for both, but it inherits its radius
+   from these two rather than needing its own override. */
+.color-picker .react-colorful__saturation {
+    border-radius: 4px 4px 0 0;
+}
+
+.color-picker .react-colorful__last-control {
+    border-radius: 0 0 4px 4px;
 }
