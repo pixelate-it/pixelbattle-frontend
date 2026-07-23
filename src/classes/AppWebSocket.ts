@@ -6,7 +6,14 @@ import { ConnectionNotificationMap, RttTracker } from "@utils";
 import { bus } from "@utils/events";
 import { solvePoW } from "@utils/pow";
 import { config } from "@config";
-import { usePlaceStore } from "@stores";
+import { usePlaceStore, useCooldownStore } from "@stores";
+import { SocketCloseCode } from "@protocol";
+
+interface PendingAck {
+    resolve: () => void;
+    reject: (err: unknown) => void;
+    timeout: ReturnType<typeof setTimeout>;
+}
 
 // Instance-based (not static) so tests can construct isolated instances
 // instead of sharing one static class's global state across the suite.
@@ -20,6 +27,7 @@ export class AppWebSocket {
     private isSolved = false;
     private rtt = new RttTracker();
     private resp: Map<number, number> = new Map();
+    private pending: Map<number, PendingAck> = new Map();
     private _nextId = 1;
 
     public connect() {
@@ -45,7 +53,7 @@ export class AppWebSocket {
             this.resp.set(id, time);
 
             this.pong = setTimeout(() => {
-                this.connection.close(4000);
+                this.connection.close(SocketCloseCode.CLIENT_ACK_TIMEOUT);
             }, 5000);
 
             this.connection.send(
@@ -98,13 +106,38 @@ export class AppWebSocket {
         }
     }
 
-    public async putPixel(id: number, color: AppColor) {
-        if (this.connection.readyState === WebSocket.OPEN) {
+    public putPixel(id: number, color: AppColor): Promise<void> {
+        // Not ready to send at all (closed, or PoW not solved yet) - nothing
+        // will ever come back to correlate an ack against, so resolve as a
+        // no-op rather than leaving the caller waiting on a promise that can
+        // never settle.
+        if (this.connection.readyState !== WebSocket.OPEN || !this.isSolved) {
+            return Promise.resolve();
+        }
+
+        const reqId = this.nextId;
+
+        return new Promise<void>((resolve, reject) => {
+            const timeout = setTimeout(() => {
+                this.pending.delete(reqId);
+                reject(new Error("pixel ack timeout"));
+
+                // No response in the allotted time means this connection
+                // can no longer be trusted to be alive, not just that this
+                // one request was slow - same call as the ping/pong timeout
+                // above. This triggers a reconnect (onClose), which also
+                // cleans up any other requests left stranded on this dead
+                // connection via rejectAllPending.
+                this.connection.close(SocketCloseCode.CLIENT_ACK_TIMEOUT);
+            }, config.ws.ackTimeout);
+
+            this.pending.set(reqId, { resolve, reject, timeout });
+
             this.send(
                 toBinary(
                     EnvelopeSchema,
                     create(EnvelopeSchema, {
-                        id: this.nextId,
+                        id: reqId,
                         timestamp: BigInt(Date.now()),
                         payload: {
                             case: "client",
@@ -118,7 +151,20 @@ export class AppWebSocket {
                     })
                 )
             );
-        }
+        });
+    }
+
+    private settlePending(correlationId: number | undefined, err: unknown) {
+        if (correlationId === undefined) return;
+
+        const entry = this.pending.get(correlationId);
+        if (!entry) return;
+
+        clearTimeout(entry.timeout);
+        this.pending.delete(correlationId);
+
+        if (err) entry.reject(err);
+        else entry.resolve();
     }
 
     private async onMessage(event: MessageEvent) {
@@ -137,7 +183,7 @@ export class AppWebSocket {
                 this.isSolved = true;
                 this.startPingInterval();
             } catch (err) {
-                this.connection.close(4008);
+                this.connection.close(SocketCloseCode.CLIENT_POW_FAILED);
             }
 
             return;
@@ -173,6 +219,8 @@ export class AppWebSocket {
                     id: op.value.id,
                     color: op.value.color
                 });
+
+                this.settlePending(envelope.correlationId, null);
             }
 
             if (op.case === "fill") {
@@ -184,6 +232,12 @@ export class AppWebSocket {
                     color: op.value.color
                 });
             }
+
+            if (payload.value.cooldown) {
+                useCooldownStore
+                    .getState()
+                    .sync(Number(payload.value.cooldown.until));
+            }
         }
 
         if (payload.case === "error") {
@@ -194,6 +248,14 @@ export class AppWebSocket {
                     ...ConnectionNotificationMap[code],
                     type: "error"
                 });
+
+            if (payload.value.details.case === "cooldown") {
+                useCooldownStore
+                    .getState()
+                    .sync(Number(payload.value.details.value.until));
+            }
+
+            this.settlePending(envelope.correlationId, payload.value);
         }
     }
 
@@ -208,9 +270,19 @@ export class AppWebSocket {
         bus.emit("socket:status", WebSocketStatus.CLOSED);
     }
 
+    private rejectAllPending() {
+        for (const [id, entry] of this.pending) {
+            clearTimeout(entry.timeout);
+            entry.reject(new Error("connection closed"));
+            this.pending.delete(id);
+        }
+    }
+
     private onClose(event: CloseEvent) {
+        this.rejectAllPending();
+
         switch (event.code) {
-            case 1000:
+            case SocketCloseCode.DUPLICATE_SESSION:
                 bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.DUPLICATE);
                 return;
@@ -226,12 +298,21 @@ export class AppWebSocket {
                 bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.INTERNAL);
                 return;
-            case 4000:
+            case SocketCloseCode.SERVICE_RESTART:
+                // Routine session-lifetime rotation (see the backend's
+                // websocket plugin). Expected and harmless, not a
+                // connection problem, so no CONNECTION/error status for the
+                // user to see - just reconnect.
+                bus.emit("socket:status", WebSocketStatus.CLOSED);
+                bus.emit("socket:error", WebSocketError.NORMALLY);
+                this.reconnect();
+                return;
+            case SocketCloseCode.CLIENT_ACK_TIMEOUT:
                 bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.CONNECTION);
                 this.reconnect();
                 return;
-            case 4008:
+            case SocketCloseCode.CLIENT_POW_FAILED:
                 bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.PROTOCOL);
                 return;
@@ -252,6 +333,7 @@ export class AppWebSocket {
     public close() {
         if (this.interval) clearInterval(this.interval);
         if (this.pong) clearTimeout(this.pong);
+        this.rejectAllPending();
         if (this.connection) {
             this.connection.onclose = null;
             this.connection.close();

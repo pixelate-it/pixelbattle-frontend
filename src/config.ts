@@ -64,7 +64,8 @@ export const config = {
     ws: {
         reconnectAttempts: 10,
         reconnect: 2500,
-        reconnectMaxDelay: 30000
+        reconnectMaxDelay: 30000,
+        ackTimeout: 5000
     },
     cooldown: {
         buffer: 50,

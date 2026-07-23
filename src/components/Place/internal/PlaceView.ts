@@ -81,4 +81,12 @@ export class PlaceView extends Sprite {
 
         this.emit("place", { point: pos, color });
     }
+
+    // Repaints a pixel without emitting "place" - used to undo an optimistic
+    // paint after a failed placement. Emitting "place" here would make
+    // PlaceContainer treat the revert as a brand new placement and restart
+    // the cooldown timer for a pixel that was never actually placed.
+    public revertSquare(pos: Point, color: AppColor) {
+        this.image.setPixel(pos, color);
+    }
 }

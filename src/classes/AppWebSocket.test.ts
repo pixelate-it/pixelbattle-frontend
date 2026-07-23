@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { create, toBinary } from "@bufbuild/protobuf";
+import { create, toBinary, fromBinary } from "@bufbuild/protobuf";
 import {
     EnvelopeSchema,
     ServerMessageSchema,
@@ -13,6 +13,7 @@ import { WebSocketStatus, WebSocketError } from "@interfaces";
 import { bus } from "@utils/events";
 import { usePlaceStore } from "@stores";
 import { config } from "@config";
+import { SocketCloseCode } from "@protocol";
 
 vi.mock("@utils/pow", () => ({
     solvePoW: vi.fn()
@@ -82,12 +83,13 @@ async function connectAndSolve(ws: AppWebSocket) {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function serverEnvelope(op: any) {
+function serverEnvelope(op: any, correlationId?: number) {
     return toBinary(
         EnvelopeSchema,
         create(EnvelopeSchema, {
             id: 1,
             timestamp: BigInt(0),
+            correlationId,
             payload: {
                 case: "server",
                 value: create(ServerMessageSchema, { op })
@@ -96,12 +98,19 @@ function serverEnvelope(op: any) {
     );
 }
 
+function decodeSentEnvelope(data: unknown) {
+    return fromBinary(EnvelopeSchema, data as Uint8Array);
+}
+
 describe("AppWebSocket", () => {
     beforeEach(() => {
         vi.useFakeTimers();
         FakeWebSocket.instances = [];
         vi.stubGlobal("WebSocket", FakeWebSocket);
-        vi.spyOn(AppFetch, "refreshToken").mockResolvedValue(undefined);
+        // vi.spyOn on an already-spied method reuses the existing spy rather
+        // than resetting it, so its call count would otherwise leak across
+        // tests - mockClear() first keeps each test's assertions isolated.
+        vi.spyOn(AppFetch, "refreshToken").mockClear().mockResolvedValue(undefined);
         usePlaceStore.setState({ fetchImage: vi.fn() });
         vi.mocked(solvePoW).mockReset();
     });
@@ -275,7 +284,7 @@ describe("AppWebSocket", () => {
 
         expect(ws.closed).toBe(false);
 
-        socket.close(1000);
+        socket.close(SocketCloseCode.DUPLICATE_SESSION);
 
         expect(ws.closed).toBe(true);
     });
@@ -286,18 +295,33 @@ describe("AppWebSocket", () => {
         const errors: (WebSocketError | null)[] = [];
         bus.on("socket:error", (e) => errors.push(e));
 
-        socket.close(1000);
+        socket.close(SocketCloseCode.DUPLICATE_SESSION);
         await vi.runOnlyPendingTimersAsync();
 
         expect(errors).toEqual([WebSocketError.DUPLICATE]);
         expect(FakeWebSocket.instances).toHaveLength(1);
     });
 
+    it("reconnects (without surfacing a connection error) on a session-rotation (1012) close", async () => {
+        const ws = new AppWebSocket();
+        const socket = await connectAndSolve(ws);
+        const errors: (WebSocketError | null)[] = [];
+        bus.on("socket:error", (e) => errors.push(e));
+
+        socket.close(SocketCloseCode.SERVICE_RESTART);
+
+        expect(errors).toEqual([WebSocketError.NORMALLY]);
+        expect(FakeWebSocket.instances).toHaveLength(1);
+
+        await vi.advanceTimersByTimeAsync(config.ws.reconnect);
+        expect(FakeWebSocket.instances).toHaveLength(2);
+    });
+
     it("reconnects with exponential backoff after a 4000 close", async () => {
         const ws = new AppWebSocket();
         await connectAndSolve(ws);
 
-        latestSocket().close(4000);
+        latestSocket().close(SocketCloseCode.CLIENT_ACK_TIMEOUT);
         expect(FakeWebSocket.instances).toHaveLength(1);
 
         // first attempt: base delay (config.ws.reconnect)
@@ -308,7 +332,7 @@ describe("AppWebSocket", () => {
         expect(AppFetch.refreshToken).toHaveBeenCalledTimes(1);
 
         // second attempt: doubled delay
-        latestSocket().close(4000);
+        latestSocket().close(SocketCloseCode.CLIENT_ACK_TIMEOUT);
         await vi.advanceTimersByTimeAsync(config.ws.reconnect * 2 - 1);
         expect(FakeWebSocket.instances).toHaveLength(2);
         await vi.advanceTimersByTimeAsync(1);
@@ -330,12 +354,12 @@ describe("AppWebSocket", () => {
         }
 
         for (let i = 0; i < attempt; i++) {
-            latestSocket().close(4000);
+            latestSocket().close(SocketCloseCode.CLIENT_ACK_TIMEOUT);
             await vi.runOnlyPendingTimersAsync();
         }
 
         const countBefore = FakeWebSocket.instances.length;
-        latestSocket().close(4000);
+        latestSocket().close(SocketCloseCode.CLIENT_ACK_TIMEOUT);
         await vi.advanceTimersByTimeAsync(config.ws.reconnectMaxDelay - 1);
         expect(FakeWebSocket.instances).toHaveLength(countBefore);
         await vi.advanceTimersByTimeAsync(1);
@@ -347,12 +371,12 @@ describe("AppWebSocket", () => {
         await connectAndSolve(ws);
 
         for (let i = 0; i < config.ws.reconnectAttempts; i++) {
-            latestSocket().close(4000);
+            latestSocket().close(SocketCloseCode.CLIENT_ACK_TIMEOUT);
             await vi.runOnlyPendingTimersAsync();
         }
 
         const countBefore = FakeWebSocket.instances.length;
-        latestSocket().close(4000);
+        latestSocket().close(SocketCloseCode.CLIENT_ACK_TIMEOUT);
         await vi.runOnlyPendingTimersAsync();
 
         expect(FakeWebSocket.instances).toHaveLength(countBefore);
@@ -379,8 +403,80 @@ describe("AppWebSocket", () => {
         // call), so compare against the count right before this putPixel
         // rather than an absolute number.
         const sentBeforePixel = socket.sent.length;
-        await ws.putPixel(5, new AppColor("#ff0000"));
+        const pixelPromise = ws.putPixel(5, new AppColor("#ff0000"));
         expect(socket.sent).toHaveLength(sentBeforePixel + 1);
+
+        const sentId = decodeSentEnvelope(
+            socket.sent[socket.sent.length - 1]
+        ).id;
+        socket.receive(
+            serverEnvelope({ case: "pixel", value: { id: 5, color: 0xff0000 } }, sentId)
+        );
+
+        await expect(pixelPromise).resolves.toBeUndefined();
+    });
+
+    it("rejects the putPixel promise when the server responds with an error for it", async () => {
+        const ws = new AppWebSocket();
+        const socket = await connectAndSolve(ws);
+
+        const pixelPromise = ws.putPixel(5, new AppColor("#ff0000"));
+        const sentId = decodeSentEnvelope(
+            socket.sent[socket.sent.length - 1]
+        ).id;
+
+        socket.receive(
+            toBinary(
+                EnvelopeSchema,
+                create(EnvelopeSchema, {
+                    id: 1,
+                    timestamp: BigInt(0),
+                    correlationId: sentId,
+                    payload: {
+                        case: "error",
+                        value: create(ErrorSchema, {
+                            code: ErrorCode.USER_COOLDOWN
+                        })
+                    }
+                })
+            )
+        );
+
+        await expect(pixelPromise).rejects.toBeTruthy();
+    });
+
+    it("rejects pending putPixel promises when the connection closes before an ack arrives", async () => {
+        const ws = new AppWebSocket();
+        const socket = await connectAndSolve(ws);
+
+        const pixelPromise = ws.putPixel(5, new AppColor("#ff0000"));
+        socket.close(SocketCloseCode.DUPLICATE_SESSION);
+
+        await expect(pixelPromise).rejects.toBeTruthy();
+    });
+
+    it("closes (and reconnects) the connection when a pixel ack never arrives, instead of leaving a stalled request open", async () => {
+        const ws = new AppWebSocket();
+        const socket = await connectAndSolve(ws);
+
+        const pixelPromise = ws.putPixel(5, new AppColor("#ff0000"));
+        // Swallow the rejection assertion below settles it - this just
+        // stops the test runner from also flagging an unhandled rejection
+        // while the timer is still pending.
+        pixelPromise.catch(() => {});
+
+        expect(socket.readyState).toBe(FakeWebSocket.OPEN);
+
+        await vi.advanceTimersByTimeAsync(config.ws.ackTimeout);
+
+        await expect(pixelPromise).rejects.toBeTruthy();
+        expect(socket.readyState).toBe(FakeWebSocket.CLOSED);
+
+        // A stalled ack is treated the same as a dead connection (like the
+        // ping/pong timeout), so it should reconnect rather than just hang.
+        const countBefore = FakeWebSocket.instances.length;
+        await vi.advanceTimersByTimeAsync(config.ws.reconnect);
+        expect(FakeWebSocket.instances).toHaveLength(countBefore + 1);
     });
 
     it("close() tears down timers and closes the socket without triggering reconnect", async () => {

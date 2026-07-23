@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { Point } from "pixi.js";
 import { placePixel } from "./PlacePixelPlacer";
 import { AppColor, appWebSocket } from "@classes";
@@ -25,8 +25,12 @@ function fakeImage(size = 10) {
 }
 
 function fakeView() {
-    return { setSquare: vi.fn() } as unknown as PlaceView & {
+    return {
+        setSquare: vi.fn(),
+        revertSquare: vi.fn()
+    } as unknown as PlaceView & {
         setSquare: ReturnType<typeof vi.fn>;
+        revertSquare: ReturnType<typeof vi.fn>;
     };
 }
 
@@ -43,6 +47,13 @@ function readyToPlace() {
 }
 
 describe("placePixel", () => {
+    afterEach(() => {
+        // useCooldownStore is a module-level singleton, so a spy installed
+        // on one of its methods (e.g. `cancel`) would otherwise leak into
+        // later tests instead of wrapping the real implementation again.
+        vi.restoreAllMocks();
+    });
+
     beforeEach(() => {
         readyToPlace();
         vi.spyOn(appWebSocket, "closed", "get").mockReturnValue(false);
@@ -105,28 +116,61 @@ describe("placePixel", () => {
         );
     });
 
-    it("reverts the optimistic draw if the server rejects the pixel", async () => {
+    it("reverts the optimistic draw without re-triggering a placement, and cancels the local cooldown, on a network-level failure", async () => {
         vi.spyOn(appWebSocket, "putPixel").mockRejectedValue(
-            new Error("rejected")
+            new Error("pixel ack timeout")
         );
 
         const view = fakeView();
         const point = new Point(1, 1);
 
         placePixel(view, point);
+        // Simulate the cooldown that PlaceContainer's "place"-event listener
+        // would have started as a side effect of the (real, non-reverting)
+        // optimistic paint above - placePixel itself doesn't start it.
+        useCooldownStore.setState({
+            reqId: 1,
+            until: Date.now() + 1000,
+            totalDuration: 1000
+        });
         // The rollback runs in the putPixel().catch() handler, which
         // settles on a microtask after this synchronous call returns.
         await new Promise((resolve) => setTimeout(resolve, 0));
 
-        expect(view.setSquare).toHaveBeenNthCalledWith(
-            1,
-            point,
-            SELECTED_COLOR
-        );
-        expect(view.setSquare).toHaveBeenNthCalledWith(
-            2,
-            point,
-            EXISTING_COLOR
-        );
+        expect(view.setSquare).toHaveBeenCalledTimes(1);
+        expect(view.setSquare).toHaveBeenCalledWith(point, SELECTED_COLOR);
+        expect(view.revertSquare).toHaveBeenCalledWith(point, EXISTING_COLOR);
+
+        // No authoritative `until` was ever received for this attempt, so
+        // the fabricated local cooldown must be cleared, not left running.
+        expect(useCooldownStore.getState().reqId).toBe(0);
+        expect(useCooldownStore.getState().until).toBe(0);
+    });
+
+    it("reverts the optimistic draw but leaves the local cooldown alone on a server-issued rejection (already synced elsewhere)", async () => {
+        // A decoded proto Error, not a JS Error - mirrors what
+        // AppWebSocket.settlePending rejects with for a real server error.
+        vi.spyOn(appWebSocket, "putPixel").mockRejectedValue({
+            code: 201
+        });
+
+        const view = fakeView();
+        const point = new Point(1, 1);
+
+        placePixel(view, point);
+        const activeCooldown = {
+            reqId: 1,
+            until: Date.now() + 1000,
+            totalDuration: 1000
+        };
+        useCooldownStore.setState(activeCooldown);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(view.revertSquare).toHaveBeenCalledWith(point, EXISTING_COLOR);
+        // AppWebSocket's own onMessage handler is what applies the real
+        // `until` for a server rejection - placePixel's catch handler must
+        // not touch the cooldown state at all in this case.
+        expect(useCooldownStore.getState().reqId).toBe(activeCooldown.reqId);
+        expect(useCooldownStore.getState().until).toBe(activeCooldown.until);
     });
 });

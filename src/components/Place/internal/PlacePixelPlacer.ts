@@ -50,7 +50,19 @@ export function placePixel(view: PlaceView, point: Point): Reason | undefined {
 
     appWebSocket
         .putPixel(point.x + point.y * image.size.x, paletteStore.selected)
-        .catch(() => {
-            view.setSquare(point, color);
+        .catch((err) => {
+            view.revertSquare(point, color);
+
+            // A plain Error means the send never got a real answer from the
+            // server at all (ack timeout / connection dropped) - there's no
+            // authoritative cooldown to respect, so don't leave a cooldown
+            // running for a placement that never happened. A server-issued
+            // rejection (e.g. a genuine cooldown error) is a decoded proto
+            // Error object, not a JS Error, and already gets its real
+            // `until` applied via AppWebSocket's onMessage handler - don't
+            // clobber that here.
+            if (err instanceof Error) {
+                useCooldownStore.getState().cancel();
+            }
         });
 }
