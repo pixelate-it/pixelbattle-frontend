@@ -12,6 +12,7 @@
 
             "@proto": ["./src/proto"],
             "@shared": ["./shared"],
+            "@protocol": ["./proto"],
 
             "@config": ["./src/config.ts"],
             "@classes": ["./src/classes"],

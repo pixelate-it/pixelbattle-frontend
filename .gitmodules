@@ -1,6 +1,6 @@
-[submodule "protobuf"]
+[submodule "protocol"]
 	path = proto
-	url = https://github.com/pixelate-it/pixelbattle-protobuf.git
+	url = https://github.com/pixelate-it/pixelbattle-protocol.git
 [submodule "shared"]
 	path = shared
 	url = https://github.com/pixelate-it/pixelbattle-shared.git
