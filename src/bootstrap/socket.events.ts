@@ -52,15 +52,41 @@ bus.on("socket:user", (state) =>
         };
     })
 );
+// Incoming pixels can arrive in bursts (e.g. a moderator fill replayed
+// pixel-by-pixel, or a busy canvas region), each of which would otherwise
+// trigger its own putImageData + texture upload. Buffer them into the
+// shared ImageData via setPixelPending() and coalesce the repaint into a
+// single flush per animation frame - rAF (rather than a fixed-interval
+// throttle) keeps this aligned to actual paint timing and is automatically
+// throttled by the browser when the tab is backgrounded.
+//
+// The image to flush is re-read from the store when the rAF actually fires
+// rather than captured at schedule time - usePlaceStore's image can be
+// swapped out from under a pending flush (see place.ts's "place:reload"),
+// and flushing a stale reference would strand the new image's pending
+// pixels undrawn until another one happened to arrive.
+let pixelFlushScheduled = false;
+
+function schedulePixelFlush() {
+    if (pixelFlushScheduled) return;
+    pixelFlushScheduled = true;
+
+    requestAnimationFrame(() => {
+        pixelFlushScheduled = false;
+        usePlaceStore.getState().image?.flushPending();
+    });
+}
+
 bus.on("socket:pixel", ({ id, color }) => {
     const place = usePlaceStore.getState();
 
     if (place.image) {
         const sizex = place.image.size.x;
-        place.image.setPixel(
+        place.image.setPixelPending(
             new Point(id % sizex, (id / sizex) | 0),
             new AppColor(color)
         );
+        schedulePixelFlush();
     }
 });
 bus.on("socket:fill", ({ startX, startY, endX, endY, color }) => {

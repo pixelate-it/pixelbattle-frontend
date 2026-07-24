@@ -108,6 +108,21 @@ export function SettingsBody() {
                 </Button>
             </div>
 
+            {!isTouchDevice && (
+                <div className={styles.cursor}>
+                    <label htmlFor="">{t("Позиция кулдауна")}</label>
+                    <Button
+                        onClick={() => {
+                            settings.toggleCooldownPosition();
+                        }}
+                    >
+                        {settings.cooldownPosition === "bottom"
+                            ? t("Снизу")
+                            : t("У курсора")}
+                    </Button>
+                </div>
+            )}
+
             <div className={styles.cursor}>
                 <label htmlFor="">{t("Язык")}</label>
                 <Button

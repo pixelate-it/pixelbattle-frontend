@@ -5,6 +5,7 @@ import { config } from "@config";
 export interface SettingsState {
     snow: boolean;
     cursorMode: "visible" | "smooth-visible" | "hidden";
+    cooldownPosition: "bottom" | "cursor";
     longPressPicker: {
         enabled: boolean;
         durationMs: number;
@@ -12,6 +13,7 @@ export interface SettingsState {
 
     toggleSnow: () => void;
     toggleSmoothing: () => void;
+    toggleCooldownPosition: () => void;
     toggleLongPressPicker: () => void;
     setLongPressPickerDuration: (durationMs: number) => void;
 }
@@ -33,6 +35,20 @@ export const useSettingsStore = create<SettingsState>()(
                     cursorMode:
                         modes[
                             (modes.indexOf(state.cursorMode) + 1) % modes.length
+                        ]
+                }));
+            },
+            toggleCooldownPosition: () => {
+                const modes: SettingsState["cooldownPosition"][] = [
+                    "bottom",
+                    "cursor"
+                ];
+
+                set((state) => ({
+                    cooldownPosition:
+                        modes[
+                            (modes.indexOf(state.cooldownPosition) + 1) %
+                                modes.length
                         ]
                 }));
             },

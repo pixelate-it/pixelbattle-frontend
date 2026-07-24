@@ -3,25 +3,30 @@ import { useNotificationsStore, useModalStore } from "@stores";
 import { bus } from "@utils/events";
 import { AppFetch } from "@classes";
 import { ProfileView } from "@components";
-import { type ProfileInfo } from "@interfaces";
 
 bus.on("ui:notify", ({ message, title, type }) => {
     useNotificationsStore.getState().addNotification({ message, title, type });
 });
 
-bus.on("ui:profile_pick", (point) => {
-    useModalStore.getState().open(
-        "Профиль",
-        h(ProfileView, {
-            profile: new Promise<ProfileInfo | null>(async (resolve) => {
-                const pixel = await AppFetch.getPixel(point);
-                if (!pixel.author) return resolve(null);
+// preact-iso has no imperative navigate export usable outside a component -
+// its LocationProvider drives routing off "popstate", so pushing history
+// state and re-dispatching that event is the standard way to navigate from
+// non-component code like this event bus handler.
+function navigate(url: string) {
+    history.pushState(null, "", url);
+    dispatchEvent(new PopStateEvent("popstate"));
+}
 
-                const profile = await AppFetch.userProfile(pixel.author.id);
-                if (!profile) return resolve(null);
+bus.on("ui:profile_pick", async (point) => {
+    const pixel = await AppFetch.getPixel(point);
 
-                resolve(profile);
-            })
-        })
-    );
+    if (!pixel.author) {
+        useModalStore.getState().open(
+            "Профиль",
+            h(ProfileView, { profile: Promise.resolve(null) })
+        );
+        return;
+    }
+
+    navigate(`/users/${pixel.author.id}`);
 });

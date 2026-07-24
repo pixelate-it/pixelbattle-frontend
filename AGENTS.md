@@ -104,6 +104,10 @@ Each component owns an `index.module.css`; there's no Tailwind/CSS-in-JS. `vite.
 
 Media queries here are viewport-width breakpoints (single-instance layout, not a component reused at varying container widths), so container queries weren't adopted — `@media` is the correct tool for this app's layout.
 
+### Utility library (`es-toolkit`)
+
+`es-toolkit` is a dependency for common utility/edge-case boilerplate (debounce, throttle, deep equality, grouping, etc.) — prefer it over hand-rolling these instead of writing ad-hoc helpers. It is not a default for every problem: reach for a platform primitive first when one already fits better (e.g. `requestAnimationFrame` for anything that should align to paint timing, since a time-based throttle from the library doesn't).
+
 ### Config (`src/config.ts`)
 
 Central non-secret runtime config: default colors/palette, key bindings, world size, timing constants (polling intervals, cooldown buffer, ping backoff), zoom limits, and external media links. `config.url.api` is derived from `VITE_BACKEND`. Prefer adding new tunables here over hardcoding magic numbers in components.

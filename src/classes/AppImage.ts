@@ -6,6 +6,7 @@ export class AppImage {
     public readonly canvas = document.createElement("canvas");
     private readonly ctx: CanvasRenderingContext2D;
     private _imageData: ImageData | null = null;
+    private dirty = false;
 
     private constructor(
         image: ImageBitmap | HTMLImageElement,
@@ -178,6 +179,35 @@ export class AppImage {
         this.canvas.dispatchEvent(
             new Event("update", { bubbles: false, cancelable: false })
         );
+        // putImageData above also commits the shared buffer, so any pixel
+        // written via setPixelPending() but not yet flushed goes out too.
+        this.dirty = false;
+    }
+
+    // Writes into the shared buffer without touching the canvas - use this
+    // for high-frequency writes (e.g. a burst of incoming socket pixels) and
+    // pair it with flushPending() to coalesce many writes into one repaint.
+    public setPixelPending(point: Point, color: AppColor): void {
+        const data = this.buffer;
+        const [r, g, b] = color.toUint8RgbArray();
+        const index = (point.x + point.y * this.size.x) * 4;
+
+        data[index] = r;
+        data[index + 1] = g;
+        data[index + 2] = b;
+        data[index + 3] = color.alpha * 255;
+
+        this.dirty = true;
+    }
+
+    public flushPending(): void {
+        if (!this.dirty) return;
+
+        this.ctx.putImageData(this.cachedImageData, 0, 0);
+        this.canvas.dispatchEvent(
+            new Event("update", { bubbles: false, cancelable: false })
+        );
+        this.dirty = false;
     }
 
     public fillRect(start: Point, end: Point, color: AppColor): void {
@@ -208,5 +238,6 @@ export class AppImage {
         this.canvas.dispatchEvent(
             new Event("update", { bubbles: false, cancelable: false })
         );
+        this.dirty = false;
     }
 }

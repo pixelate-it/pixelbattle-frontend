@@ -11,7 +11,13 @@ export function UniversalName() {
     const place = usePlaceStore();
     const { t } = useTranslation();
 
-    const isActive = path === "/" && info.info && place.image;
+    // "/users/:id" is also served by Home (it overlays a profile modal on
+    // top of the same canvas), so it counts as active too - otherwise the
+    // header falls back to "Pixel Battle" while viewing a profile.
+    const isActive =
+        (path === "/" || path.startsWith("/users/")) &&
+        info.info &&
+        place.image;
 
     return (
         <Dropdown

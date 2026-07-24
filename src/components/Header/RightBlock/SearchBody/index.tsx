@@ -1,7 +1,8 @@
-import { useEffect, useState } from "preact/hooks";
-import { ProfileView, TextField } from "@components";
+import { useEffect, useMemo, useState } from "preact/hooks";
+import { useLocation } from "preact-iso/router";
+import { debounce } from "es-toolkit";
+import { TextField } from "@components";
 import type { ProfileSearch } from "@interfaces";
-import { useModalStore } from "@stores";
 import { useTranslation } from "@hooks";
 import { USERNAME_PATTERN } from "@utils";
 import { AppFetch } from "@classes";
@@ -11,13 +12,29 @@ export function SearchBody() {
     const [query, setQuery] = useState("");
     const [results, setResults] = useState<ProfileSearch>([]);
     const [loading, setLoading] = useState(false);
-    const open = useModalStore((m) => m.open);
+    const { route: navigate } = useLocation();
     const { t } = useTranslation();
 
-    const openProfile = async (id: string) => {
-        const profile = await AppFetch.userProfile(id);
-        open("Профиль", <ProfileView profile={profile} />);
-    };
+    const openProfile = (id: string) => navigate(`/users/${id}`);
+
+    const runSearch = useMemo(
+        () =>
+            debounce(async (query: string, isId: boolean) => {
+                setLoading(true);
+                try {
+                    const data = isId
+                        ? await AppFetch.userProfile(query).then((p) => [p])
+                        : await AppFetch.search(query);
+
+                    setResults(data);
+                } catch {
+                    setResults([]);
+                } finally {
+                    setLoading(false);
+                }
+            }, 300),
+        []
+    );
 
     useEffect(() => {
         if (query.length < 2) {
@@ -32,23 +49,10 @@ export function SearchBody() {
             return;
         }
 
-        const timer = setTimeout(async () => {
-            setLoading(true);
-            try {
-                const data = isId
-                    ? await AppFetch.userProfile(query).then((p) => [p])
-                    : await AppFetch.search(query);
+        runSearch(query, isId);
 
-                setResults(data);
-            } catch {
-                setResults([]);
-            } finally {
-                setLoading(false);
-            }
-        }, 300);
-
-        return () => clearTimeout(timer);
-    }, [query]);
+        return () => runSearch.cancel();
+    }, [query, runSearch]);
 
     return (
         <div className={styles.wrapper}>

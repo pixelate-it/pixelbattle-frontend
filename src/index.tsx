@@ -35,7 +35,7 @@ export function App() {
                 <Route path="/" component={Home} />
                 <Route path="/login" component={Login} />
                 <Route path="/logout" component={Logout} />
-                {/* <Route path="/users/:id" component={Home} /> */}
+                <Route path="/users/:id" component={Home} />
                 <Route default component={NotFound} />
             </Router>
         </LocationProvider>

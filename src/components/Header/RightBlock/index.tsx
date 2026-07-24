@@ -1,4 +1,5 @@
-import { Icon, ProfileView } from "@components";
+import { useLocation } from "preact-iso/router";
+import { Icon } from "@components";
 import { useModalStore, useProfileStore } from "@stores";
 import { useIsMobile, useTranslation } from "@hooks";
 import { LoginBody } from "./LoginBody";
@@ -11,6 +12,7 @@ export function RightBlock() {
     const profile = useProfileStore();
     const modal = useModalStore();
     const isMobile = useIsMobile();
+    const { route: navigate } = useLocation();
     const { t } = useTranslation();
 
     return (
@@ -19,12 +21,7 @@ export function RightBlock() {
                 <button
                     className={!isMobile ? styles.profile : undefined}
                     title={t("Профиль")}
-                    onClick={() =>
-                        modal.open(
-                            "Профиль",
-                            <ProfileView profile={profile.user!} />
-                        )
-                    }
+                    onClick={() => navigate(`/users/${profile.user!.id}`)}
                 >
                     {profile.user?.avatar ? (
                         <img

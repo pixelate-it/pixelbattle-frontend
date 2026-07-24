@@ -30,6 +30,7 @@ export const config = {
         settings: {
             snow: true,
             cursorMode: "visible" as SettingsState["cursorMode"],
+            cooldownPosition: "bottom" as SettingsState["cooldownPosition"],
             longPressPicker: {
                 enabled: true,
                 durationMs: 250
