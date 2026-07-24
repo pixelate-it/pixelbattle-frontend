@@ -56,6 +56,10 @@ export const ClientNotificationMap: NotificationMap = {
         title: "Нет подключения",
         message: "Попробуйте перезагрузить страницу"
     },
+    RateLimited: {
+        title: "Временная блокировка",
+        message: "Слишком много запросов, подождите немного"
+    },
     SnapshotSuccess: {
         title: "Снимок холста",
         message: "Снимок сохранено в буфер обмена"

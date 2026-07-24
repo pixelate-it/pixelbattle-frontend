@@ -11,7 +11,8 @@ export enum WebSocketError {
     CONNECTION,
     PROTOCOL,
     INTERNAL,
-    DUPLICATE
+    DUPLICATE,
+    RATELIMITED
 }
 
 export interface WebSocketState {

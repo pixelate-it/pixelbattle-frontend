@@ -317,6 +317,22 @@ describe("AppWebSocket", () => {
         expect(FakeWebSocket.instances).toHaveLength(2);
     });
 
+    it("surfaces a rate-limit notice and does not reconnect on a lockout (1013) close", async () => {
+        const ws = new AppWebSocket();
+        const socket = await connectAndSolve(ws);
+        const errors: (WebSocketError | null)[] = [];
+        const notifications: unknown[] = [];
+        bus.on("socket:error", (e) => errors.push(e));
+        bus.on("ui:notify", (n) => notifications.push(n));
+
+        socket.close(SocketCloseCode.LOCKED_OUT);
+        await vi.runOnlyPendingTimersAsync();
+
+        expect(errors).toEqual([WebSocketError.RATELIMITED]);
+        expect(notifications).toHaveLength(1);
+        expect(FakeWebSocket.instances).toHaveLength(1);
+    });
+
     it("reconnects with exponential backoff after a 4000 close", async () => {
         const ws = new AppWebSocket();
         await connectAndSolve(ws);

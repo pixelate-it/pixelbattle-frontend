@@ -2,7 +2,11 @@ import { create, toBinary, fromBinary } from "@bufbuild/protobuf";
 import { WebSocketError, WebSocketStatus } from "@interfaces";
 import { AppColor, AppFetch } from "@classes";
 import { EnvelopeSchema, ClientMessageSchema } from "@proto";
-import { ConnectionNotificationMap, RttTracker } from "@utils";
+import {
+    ClientNotificationMap,
+    ConnectionNotificationMap,
+    RttTracker
+} from "@utils";
 import { bus } from "@utils/events";
 import { solvePoW } from "@utils/pow";
 import { config } from "@config";
@@ -315,6 +319,19 @@ export class AppWebSocket {
             case SocketCloseCode.CLIENT_POW_FAILED:
                 bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.PROTOCOL);
+                return;
+            case SocketCloseCode.LOCKED_OUT:
+                // Escalating anti-abuse IP lockout (backend). A reconnect
+                // would just be rejected with this same code until the
+                // lockout expires (up to ~30min), so don't auto-reconnect on
+                // the seconds-scale backoff - surface a distinct "temporarily
+                // blocked" toast instead of a misleading "no connection".
+                bus.emit("socket:status", WebSocketStatus.CLOSED);
+                bus.emit("socket:error", WebSocketError.RATELIMITED);
+                bus.emit("ui:notify", {
+                    ...ClientNotificationMap.RateLimited,
+                    type: "error"
+                });
                 return;
             default:
                 bus.emit("socket:status", WebSocketStatus.CLOSED);
