@@ -247,9 +247,15 @@ export class AppWebSocket {
             }
 
             if (payload.value.cooldown) {
+                // Paired with the envelope's own timestamp, so the deadline is
+                // read as "this long from when the server sent it" rather than
+                // as an instant on a clock we do not share.
                 useCooldownStore
                     .getState()
-                    .sync(Number(payload.value.cooldown.until));
+                    .sync(
+                        Number(payload.value.cooldown.until),
+                        Number(envelope.timestamp),
+                    );
             }
         }
 
@@ -265,7 +271,10 @@ export class AppWebSocket {
             if (payload.value.details.case === "cooldown") {
                 useCooldownStore
                     .getState()
-                    .sync(Number(payload.value.details.value.until));
+                    .sync(
+                        Number(payload.value.details.value.until),
+                        Number(envelope.timestamp),
+                    );
             }
 
             this.settlePending(envelope.correlationId, payload.value);

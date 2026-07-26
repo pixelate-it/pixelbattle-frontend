@@ -55,6 +55,52 @@ describe("useCooldownStore", () => {
         expect(useCooldownStore.getState().reqId).not.toBe(0);
     });
 
+    it("never rolls the bar backwards after an extending sync", () => {
+        const now = Date.now();
+        useCooldownStore.getState().sync(now + 1000);
+
+        vi.setSystemTime(now + 400);
+        useCooldownStore.getState().update();
+        const progressBefore = useCooldownStore.getState().progress;
+
+        /* The deadline moves later. Extending `until` and `totalDuration` by
+         * the same amount holds elapsed time fixed while growing the span, so
+         * elapsed/total drops - the visible backwards jump. */
+        useCooldownStore.getState().sync(now + 1400);
+        useCooldownStore.getState().update();
+
+        expect(useCooldownStore.getState().progress).toBeGreaterThanOrEqual(
+            progressBefore,
+        );
+    });
+
+    it("treats the server deadline as relative, so clock skew cannot correct it", () => {
+        const now = Date.now();
+        useWebsocketStore.setState({ averageRTT: 240 });
+        useCooldownStore.getState().start();
+
+        const { until, totalDuration } = useCooldownStore.getState();
+
+        /* The server's clock runs 5s ahead of ours. Its `until` is 500ms after
+         * the `timestamp` on the same envelope, so the real remaining time is
+         * 500ms - the rest is skew and must not extend anything. */
+        const serverNow = now + 5_000;
+        useCooldownStore.getState().sync(serverNow + 500, serverNow);
+
+        expect(useCooldownStore.getState().until).toBe(until);
+        expect(useCooldownStore.getState().totalDuration).toBe(totalDuration);
+    });
+
+    it("survives an unmeasured RTT", () => {
+        // averageRTT is -1 until the first pong lands.
+        useWebsocketStore.setState({ averageRTT: -1 });
+        useCooldownStore.getState().start();
+
+        expect(
+            useCooldownStore.getState().totalDuration,
+        ).toBeGreaterThanOrEqual(1000);
+    });
+
     it("ignores a sync that would shorten the countdown", () => {
         const now = Date.now();
         useCooldownStore.getState().sync(now + 1000);
