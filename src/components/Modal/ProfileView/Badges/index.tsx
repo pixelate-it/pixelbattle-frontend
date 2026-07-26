@@ -1,15 +1,15 @@
 import { useState } from "preact/hooks";
-import { BadgesGenerator, type BadgeIdentificatior } from "@shared";
+import { badges as badgeFlags, type BadgeIdentifier } from "@shared";
 import { useTranslation } from "@hooks";
 import styles from "./index.module.css";
 
 /* Artwork is dropped in at public/images/badges/<lowercased id>.svg. Until a
  * file exists the chip falls back to its label, so adding a badge to the
  * bitfield never renders a broken image. */
-const iconUrl = (badge: BadgeIdentificatior) =>
+const iconUrl = (badge: BadgeIdentifier) =>
     `/images/badges/${badge.toLowerCase()}.svg`;
 
-const LABELS: Record<BadgeIdentificatior, string> = {
+const LABELS: Record<BadgeIdentifier, string> = {
     DEVELOPER: "разработчик",
     MODERATOR: "модератор",
     SPONSOR: "спонсор",
@@ -25,9 +25,9 @@ export function Badges({ badges }: BadgesProps) {
     const { t } = useTranslation();
     const [missingArt, setMissingArt] = useState<Set<string>>(new Set());
 
-    // Decoded with the same generator the backend encodes with (@shared), so
+    // Decoded with the same flag set the backend encodes with (@shared), so
     // the bit-to-name mapping can't drift between the two.
-    const owned = BadgesGenerator.decodeUserBadges(String(badges ?? 0));
+    const owned = badgeFlags.decode(String(badges ?? 0));
 
     if (!owned.length) return null;
 
