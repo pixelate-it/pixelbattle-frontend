@@ -1,14 +1,17 @@
 import { Point } from "pixi.js";
+import { useNotificationsStore } from "@stores";
 import { useTranslation } from "@hooks";
+import { readViewParams, viewParamsUrl } from "@utils";
 import styles from "./index.module.css";
 
 export function Coordinates({
     coordinates,
-    empty
+    empty,
 }: {
     coordinates: Point;
     empty: boolean;
 }) {
+    const notify = useNotificationsStore((state) => state.addNotification);
     const { t } = useTranslation();
 
     if (empty) {
@@ -20,14 +23,42 @@ export function Coordinates({
         );
     }
 
+    /* Shares this exact pixel, rather than the camera centre that the share
+     * button next door already covers. Zoom is lifted from the current URL,
+     * which PlaceApp keeps in step with the viewport. */
+    const share = async () => {
+        const zoom = readViewParams(window.location.search)?.zoom;
+
+        try {
+            await navigator.clipboard.writeText(
+                viewParamsUrl(
+                    { x: coordinates.x, y: coordinates.y, zoom },
+                    window.location,
+                ),
+            );
+
+            notify({
+                type: "success",
+                title: "Ссылка скопирована",
+                message: "Она откроет холст на этом пикселе",
+            });
+        } catch {
+            notify({
+                type: "error",
+                title: "Не удалось скопировать",
+                message: "Ваш браузер не поддерживает работу c буфером обмена",
+            });
+        }
+    };
+
     return (
-        <p
+        <button
             className={styles.coordinates}
-            style={{
-                opacity: 1
-            }}
+            style={{ opacity: 1 }}
+            onClick={share}
+            title={t("Скопировать ссылку на этот пиксель")}
         >
             {coordinates.x + ", " + coordinates.y}
-        </p>
+        </button>
     );
 }

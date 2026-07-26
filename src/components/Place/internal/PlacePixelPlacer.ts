@@ -5,7 +5,7 @@ import {
     useProfileStore,
     useInfoStore,
     usePlaceStore,
-    useCooldownStore
+    useCooldownStore,
 } from "@stores";
 import type { PlaceView } from "./PlaceView";
 
@@ -32,7 +32,7 @@ export function placePixel(view: PlaceView, point: Point): Reason | undefined {
 
     if (!info || !image) return;
 
-    if (info.ended) {
+    if (!infoStore.isRunning()) {
         return "Game ended";
     }
 

@@ -1,0 +1,135 @@
+@import "../../styles/media.css";
+
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: min(900px, 100%);
+    margin: 0 auto;
+    padding: 24px 16px 48px;
+}
+
+.head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+    border-radius: 8px;
+    background: color-mix(in srgb, currentColor 4%, transparent);
+}
+
+.title {
+    font-size: 1.5em;
+}
+
+.subtitle {
+    font-size: 1.1em;
+}
+
+.muted {
+    opacity: 0.6;
+    font-size: 0.9em;
+}
+
+.error {
+    color: #ff6b6b;
+    font-size: 0.9em;
+}
+
+.facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px 16px;
+}
+
+.fact {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.fact dt {
+    font-size: 0.75em;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    opacity: 0.5;
+}
+
+.fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.field > span {
+    font-size: 0.8em;
+    opacity: 0.7;
+}
+
+.select {
+    padding: 8px;
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+}
+
+/* Native option lists inherit the page's dark background on some platforms
+   but not others - pin it so the menu is never white-on-white. */
+.select option {
+    background: #1b1b1b;
+    color: #fff;
+}
+
+.actions {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+    border-radius: 6px;
+}
+
+.itemInfo {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+@media (--narrow) {
+    .item {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}

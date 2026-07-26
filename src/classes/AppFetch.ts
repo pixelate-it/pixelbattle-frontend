@@ -1,14 +1,17 @@
 import type { Point } from "pixi.js";
 import type {
     Ban,
+    CanvasExpansion,
     ErrorResponse,
     FillArea,
+    GameDraft,
+    GameEdit,
     GameInfo,
-    PatchedGameInfo,
     PixelInfo,
     ProfileInfo,
     ProfilePatch,
-    ProfileSearch
+    ProfileSearch,
+    ScheduledGame,
 } from "@interfaces";
 import { useNotificationsStore, useProfileStore } from "@stores";
 import { ServerNotificationMap } from "@utils";
@@ -51,10 +54,32 @@ export class AppFetch {
         return AppFetch.get("/game");
     }
 
+    /** Upcoming games, soonest first. Admin-only - unannounced seasons. */
+    public static schedule(): Promise<ScheduledGame[]> {
+        return AppFetch.get<ScheduledGame[]>("/game/schedule", true);
+    }
+
+    // "current" targets whichever game's canvas is live, mirroring the "me"
+    // alias on /users/:id.
     public static patchGame(
-        state: Partial<Pick<GameInfo, "name" | "cooldown" | "ended">>
-    ): Promise<PatchedGameInfo> {
-        return AppFetch.patch<PatchedGameInfo>("/game", state);
+        state: GameEdit,
+        id: string = "current",
+    ): Promise<ScheduledGame> {
+        return AppFetch.patch<ScheduledGame>(`/game/${id}`, state);
+    }
+
+    public static scheduleGame(draft: GameDraft): Promise<ScheduledGame> {
+        return AppFetch.post<ScheduledGame>("/game", draft, true);
+    }
+
+    public static cancelGame(id: string): Promise<ScheduledGame> {
+        return AppFetch.delete<ScheduledGame>(`/game/${id}`);
+    }
+
+    public static expandCanvas(
+        expansion: CanvasExpansion,
+    ): Promise<ScheduledGame> {
+        return AppFetch.post<ScheduledGame>("/game/expand", expansion, true);
     }
 
     public static profile(): Promise<ProfileInfo> {
@@ -63,6 +88,15 @@ export class AppFetch {
 
     public static patchProfile(update: ProfilePatch): Promise<ProfileInfo> {
         return AppFetch.patch<ProfileInfo>(`/users/me`, update);
+    }
+
+    // Same endpoint as patchProfile, aimed at someone else - the backend
+    // requires Moderator+ for any id that isn't "me".
+    public static patchUser(
+        id: string,
+        update: ProfilePatch,
+    ): Promise<ProfileInfo> {
+        return AppFetch.patch<ProfileInfo>(`/users/${id}`, update);
     }
 
     public static userProfile(id: string): Promise<ProfileInfo> {
@@ -75,14 +109,14 @@ export class AppFetch {
 
     public static getPixel(coordinates: Point): Promise<PixelInfo> {
         return AppFetch.get<PixelInfo>(
-            `/pixels?x=${coordinates.x}&y=${coordinates.y}`
+            `/pixels?x=${coordinates.x}&y=${coordinates.y}`,
         );
     }
 
     public static banUser(
         id: string,
         reason: string | null,
-        until?: number
+        until?: number,
     ): Promise<Ban> {
         return AppFetch.post<Ban>("/bans", { id, reason, until }, true);
     }
@@ -103,7 +137,7 @@ export class AppFetch {
         const response = await AppFetch.baseFetch({
             url: "/auth/refresh",
             method: "POST",
-            withCredentials: true
+            withCredentials: true,
         });
 
         if (!response.ok) {
@@ -123,18 +157,18 @@ export class AppFetch {
     private static patch = <T extends object>(
         url: string,
         body: unknown,
-        withCredentials = true
+        withCredentials = true,
     ) => AppFetch.fetch<T>({ url, method: "PATCH", withCredentials, body });
 
     private static post = <T extends object>(
         url: string,
         body: unknown,
-        withCredentials = false
+        withCredentials = false,
     ) => AppFetch.fetch<T>({ url, method: "POST", withCredentials, body });
 
     private static get = <T extends object>(
         url: string,
-        withCredentials = false
+        withCredentials = false,
     ) => AppFetch.fetch<T>({ url, method: "GET", withCredentials });
 
     private static async fetch<T extends object>(options: {
@@ -210,7 +244,7 @@ export class AppFetch {
             options.method === "POST" ||
             options.method === "PUT";
         const headers: HeadersInit = {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
         };
 
         return fetch(new URL(options.url, config.url.api), {
@@ -219,7 +253,7 @@ export class AppFetch {
             body: isDataTouched
                 ? JSON.stringify(options.body ?? {})
                 : undefined,
-            credentials: options.withCredentials ? "include" : "omit"
+            credentials: options.withCredentials ? "include" : "omit",
         });
     }
 
@@ -229,7 +263,7 @@ export class AppFetch {
         if (!notification) {
             notification = {
                 title: "Неизвестная ошибка (С)",
-                message: error.message
+                message: error.message,
             };
         }
 

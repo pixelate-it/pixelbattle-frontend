@@ -1,7 +1,40 @@
+@import "../../styles/media.css";
+
 .notifications {
     margin-top: 40px;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 8px;
     align-items: flex-end;
+    /* The stack itself must never intercept clicks meant for the canvas; each
+       card re-enables pointer events for its own box. */
+    pointer-events: none;
+}
+
+.notifications > * {
+    /* Content-width pills, capped so a long message wraps instead of stretching
+       across the canvas. Fixing the width instead would force every card to the
+       cap, which is far heavier than this corner of the screen wants. */
+    max-width: min(360px, 100%);
+}
+
+@media (--mobile) {
+    .notifications {
+        /* Anchored to the top of the viewport instead of being left in the
+           sidebar's flow: on mobile the sidebar turns into a horizontal panel
+           carousel, so notifications rendered after it ended up around
+           mid-screen. Pinning them under the header also keeps them clear of
+           the bottom palette/toolbar. */
+        position: fixed;
+        top: calc(var(--header-height) + env(safe-area-inset-top, 0px) + 8px);
+        left: max(8px, env(safe-area-inset-left, 0px));
+        right: max(8px, env(safe-area-inset-right, 0px));
+        margin-top: 0;
+        align-items: stretch;
+        z-index: var(--notifications-z);
+    }
+
+    .notifications > * {
+        max-width: none;
+    }
 }

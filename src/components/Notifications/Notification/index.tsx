@@ -1,45 +1,81 @@
-import { useEffect, useState } from "preact/hooks";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { Icon } from "@components";
 import { useNotificationsStore, type NotificationInfo } from "@stores";
 import { useTranslation } from "@hooks";
-import { config } from "@config";
 import styles from "./index.module.css";
 
+/** Must match the exit animation's duration in index.module.css. */
+const EXIT_ANIMATION_MS = 200;
+
 export const Notification = ({
-    notification
+    notification,
 }: {
     notification: NotificationInfo;
 }) => {
-    const [className, setClassName] = useState("");
-    const [_time, setTime] = useState<NodeJS.Timeout>(setTimeout(() => {}, 0));
+    const [leaving, setLeaving] = useState(false);
+    const [paused, setPaused] = useState(false);
     const { t } = useTranslation();
 
-    useEffect(() => {
-        setTime(
-            setTimeout(() => {
-                const animationTime = 200;
+    const remove = useNotificationsStore((state) => state.removeNotification);
 
-                setClassName(styles.animate);
-                setTimeout(
-                    () =>
-                        useNotificationsStore
-                            .getState()
-                            .removeNotification(notification.id),
-                    animationTime
-                );
-            }, config.time.notificationRemoved)
+    const dismiss = useCallback(() => {
+        // Play the exit animation, then drop it from the store. Guarded so a
+        // click during the animation can't queue a second removal.
+        setLeaving((already) => {
+            if (already) return already;
+
+            setTimeout(() => remove(notification.id), EXIT_ANIMATION_MS);
+            return true;
+        });
+    }, [notification.id, remove]);
+
+    // Holds the latest dismiss without restarting the countdown every render.
+    const dismissRef = useRef(dismiss);
+    dismissRef.current = dismiss;
+
+    useEffect(() => {
+        // duration <= 0 means "stays until dismissed". Pausing while the user
+        // is reading (hover on desktop, press-and-hold on touch) stops a long
+        // message vanishing mid-sentence.
+        if (notification.duration <= 0 || paused) return;
+
+        const timer = setTimeout(
+            () => dismissRef.current(),
+            notification.duration,
         );
-    }, []);
+
+        return () => clearTimeout(timer);
+    }, [notification.duration, paused]);
 
     return (
         <div
             className={[
                 styles.notification,
                 styles[notification.type],
-                className
+                leaving ? styles.leaving : "",
             ].join(" ")}
+            role="status"
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+            onPointerDown={() => setPaused(true)}
+            onPointerUp={() => setPaused(false)}
+            onPointerCancel={() => setPaused(false)}
         >
-            <p className={styles.title}>{t(notification.title)}</p>
-            <p className={styles.message}>{t(notification.message)}</p>
+            <div className={styles.text}>
+                <p className={styles.title}>{t(notification.title)}</p>
+                {/* Always rendered. This used to be revealed on :hover, which
+                    left the actual explanation unreachable on touch. */}
+                <p className={styles.message}>{t(notification.message)}</p>
+            </div>
+
+            <button
+                className={styles.close}
+                onClick={dismiss}
+                title={t("Закрыть")}
+                aria-label={t("Закрыть")}
+            >
+                <Icon icon="plus" size={14} />
+            </button>
         </div>
     );
 };

@@ -26,14 +26,14 @@ yarn test:watch            # vitest in watch mode
 yarn typecheck              # tsc -b, no emit
 ```
 
-There is no lint script configured in `package.json`. Formatting is enforced via Prettier (`.prettierrc`: 4-space indent, double quotes, no trailing commas, semicolons) — run `npx prettier --write .` if asked to format.
+There is no lint script configured in `package.json`. Formatting is enforced via Prettier (`.prettierrc`: 4-space indent, double quotes, trailing commas, semicolons) — run `npx prettier --write .` if asked to format. Most of the tree predates the `trailingComma: "all"` setting, so a repo-wide run rewrites ~100 files: format only what you touched unless a full reformat is actually the goal.
 
 ## Git submodules
 
 Two directories are git submodules — do not hand-edit generated/vendored content in them without understanding the upstream repo:
 
 - `proto/` → `pixelate-it/pixelbattle-protobuf` — source `.proto` files, consumed by `buf generate` (config in `buf.yaml` / `buf.gen.yaml`) to produce `src/proto/**`.
-- `shared/` → `pixelate-it/pixelbattle-shared` — shared TS code, imported via the `@shared` alias.
+- `shared/` → `pixelate-it/pixelbattle-shared` — shared TS code, imported via the `@shared` alias. Holds `Snowflake` and `BadgesGenerator` (the user-badge bitfield, moved out of the backend so both sides encode/decode it with the same source).
 
 If these directories appear empty, they likely need `git submodule update --init --recursive`.
 
@@ -78,9 +78,19 @@ The pixel canvas is rendered with Pixi.js + `pixi-viewport`, isolated from Preac
 
 This split exists because Pixi's imperative scene graph doesn't map well to Preact's declarative render cycle — treat `Place/internal` as an imperative subsystem driven by store subscriptions rather than props/re-renders.
 
+**Shareable camera.** The camera position lives in the query string as `?x=&y=&zoom=` (`src/utils/viewParams.ts` is the pure reader/writer). `PlaceApp.load()` restores a shared link — clamped to the canvas, so a link from a smaller season still lands somewhere real — and otherwise falls back to the default framing. `watchCamera()` mirrors the camera back into the URL with `history.replaceState`, **debounced, not per-frame**: the viewport emits `moved` every frame of a drag/decelerate, and only the resting position is worth sharing. `replaceState` (never `pushState`) keeps panning out of the back button, and preact-iso's router only listens for `click`/`popstate`, so these writes can't trigger a route re-render. The link button in the bottom bar just copies `window.location.href`, since the URL is already the shareable link; the coordinate readout copies a link to that specific pixel.
+
+**Canvas resizing.** An admin can grow the canvas mid-game, and the backend announces it as a `GameState` with new `canvas` dimensions. `AppImage` fixes its backing canvas size at construction, so `usePlaceStore.fetchImage()` builds a _new_ `AppImage` when the snapshot's dimensions changed instead of redrawing into the old (cropping) one. Everything downstream keys off the `place:reload` event that follows: `PlaceView` rebinds both its texture and its `"update"` listener to the new canvas (leaving the listener on the old one would silently stop repaints), and `PlaceApp` widens `viewport.worldWidth/Height` (otherwise drag/clamp keeps the user inside the old bounds). Anything else holding an `AppImage` reference must subscribe to `place:reload` rather than caching it.
+
 ### State (`src/stores`, Zustand)
 
 Each concern gets its own store module, re-exported from `src/stores/index.ts` (`@stores`): `place` (canvas/pixel state, `fetchImage`), `info`, `profile`, `websocket`, `cooldown`, `coordinates`, `keyboard`, `locale`, `modal`, `notifications`, `overlays`, `palette`, `picker`, `settings`, `snapshot`. Cross-cutting reads/writes (e.g. `AppWebSocket` calling `usePlaceStore.getState()`) go directly through the Zustand store rather than through props.
+
+### Notifications
+
+`useNotificationsStore` holds the stack; each entry carries its own `duration`, and the **card owns the countdown** (`Notification/index.tsx`). The store deliberately schedules no removal timer of its own: it used to, which raced the card's timer, meant the exit animation never played, and made the `autoRemove` argument a no-op behind a hardcoded delay. `duration <= 0` means "until dismissed"; hover or press-and-hold pauses the clock so a long message can be read.
+
+Both the title and the message are always visible. The message used to be `max-height: 0` and revealed on `:hover`, which made it unreachable on touch. On mobile the stack is `position: fixed` under the header (`--header-height`) rather than sitting in the sidebar's flow, because that flow turns into a horizontal panel carousel there and pushed notifications to mid-screen.
 
 ### Internationalization (i18n)
 
@@ -114,7 +124,11 @@ Central non-secret runtime config: default colors/palette, key bindings, world s
 
 ### Routing and pages
 
-Routing uses `wouter-preact` (`Switch`/`Route` in `src/index.tsx`). Pages live in `src/pages` (`Home`, `Auth` → `Login`/`Logout`, `NotFound`).
+Routing uses `preact-iso` (`LocationProvider`/`Router`/`Route` in `src/index.tsx`; `useLocation`/`useRoute` from `preact-iso/router`). Pages live in `src/pages` (`Home`, `Auth` → `Login`/`Logout`, `NotFound`, `Admin`).
+
+Route components can be code-split with `lazy()` from `preact-iso/lazy`: it throws a promise while the chunk downloads, and `Router` handles that natively (keeping the previous route on screen until the new one resolves), so no extra suspense boundary is needed. `src/pages/Admin` is the reference — `Admin.tsx` holds the real component (default export) and `index.ts` is a one-line `lazy(() => import("./Admin"))` wrapper, which is all that ships in the main bundle. The wrapper also exposes `.preload()`; the header calls it on hover so the chunk is usually there before the click lands.
+
+The admin panel is Admin-only (it guards on `useProfileStore`) and covers game settings, canvas expansion, and the schedule.
 
 ## Deployment
 

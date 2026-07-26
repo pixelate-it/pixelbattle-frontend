@@ -1,13 +1,21 @@
 import { create } from "zustand";
 import { AppFetch } from "@classes";
-import type { GameInfo } from "@interfaces";
+import { GameStatus, type GameInfo } from "@interfaces";
 
 export interface InfoStore {
     info: GameInfo | null;
     isLoading: boolean;
     error: string | null;
 
-    fetchInfo: () => Promise<GameInfo>;
+    /**
+     * Cached after the first call - the socket keeps `info` current, so
+     * ordinary callers never need to ask twice. Pass `force` where a stale
+     * read would be acted on rather than displayed (the admin panel seeds its
+     * form fields from this).
+     */
+    fetchInfo: (force?: boolean) => Promise<GameInfo>;
+    /** Whether pixels may be placed right now. */
+    isRunning: () => boolean;
     endGame: () => void;
     startGame: () => void;
     setInfo: (info: GameInfo | null) => void;
@@ -18,10 +26,10 @@ export const useInfoStore = create<InfoStore>((set, get) => ({
     info: null,
     isLoading: false,
     error: null,
-    fetchInfo: async (): Promise<GameInfo> => {
+    fetchInfo: async (force = false): Promise<GameInfo> => {
         const { info } = get();
 
-        if (info && !get().isLoading) {
+        if (info && !force && !get().isLoading) {
             return info;
         }
 
@@ -31,12 +39,12 @@ export const useInfoStore = create<InfoStore>((set, get) => ({
             const apiInfo = await AppFetch.info();
             const processedInfo = {
                 ...apiInfo,
-                cooldown: apiInfo.cooldown
+                cooldown: apiInfo.cooldown,
             };
 
             set({
                 info: processedInfo,
-                isLoading: false
+                isLoading: false,
             });
 
             return processedInfo;
@@ -47,10 +55,21 @@ export const useInfoStore = create<InfoStore>((set, get) => ({
                     : "Failed to fetch game info";
             set({
                 error: errorMessage,
-                isLoading: false
+                isLoading: false,
             });
             throw error;
         }
+    },
+    // `status` is authoritative; `ended` is the legacy mirror the API still
+    // sends, so both are kept in step wherever the game's state changes.
+    isRunning: () => {
+        const { info } = get();
+
+        if (!info) return false;
+        if (info.status !== undefined)
+            return info.status === GameStatus.Running;
+
+        return !info.ended;
     },
     endGame: () => {
         const { info } = get();
@@ -60,8 +79,9 @@ export const useInfoStore = create<InfoStore>((set, get) => ({
         set({
             info: {
                 ...info,
-                ended: true
-            }
+                ended: true,
+                status: GameStatus.Ended,
+            },
         });
     },
     startGame: () => {
@@ -72,8 +92,9 @@ export const useInfoStore = create<InfoStore>((set, get) => ({
         set({
             info: {
                 ...info,
-                ended: false
-            }
+                ended: false,
+                status: GameStatus.Running,
+            },
         });
     },
     setInfo: (info: GameInfo | null) => {
@@ -83,7 +104,7 @@ export const useInfoStore = create<InfoStore>((set, get) => ({
         set({
             info: null,
             error: null,
-            isLoading: false
+            isLoading: false,
         });
-    }
+    },
 }));

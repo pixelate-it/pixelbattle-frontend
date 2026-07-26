@@ -1,0 +1,35 @@
+@import "../../../../../../styles/media.css";
+
+/* Matches the neutral tools beside it (ProfilePick/LockPick outline in white;
+   only ColorDelete is danger-coloured). */
+.button {
+    display: grid;
+    width: var(--size);
+    height: var(--size);
+    border-radius: 4px;
+    cursor: pointer;
+    padding: 0;
+    place-items: center;
+    position: relative;
+    outline: 2px solid var(--white);
+    appearance: none;
+    border: none;
+    background-color: transparent;
+    transition: outline-offset 0.2s ease-out;
+}
+
+.button:hover,
+.button:focus-visible {
+    outline-offset: 2px;
+}
+
+.icon {
+    display: block;
+    width: 15px;
+    height: 15px;
+
+    @media (--narrow) {
+        width: 20px;
+        height: 20px;
+    }
+}

@@ -2,6 +2,7 @@ export interface IconProps {
     className?: string;
     icon:
         | "box-arrow"
+        | "check"
         | "color-picker"
         | "discord"
         | "gear"
@@ -9,8 +10,10 @@ export interface IconProps {
         | "google"
         | "help"
         | "left"
+        | "link"
         | "lock"
         | "open-folder"
+        | "pencil"
         | "person-card"
         | "plus"
         | "profile"
@@ -26,7 +29,7 @@ export function Icon({
     className,
     icon,
     size = 15,
-    viewBoxSize = 16
+    viewBoxSize = 16,
 }: IconProps) {
     return (
         <svg

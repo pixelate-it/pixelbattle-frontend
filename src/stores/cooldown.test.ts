@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { GameStatus } from "@interfaces";
 import { useCooldownStore } from "./cooldown";
 import { useInfoStore } from "./info";
 import { useWebsocketStore } from "./websocket";
@@ -10,16 +11,22 @@ describe("useCooldownStore", () => {
             progress: 0,
             reqId: 0,
             until: 0,
-            totalDuration: 0
+            totalDuration: 0,
         });
         useInfoStore.setState({
             info: {
+                id: "1",
                 name: "test",
+                status: GameStatus.Running,
                 ended: false,
                 cooldown: 1000,
                 online: 0,
-                canvas: { width: 10, height: 10 }
-            }
+                startsAt: 0,
+                endsAt: null,
+                startedAt: 0,
+                endedAt: null,
+                canvas: { width: 10, height: 10 },
+            },
         });
         useWebsocketStore.setState({ averageRTT: 0 });
     });

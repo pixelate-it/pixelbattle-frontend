@@ -1,6 +1,8 @@
 import { useLocation } from "preact-iso/router";
 import { Icon } from "@components";
+import { Admin } from "@pages";
 import { useModalStore, useProfileStore } from "@stores";
+import { UserRole } from "@interfaces";
 import { useIsMobile, useTranslation } from "@hooks";
 import { LoginBody } from "./LoginBody";
 import { SettingsBody } from "./SettingsBody";
@@ -29,7 +31,7 @@ export function RightBlock() {
                             src={
                                 new URL(
                                     `/avatars/${profile.user.avatar.slice(0, 2)}/${profile.user.avatar}.png`,
-                                    config.url.api
+                                    config.url.api,
                                 ).href
                             }
                             alt={profile.user.username}
@@ -64,6 +66,17 @@ export function RightBlock() {
             >
                 <Icon icon="gear" className={styles.settings} size={25} />
             </button>
+            {profile.user && profile.user.role >= UserRole.Admin && (
+                <button
+                    // Warms the lazy chunk on hover, so the panel has usually
+                    // finished downloading by the time the click lands.
+                    onMouseEnter={() => Admin.preload()}
+                    onClick={() => navigate("/admin")}
+                    title={t("Панель управления")}
+                >
+                    <Icon icon="lock" size={25} />
+                </button>
+            )}
         </div>
     );
 }

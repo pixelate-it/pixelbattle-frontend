@@ -3,18 +3,29 @@ import {
     useInfoStore,
     usePlaceStore,
     useProfileStore,
-    useWebsocketStore
+    useWebsocketStore,
 } from "@stores";
 import { AppColor } from "@classes";
+import { GameStatus, type CanvasSize } from "@interfaces";
 import { Point } from "pixi.js";
 
 bus.on("socket:status", (status) => useWebsocketStore.setState({ status }));
 bus.on("socket:error", (error) => useWebsocketStore.setState({ error }));
 bus.on("socket:reconnect_attempt", (attempts) =>
-    useWebsocketStore.setState({ attempts })
+    useWebsocketStore.setState({ attempts }),
 );
 bus.on("socket:metrics", (metrics) => useWebsocketStore.setState(metrics));
-bus.on("socket:state", (state) =>
+bus.on("socket:state", (state) => {
+    const previous = useInfoStore.getState().info;
+
+    /* Lifecycle broadcasts carry the whole GameState; the online heartbeat
+     * carries only `online`. `canvas` is the tell, and it matters because an
+     * absent optional field is ambiguous otherwise: on a full payload a
+     * missing `endsAt` means "open-ended", on a heartbeat it means "not
+     * mentioned". Without the distinction an admin clearing the end time
+     * never reaches connected clients. */
+    const full = state.canvas !== undefined;
+
     useInfoStore.setState((prev) => {
         if (!prev.info) return prev;
 
@@ -22,21 +33,76 @@ bus.on("socket:state", (state) =>
             info: {
                 ...useInfoStore.getState().info!,
                 ...(state.name !== undefined && {
-                    name: state.name
+                    name: state.name,
                 }),
                 ...(state.cooldown !== undefined && {
-                    cooldown: state.cooldown
+                    cooldown: state.cooldown,
                 }),
                 ...(state.ended !== undefined && {
-                    ended: state.ended
+                    ended: state.ended,
                 }),
                 ...(state.online !== undefined && {
-                    online: state.online
-                })
-            }
+                    online: state.online,
+                }),
+                ...(state.status !== undefined && {
+                    status: state.status,
+                }),
+                ...(state.startsAt !== undefined && {
+                    startsAt: Number(state.startsAt),
+                }),
+                ...((state.endsAt !== undefined || full) && {
+                    endsAt:
+                        state.endsAt !== undefined
+                            ? Number(state.endsAt)
+                            : null,
+                }),
+                ...(full && {
+                    canvas: {
+                        width: state.canvas!.width,
+                        height: state.canvas!.height,
+                    },
+                }),
+            },
         };
-    })
-);
+    });
+
+    // An expansion - or a new game starting at a different size - shows up as
+    // a canvas size that no longer matches what's rendered. The socket only
+    // carries per-pixel deltas, so the only way to pick up the freshly added
+    // area is to resync the snapshot: fetchImage() swaps in a correctly sized
+    // AppImage and emits "place:reload".
+    const resized =
+        state.canvas &&
+        previous &&
+        (previous.canvas.width !== state.canvas.width ||
+            previous.canvas.height !== state.canvas.height);
+
+    // Size alone is not enough: a new season usually keeps the same
+    // dimensions, and the server blanks the canvas when it starts one. Without
+    // this we would keep painting the finished season's artwork onto a canvas
+    // the server has already wiped, until the socket happened to reconnect.
+    const restarted =
+        state.status === GameStatus.Running &&
+        previous?.status !== GameStatus.Running;
+
+    if (resized || restarted) void resyncCanvas(state.canvas);
+});
+
+async function resyncCanvas(size?: CanvasSize) {
+    await usePlaceStore.getState().fetchImage();
+
+    if (!size) return;
+
+    const image = usePlaceStore.getState().image;
+    const stale =
+        image && (image.size.x !== size.width || image.size.y !== size.height);
+
+    // fetchImage() de-duplicates concurrent callers, so the call above may
+    // have simply joined a fetch that was already in flight from *before* the
+    // expansion and resolved with the old snapshot. One retry, now that the
+    // previous request has settled, gets the real one.
+    if (stale) await usePlaceStore.getState().fetchImage();
+}
 bus.on("socket:user", (state) =>
     useProfileStore.setState((prev) => {
         if (!prev.user) return prev;
@@ -47,10 +113,10 @@ bus.on("socket:user", (state) =>
                 banned:
                     typeof state.banned === "bigint"
                         ? state.banned.toString()
-                        : null
-            }
+                        : null,
+            },
         };
-    })
+    }),
 );
 // Incoming pixels can arrive in bursts (e.g. a moderator fill replayed
 // pixel-by-pixel, or a busy canvas region), each of which would otherwise
@@ -77,14 +143,37 @@ function schedulePixelFlush() {
     });
 }
 
+/**
+ * Whether the rendered image still agrees with the size the server last told
+ * us about.
+ *
+ * Pixel ids are `y * width + x`, so they only decode correctly against the
+ * width they were numbered with. Between an expansion broadcast and the
+ * snapshot swap that follows it, the store already knows the new size while
+ * the image is still the old one - decoding there would scatter pixels at the
+ * wrong coordinates. Dropping them costs nothing: the snapshot being fetched
+ * is rendered from the server's canvas and already contains them.
+ */
+function imageMatchesCanvas() {
+    const { image } = usePlaceStore.getState();
+    const { info } = useInfoStore.getState();
+
+    if (!image || !info) return false;
+
+    return (
+        image.size.x === info.canvas.width &&
+        image.size.y === info.canvas.height
+    );
+}
+
 bus.on("socket:pixel", ({ id, color }) => {
     const place = usePlaceStore.getState();
 
-    if (place.image) {
+    if (place.image && imageMatchesCanvas()) {
         const sizex = place.image.size.x;
         place.image.setPixelPending(
             new Point(id % sizex, (id / sizex) | 0),
-            new AppColor(color)
+            new AppColor(color),
         );
         schedulePixelFlush();
     }
@@ -92,11 +181,13 @@ bus.on("socket:pixel", ({ id, color }) => {
 bus.on("socket:fill", ({ startX, startY, endX, endY, color }) => {
     const place = usePlaceStore.getState();
 
-    if (place.image) {
+    // Coordinates rather than ids, but a fill can still overrun an image that
+    // has not caught up to a shrunken-looking canvas - same resync applies.
+    if (place.image && imageMatchesCanvas()) {
         place.image.fillRect(
             new Point(startX, startY),
             new Point(endX, endY),
-            new AppColor(color)
+            new AppColor(color),
         );
     }
 });

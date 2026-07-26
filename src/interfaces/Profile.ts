@@ -17,6 +17,7 @@ export interface ProfileInfo extends BaseResponse {
 }
 
 export type ProfilePatch = Partial<{
+    username: string;
     avatar: {
         startX: number;
         startY: number;
@@ -34,5 +35,5 @@ export enum UserRole {
     RESERVED_3 = 3,
     Academy = 4,
     Moderator = 5,
-    Admin = 6
+    Admin = 6,
 }

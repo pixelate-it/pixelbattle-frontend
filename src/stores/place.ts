@@ -36,19 +36,35 @@ export const usePlaceStore = create<PlaceState>((set, get) => ({
         });
         return inflight;
     },
-    setContainer: (container) => set({ container })
+    setContainer: (container) => set({ container }),
 }));
 
 async function doFetchImage(
     set: (partial: Partial<PlaceState>) => void,
-    get: () => PlaceState
+    get: () => PlaceState,
 ) {
     const { image } = get();
 
     if (image) {
         try {
-            image.update(await AppFetch.pixels());
-            bus.emit("place:reload", image);
+            const next = await AppFetch.pixels();
+
+            // AppImage sizes its backing canvas once, at construction, and
+            // update() redraws within those bounds - so a canvas that grew
+            // (an admin expansion) would be silently cropped. Build a fresh
+            // AppImage at the new dimensions and swap it in instead;
+            // "place:reload" is what rebinds the Pixi texture and the
+            // viewport's world size to whichever instance is now current.
+            const resized =
+                next.width !== image.size.x || next.height !== image.size.y;
+
+            const reloaded = resized
+                ? AppImage.fromImage(next, false)
+                : image.update(next);
+
+            if (resized) set({ image: reloaded });
+
+            bus.emit("place:reload", reloaded);
         } catch (error) {
             console.error("Failed to reload place image:", error);
         }
@@ -69,13 +85,13 @@ async function doFetchImage(
         console.error("Failed to fetch place image:", error);
 
         const placeholder = await AppImage.placeholder(
-            new Point(config.defaults.worldSize.x, config.defaults.worldSize.y)
+            new Point(config.defaults.worldSize.x, config.defaults.worldSize.y),
         );
 
         set({
             image: placeholder,
             error: "Failed to load image",
-            isLoading: false
+            isLoading: false,
         });
     }
 }

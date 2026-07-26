@@ -6,8 +6,9 @@ interface TextFieldProps {
     onInput: (value: string) => void;
     min?: number;
     max?: number;
-    type?: "text" | "number";
+    type?: "text" | "number" | "datetime-local";
     defaultValue?: string;
+    disabled?: boolean;
 }
 
 export const TextField = ({
@@ -17,8 +18,15 @@ export const TextField = ({
     max,
     type = "text",
     defaultValue,
-    value
+    value,
+    disabled,
 }: TextFieldProps) => {
+    // min/max mean "length" on a text input and "value" on a number one;
+    // forwarding both to a datetime-local input would instead be read as a
+    // date range, so each pair only goes where it actually applies.
+    const isText = type === "text";
+    const isNumber = type === "number";
+
     return (
         <input
             type={type}
@@ -27,10 +35,11 @@ export const TextField = ({
             placeholder={placeholder}
             onInput={(event) => onInput(event.currentTarget.value)}
             defaultValue={defaultValue}
-            minLength={min}
-            maxLength={max}
-            min={min}
-            max={max}
+            disabled={disabled}
+            minLength={isText ? min : undefined}
+            maxLength={isText ? max : undefined}
+            min={isNumber ? min : undefined}
+            max={isNumber ? max : undefined}
         />
     );
 };

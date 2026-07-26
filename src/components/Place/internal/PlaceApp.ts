@@ -1,19 +1,37 @@
 import { Application } from "pixi.js";
 import { Viewport } from "pixi-viewport";
 import type { RefObject } from "preact";
-import { usePickerStore, type PlaceState } from "@stores";
+import { clamp, debounce, type DebouncedFunction } from "es-toolkit";
+import { usePickerStore, usePlaceStore, type PlaceState } from "@stores";
+import type { AppImage } from "@classes";
+import { readViewParams, writeViewParams } from "@utils";
+import { bus } from "@utils/events";
 import { PlaceContainer } from "./PlaceContainer";
 import { config } from "@config";
+
+/* Long enough that a drag or a decelerate settles into a single URL write,
+ * short enough that the address bar is shareable as soon as you stop moving. */
+const CAMERA_URL_DEBOUNCE_MS = 300;
 
 export class PlaceApp {
     public app: Application;
     public viewport: Viewport;
     public container: PlaceContainer | null = null;
 
+    private cameraSync?: DebouncedFunction<() => void>;
+
+    private readonly onReload = (image: AppImage) => {
+        // The world *is* the canvas, so an expansion has to widen the
+        // viewport's bounds too - otherwise drag/clamp keep confining the user
+        // to the old dimensions even though the larger image already renders.
+        this.viewport.worldWidth = image.size.x;
+        this.viewport.worldHeight = image.size.y;
+    };
+
     private constructor(
         public canvasRef: RefObject<HTMLCanvasElement>,
         app: Application,
-        viewport: Viewport
+        viewport: Viewport,
     ) {
         this.app = app;
         this.viewport = viewport;
@@ -33,10 +51,11 @@ export class PlaceApp {
             }
         });
         usePickerStore.getState().subOnKeyboard();
+        bus.on("place:reload", this.onReload);
     }
 
     public static async create(
-        canvasRef: RefObject<HTMLCanvasElement>
+        canvasRef: RefObject<HTMLCanvasElement>,
     ): Promise<PlaceApp> {
         const app = new Application();
         const rect = canvasRef.current!.getBoundingClientRect();
@@ -60,7 +79,7 @@ export class PlaceApp {
             preference: "webgl",
             autoDensity: false,
             antialias: true,
-            roundPixels: true
+            roundPixels: true,
         });
 
         const viewport = new Viewport({
@@ -69,7 +88,7 @@ export class PlaceApp {
             worldWidth: config.defaults.worldSize.x,
             worldHeight: config.defaults.worldSize.y,
             events: app.renderer.events,
-            disableOnContextMenu: true
+            disableOnContextMenu: true,
         });
 
         viewport
@@ -116,16 +135,87 @@ export class PlaceApp {
                 ? Math.min(widthRatio, heightRatio)
                 : Math.max(widthRatio, heightRatio)) * 0.75;
 
+        /* A shared link (?x=&y=&zoom=) wins over the default framing. Clamped
+         * to the canvas so a stale link from a smaller season - or a hand-typed
+         * one - still lands somewhere real instead of off in empty space. */
+        const shared = readViewParams(window.location.search);
+        const center = shared
+            ? {
+                  // +0.5 centres the camera on the tile itself rather than on
+                  // its top-left corner.
+                  x: clamp(shared.x, 0, size.x - 1) + 0.5,
+                  y: clamp(shared.y, 0, size.y - 1) + 0.5,
+              }
+            : { x: size.x / 2, y: size.y / 2 };
+
         this.viewport
-            .moveCenter(size.x / 2, size.y / 2)
-            .setZoom(initialZoom, true)
+            .moveCenter(center.x, center.y)
+            .setZoom(shared?.zoom ?? initialZoom, true)
             .on("clicked", container.onClick.bind(container));
+
+        this.watchCamera();
 
         place.setContainer(container);
     }
 
+    /**
+     * Mirrors the camera into the address bar so the URL is always a shareable
+     * link to what the user is looking at.
+     *
+     * Writes with replaceState (never pushState) - panning must not fill up the
+     * back button. preact-iso's router only listens for click/popstate and does
+     * not patch history, so this cannot trigger a route re-render.
+     */
+    private watchCamera() {
+        const sync = () => {
+            const center = this.viewport.center;
+            const size = usePlaceStore.getState().image?.size;
+            if (!size) return;
+
+            const view = {
+                x: clamp(Math.floor(center.x), 0, size.x - 1),
+                y: clamp(Math.floor(center.y), 0, size.y - 1),
+                zoom: this.viewport.scale.x,
+            };
+
+            const next = writeViewParams(view, window.location.search);
+            if (next === window.location.search) return;
+
+            window.history.replaceState(null, "", next);
+        };
+
+        /* Debounced rather than aligned to paint. The viewport emits "moved"
+         * every frame of a drag or a decelerate, so a per-frame write would
+         * issue ~60 same-document navigations a second - enough for Chrome to
+         * start throttling them - and every intermediate position is noise.
+         * Only where the camera comes to rest is worth sharing. */
+        const schedule = debounce(sync, CAMERA_URL_DEBOUNCE_MS);
+
+        this.viewport.on("moved", schedule);
+        this.viewport.on("zoomed", schedule);
+        this.cameraSync = schedule;
+    }
+
+    /** The current camera position, for the "copy link" control. */
+    public get view() {
+        const center = this.viewport.center;
+
+        return {
+            x: Math.floor(center.x),
+            y: Math.floor(center.y),
+            zoom: this.viewport.scale.x,
+        };
+    }
+
     destroy() {
         window.removeEventListener("resize", this.onResize);
+        bus.off("place:reload", this.onReload);
+
+        if (this.cameraSync) {
+            this.cameraSync.cancel();
+            this.viewport.off("moved", this.cameraSync);
+            this.viewport.off("zoomed", this.cameraSync);
+        }
 
         this.viewport.destroy();
         this.app.destroy(true);

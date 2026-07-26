@@ -5,7 +5,8 @@ import {
     ColorPick,
     ProfilePick,
     ColorSelect,
-    LockPick
+    LockPick,
+    ShareLink,
 } from "./Color";
 import { PaletteGroup } from "./Group";
 import { usePaletteStore } from "@stores";
@@ -52,6 +53,7 @@ export const Palette = () => {
                         <ColorPick />
                         <ProfilePick />
                         <LockPick />
+                        <ShareLink />
                         <ColorDelete />
                     </>
                 )}

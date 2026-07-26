@@ -1,6 +1,12 @@
 import type { NotificationInfo } from "@stores";
 import type { PlaceKeyEvent } from "@utils";
-import { WebSocketError, WebSocketStatus, type FillArea } from "@interfaces";
+import {
+    WebSocketError,
+    WebSocketStatus,
+    type CanvasSize,
+    type FillArea,
+    type GameStatus,
+} from "@interfaces";
 import type { AppImage } from "@classes";
 import type { Point } from "pixi.js";
 
@@ -14,6 +20,12 @@ export type Events = {
         cooldown?: number;
         ended?: boolean;
         online?: number;
+        status?: GameStatus;
+        startsAt?: bigint;
+        endsAt?: bigint;
+        // Sent whenever the canvas is expanded, so clients can resync the
+        // image at its new size without a reload.
+        canvas?: CanvasSize;
     };
     "socket:user": {
         banned?: bigint;
@@ -21,7 +33,8 @@ export type Events = {
     "socket:pixel": { id: number; color: number };
     "socket:fill": FillArea;
 
-    "ui:notify": Omit<NotificationInfo, "id">;
+    // The store assigns the id and the lifetime when it raises the entry.
+    "ui:notify": Omit<NotificationInfo, "id" | "duration">;
     "ui:profile_pick": Point;
 
     "place:key_up": PlaceKeyEvent;

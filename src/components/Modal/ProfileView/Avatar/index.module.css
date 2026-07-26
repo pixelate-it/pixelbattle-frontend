@@ -1,0 +1,55 @@
+.wrapper {
+    position: relative;
+    flex: 0 0 auto;
+    line-height: 0;
+}
+
+.avatar {
+    width: 48px;
+    height: 48px;
+    image-rendering: pixelated;
+    border-radius: 4px;
+    display: block;
+}
+
+.remove {
+    position: absolute;
+    /* Half-overlapping the corner, so it never covers the artwork itself. */
+    top: -6px;
+    right: -6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background-color: var(--danger);
+    /* Separates the badge from a same-coloured avatar underneath. */
+    box-shadow: 0 0 0 2px var(--window-background);
+    transform: rotateZ(45deg);
+    transition:
+        opacity 0.15s ease,
+        transform 0.15s ease;
+}
+
+.remove:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* On pointer devices the badge stays out of the way until the avatar is
+   hovered; touch devices have no hover, so it is always visible there. */
+@media (hover: hover) {
+    .remove {
+        opacity: 0;
+    }
+
+    .wrapper:hover .remove,
+    .remove:focus-visible {
+        opacity: 1;
+    }
+
+    .wrapper:hover .remove:hover {
+        transform: rotateZ(45deg) scale(1.1);
+    }
+}

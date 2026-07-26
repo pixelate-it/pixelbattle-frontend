@@ -9,6 +9,15 @@
     --white: #fff;
     --black: #000;
 
+    /* Rendered height of the site header. Anything positioned against the top
+       of the viewport (see Notifications on mobile) offsets by this, so the
+       header pins itself to it rather than letting the two drift apart. */
+    --header-height: 50px;
+
+    /* Notifications sit above the in-canvas UI (Dropdown 20, Cooldown 50) but
+       below the modal (999), which should always win. */
+    --notifications-z: 100;
+
     /* Capped by viewport height (not just a flat 400px) so an open
        WindowBox never demands more room than a short mobile screen
        actually has to give - see WindowBox's .container and

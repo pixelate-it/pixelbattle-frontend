@@ -5,7 +5,8 @@ import { EnvelopeSchema, ClientMessageSchema } from "@proto";
 import {
     ClientNotificationMap,
     ConnectionNotificationMap,
-    RttTracker
+    RttTracker,
+    gameStatusFromProto,
 } from "@utils";
 import { bus } from "@utils/events";
 import { solvePoW } from "@utils/pow";
@@ -72,13 +73,13 @@ export class AppWebSocket {
                                 op: {
                                     case: "ping",
                                     value: {
-                                        senderSendTime: BigInt(time)
-                                    }
-                                }
-                            })
-                        }
-                    })
-                )
+                                        senderSendTime: BigInt(time),
+                                    },
+                                },
+                            }),
+                        },
+                    }),
+                ),
             );
         }
     }
@@ -148,12 +149,12 @@ export class AppWebSocket {
                             value: create(ClientMessageSchema, {
                                 op: {
                                     case: "pixel",
-                                    value: { id, color: color.toNumber() }
-                                }
-                            })
-                        }
-                    })
-                )
+                                    value: { id, color: color.toNumber() },
+                                },
+                            }),
+                        },
+                    }),
+                ),
             );
         });
     }
@@ -206,12 +207,20 @@ export class AppWebSocket {
 
                 bus.emit(
                     "socket:metrics",
-                    this.rtt.record(Number(op.value.senderSendTime))
+                    this.rtt.record(Number(op.value.senderSendTime)),
                 );
             }
 
             if (op.case === "state") {
-                bus.emit("socket:state", op.value);
+                const { status, ...state } = op.value;
+
+                // The protobuf enum reserves 0 for UNSPECIFIED and is
+                // therefore offset by one from the REST/database numbering the
+                // rest of the app uses - translate rather than pass through.
+                bus.emit("socket:state", {
+                    ...state,
+                    status: gameStatusFromProto(status),
+                });
             }
 
             if (op.case === "user") {
@@ -221,7 +230,7 @@ export class AppWebSocket {
             if (op.case === "pixel") {
                 bus.emit("socket:pixel", {
                     id: op.value.id,
-                    color: op.value.color
+                    color: op.value.color,
                 });
 
                 this.settlePending(envelope.correlationId, null);
@@ -233,7 +242,7 @@ export class AppWebSocket {
                     startY: op.value.startY,
                     endX: op.value.endX,
                     endY: op.value.endY,
-                    color: op.value.color
+                    color: op.value.color,
                 });
             }
 
@@ -250,7 +259,7 @@ export class AppWebSocket {
             if (ConnectionNotificationMap[code])
                 bus.emit("ui:notify", {
                     ...ConnectionNotificationMap[code],
-                    type: "error"
+                    type: "error",
                 });
 
             if (payload.value.details.case === "cooldown") {
@@ -330,7 +339,7 @@ export class AppWebSocket {
                 bus.emit("socket:error", WebSocketError.RATELIMITED);
                 bus.emit("ui:notify", {
                     ...ClientNotificationMap.RateLimited,
-                    type: "error"
+                    type: "error",
                 });
                 return;
             default:
@@ -371,7 +380,7 @@ export class AppWebSocket {
         // at reconnectMaxDelay.
         const delay = Math.min(
             config.ws.reconnect * 2 ** (this.attempts - 1),
-            config.ws.reconnectMaxDelay
+            config.ws.reconnectMaxDelay,
         );
 
         setTimeout(async () => {

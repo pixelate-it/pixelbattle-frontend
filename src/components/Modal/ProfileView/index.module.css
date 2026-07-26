@@ -18,19 +18,8 @@
     gap: 10px;
 }
 
-.avatar {
-    width: 48px;
-    height: 48px;
-    image-rendering: pixelated;
-    border-radius: 4px;
-}
-
-.username {
-    color: var(--color, inherit);
-    text-shadow:
-        0 0 8px var(--color, transparent),
-        0 0 20px color-mix(in srgb, var(--color, transparent) 50%, transparent);
-}
+/* .avatar and .username moved to the Avatar and UsernameEditor
+   subcomponents, which own those elements now. */
 
 .block:last-of-type {
     align-items: flex-start;
@@ -44,6 +33,10 @@
 .business {
     display: flex;
     flex-direction: row;
+    align-items: baseline;
+    /* The username turns into an edit form in place, which is much taller than
+       the role label beside it - let that wrap rather than stretch the row. */
+    flex-wrap: wrap;
     gap: 10px;
 }
 

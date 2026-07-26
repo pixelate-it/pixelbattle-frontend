@@ -1,0 +1,33 @@
+.badges {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.icon {
+    width: 20px;
+    height: 20px;
+    /* Badge art is pixel-drawn like the rest of the game. */
+    image-rendering: pixelated;
+    display: block;
+}
+
+/* Shown until the badge's artwork exists - a readable chip beats a broken
+   image icon. */
+.label {
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    background: color-mix(in srgb, currentColor 8%, transparent);
+    font-size: 0.75em;
+    line-height: 1.4;
+    white-space: nowrap;
+}

@@ -1,0 +1,560 @@
+import { useEffect, useState } from "preact/hooks";
+import { Button, TextField } from "@components";
+import { AppFetch } from "@classes";
+import { useInfoStore, useNotificationsStore, useProfileStore } from "@stores";
+import {
+    CANVAS_ANCHORS,
+    GameStatus,
+    UserRole,
+    type CanvasAnchor,
+    type ScheduledGame,
+} from "@interfaces";
+import { useTranslation } from "@hooks";
+import styles from "./index.module.css";
+
+/* datetime-local speaks local wall-clock time with no zone, so the epoch ms
+ * the API uses has to be shifted into local time on the way in and parsed back
+ * as local on the way out (`new Date("2026-07-26T12:00")` is already local). */
+function toLocalInput(ms: number): string {
+    const local = new Date(ms - new Date(ms).getTimezoneOffset() * 60_000);
+
+    return local.toISOString().slice(0, 16);
+}
+
+/**
+ * Throws rather than returning NaN: `JSON.stringify(NaN)` is `"null"`, so an
+ * unparseable date would quietly post `endsAt: null` and create an open-ended
+ * season instead of surfacing the mistake.
+ */
+function fromLocalInput(value: string): number {
+    const ms = new Date(value).getTime();
+
+    if (!Number.isFinite(ms)) throw new Error(`invalid date: ${value}`);
+
+    return ms;
+}
+
+function useStatusLabels(): Record<GameStatus, string> {
+    const { t } = useTranslation();
+
+    return {
+        [GameStatus.Scheduled]: t("запланирована"),
+        [GameStatus.Running]: t("идёт"),
+        [GameStatus.Ended]: t("завершена"),
+        [GameStatus.Cancelled]: t("отменена"),
+    };
+}
+
+export default function Admin() {
+    const { t, locale } = useTranslation();
+    const dateLocale = locale === "ru" ? "ru-RU" : "en-US";
+    const statusLabels = useStatusLabels();
+
+    const user = useProfileStore((state) => state.user);
+    const isInitialized = useProfileStore((state) => state.isInitialized);
+    const info = useInfoStore((state) => state.info);
+    const notify = useNotificationsStore((state) => state.addNotification);
+
+    const [schedule, setSchedule] = useState<ScheduledGame[] | null>(null);
+    const [pending, setPending] = useState<string | null>(null);
+
+    // Game settings
+    const [name, setName] = useState("");
+    const [cooldown, setCooldown] = useState("");
+
+    // Canvas expansion
+    const [width, setWidth] = useState("");
+    const [height, setHeight] = useState("");
+    const [anchor, setAnchor] = useState<CanvasAnchor>("center");
+
+    // New game
+    const [draftName, setDraftName] = useState("");
+    const [draftCooldown, setDraftCooldown] = useState("500");
+    const [draftWidth, setDraftWidth] = useState("100");
+    const [draftHeight, setDraftHeight] = useState("100");
+    const [draftStart, setDraftStart] = useState(() =>
+        toLocalInput(Date.now() + 60 * 60 * 1000),
+    );
+    const [draftEnd, setDraftEnd] = useState("");
+
+    const isAdmin = !!user && user.role >= UserRole.Admin;
+
+    // Forced: these fields are acted on, not just displayed, and a cached read
+    // can be stale enough that "expand" posts the size the canvas already has
+    // - which the API answers with a 200 no-op, reading as success.
+    useEffect(() => {
+        useInfoStore
+            .getState()
+            .fetchInfo(true)
+            .catch(() => {});
+    }, []);
+
+    /* Seed the editable fields when the game *identity* changes - the first
+     * load, or a new season starting. Re-seeding on every field change would
+     * mean another admin's save (which arrives as a socket broadcast) wipes
+     * whatever this one is halfway through typing. */
+    useEffect(() => {
+        if (!info) return;
+
+        setName(info.name);
+        setCooldown(String(info.cooldown));
+        setWidth(String(info.canvas.width));
+        setHeight(String(info.canvas.height));
+    }, [info?.id]);
+
+    const loadSchedule = () => {
+        if (!isAdmin) return;
+
+        AppFetch.schedule()
+            .then(setSchedule)
+            .catch(() => setSchedule([]));
+    };
+
+    useEffect(loadSchedule, [isAdmin]);
+
+    if (!isInitialized) {
+        return <div className={styles.page}>{t("Загрузка...")}</div>;
+    }
+
+    if (!isAdmin) {
+        return (
+            <div className={styles.page}>
+                <section className={styles.card}>
+                    <h2 className={styles.title}>{t("Доступ закрыт")}</h2>
+                    <p className={styles.muted}>
+                        {t("Эта страница доступна только администраторам")}
+                    </p>
+                    <Button href="/">{t("Вернуться на главную")}</Button>
+                </section>
+            </div>
+        );
+    }
+
+    const run = async (key: string, action: () => Promise<unknown>) => {
+        setPending(key);
+
+        try {
+            await action();
+        } catch {
+            /* AppFetch already reported it as a notification */
+        } finally {
+            setPending(null);
+        }
+    };
+
+    const saveSettings = () =>
+        run("settings", async () => {
+            const updated = await AppFetch.patchGame({
+                name: name.trim(),
+                cooldown: Number(cooldown),
+            });
+
+            useInfoStore.setState((prev) =>
+                prev.info
+                    ? {
+                          info: {
+                              ...prev.info,
+                              name: updated.name,
+                              cooldown: updated.cooldown,
+                          },
+                      }
+                    : prev,
+            );
+
+            notify({
+                type: "success",
+                title: t("Сохранено"),
+                message: t("Настройки игры обновлены"),
+            });
+        });
+
+    const expand = () =>
+        run("expand", async () => {
+            const updated = await AppFetch.expandCanvas({
+                width: Number(width),
+                height: Number(height),
+                anchor,
+            });
+
+            /* The socket broadcast normally gets here first, but the panel
+             * must not depend on it - a dropped connection would otherwise
+             * leave it showing the pre-expansion size indefinitely. */
+            useInfoStore.setState((prev) =>
+                prev.info
+                    ? { info: { ...prev.info, canvas: updated.canvas } }
+                    : prev,
+            );
+
+            notify({
+                type: "success",
+                title: t("Холст расширен"),
+                message: t("Новый размер: {{size}}", {
+                    size: `${updated.canvas.width}x${updated.canvas.height}`,
+                }),
+            });
+        });
+
+    const endNow = () =>
+        run("end", async () => {
+            // There is no "end immediately" endpoint - moving the scheduled
+            // end into the past lets the backend's scheduler tick close the
+            // game the same way it would have on its own.
+            const updated = await AppFetch.patchGame({ endsAt: Date.now() });
+
+            useInfoStore.setState((prev) =>
+                prev.info
+                    ? { info: { ...prev.info, endsAt: updated.endsAt } }
+                    : prev,
+            );
+
+            notify({
+                type: "success",
+                title: t("Игра завершается"),
+                message: t("Это займёт несколько секунд"),
+            });
+        });
+
+    const createGame = () =>
+        run("create", async () => {
+            let startsAt: number;
+            let endsAt: number | null;
+
+            try {
+                startsAt = fromLocalInput(draftStart);
+                endsAt = draftEnd ? fromLocalInput(draftEnd) : null;
+            } catch {
+                notify({
+                    type: "error",
+                    title: t("Неверная дата"),
+                    message: t("Проверьте даты начала и конца"),
+                });
+
+                return;
+            }
+
+            await AppFetch.scheduleGame({
+                name: draftName.trim() || undefined,
+                cooldown: Number(draftCooldown),
+                width: Number(draftWidth),
+                height: Number(draftHeight),
+                startsAt,
+                endsAt,
+            });
+
+            setDraftName("");
+            loadSchedule();
+
+            notify({
+                type: "success",
+                title: t("Игра запланирована"),
+                message: t("Событие появится в Discord"),
+            });
+        });
+
+    const cancelGame = (game: ScheduledGame) =>
+        run(`cancel:${game.id}`, async () => {
+            await AppFetch.cancelGame(game.id);
+            loadSchedule();
+        });
+
+    const formatDate = (ms: number) =>
+        new Date(ms).toLocaleString(dateLocale, {
+            day: "numeric",
+            month: "long",
+            hour: "2-digit",
+            minute: "2-digit",
+        });
+
+    const currentWidth = info?.canvas.width ?? 0;
+    const currentHeight = info?.canvas.height ?? 0;
+    const growsOnly =
+        Number(width) >= currentWidth && Number(height) >= currentHeight;
+    const grows =
+        Number(width) > currentWidth || Number(height) > currentHeight;
+
+    return (
+        <div className={styles.page}>
+            <header className={styles.head}>
+                <h1 className={styles.title}>{t("Панель управления")}</h1>
+                <Button href="/">{t("На холст")}</Button>
+            </header>
+
+            <section className={styles.card}>
+                <h2 className={styles.subtitle}>{t("Текущая игра")}</h2>
+
+                {info ? (
+                    <>
+                        <dl className={styles.facts}>
+                            <div className={styles.fact}>
+                                <dt>{t("Статус")}</dt>
+                                <dd>{statusLabels[info.status]}</dd>
+                            </div>
+                            <div className={styles.fact}>
+                                <dt>{t("Холст")}</dt>
+                                <dd>
+                                    {info.canvas.width}x{info.canvas.height}
+                                </dd>
+                            </div>
+                            <div className={styles.fact}>
+                                <dt>{t("Онлайн")}</dt>
+                                <dd>{info.online}</dd>
+                            </div>
+                            <div className={styles.fact}>
+                                <dt>{t("Начало")}</dt>
+                                <dd>{formatDate(info.startsAt)}</dd>
+                            </div>
+                            <div className={styles.fact}>
+                                <dt>{t("Конец")}</dt>
+                                <dd>
+                                    {info.endsAt
+                                        ? formatDate(info.endsAt)
+                                        : t("не задан")}
+                                </dd>
+                            </div>
+                        </dl>
+
+                        <div className={styles.fields}>
+                            <label className={styles.field}>
+                                <span>{t("Название")}</span>
+                                <TextField
+                                    placeholder={t("Название")}
+                                    value={name}
+                                    onInput={setName}
+                                    min={1}
+                                    max={32}
+                                />
+                            </label>
+                            <label className={styles.field}>
+                                <span>{t("Кулдаун, мс")}</span>
+                                <TextField
+                                    type="number"
+                                    placeholder="500"
+                                    value={cooldown}
+                                    onInput={setCooldown}
+                                    min={100}
+                                    max={60000}
+                                />
+                            </label>
+                        </div>
+
+                        <div className={styles.actions}>
+                            <Button
+                                onClick={saveSettings}
+                                disabled={pending !== null}
+                            >
+                                {pending === "settings"
+                                    ? t("Сохранение...")
+                                    : t("Сохранить")}
+                            </Button>
+                            {info.status === GameStatus.Running && (
+                                <Button
+                                    type="danger"
+                                    onClick={endNow}
+                                    disabled={pending !== null}
+                                >
+                                    {t("Завершить игру")}
+                                </Button>
+                            )}
+                        </div>
+                    </>
+                ) : (
+                    <p className={styles.muted}>{t("Загрузка...")}</p>
+                )}
+            </section>
+
+            <section className={styles.card}>
+                <h2 className={styles.subtitle}>{t("Расширение холста")}</h2>
+                <p className={styles.muted}>
+                    {t(
+                        "Холст можно только увеличивать. Существующий рисунок останется на месте, выбранном якорем.",
+                    )}
+                </p>
+
+                <div className={styles.fields}>
+                    <label className={styles.field}>
+                        <span>{t("Ширина")}</span>
+                        <TextField
+                            type="number"
+                            placeholder="100"
+                            value={width}
+                            onInput={setWidth}
+                            min={currentWidth}
+                            max={4096}
+                        />
+                    </label>
+                    <label className={styles.field}>
+                        <span>{t("Высота")}</span>
+                        <TextField
+                            type="number"
+                            placeholder="100"
+                            value={height}
+                            onInput={setHeight}
+                            min={currentHeight}
+                            max={4096}
+                        />
+                    </label>
+                    <label className={styles.field}>
+                        <span>{t("Якорь")}</span>
+                        <select
+                            className={styles.select}
+                            value={anchor}
+                            onChange={(event) =>
+                                setAnchor(
+                                    event.currentTarget.value as CanvasAnchor,
+                                )
+                            }
+                        >
+                            {CANVAS_ANCHORS.map((value) => (
+                                <option key={value} value={value}>
+                                    {
+                                        {
+                                            "top-left": t("сверху слева"),
+                                            "top-right": t("сверху справа"),
+                                            "bottom-left": t("снизу слева"),
+                                            "bottom-right": t("снизу справа"),
+                                            center: t("по центру"),
+                                        }[value]
+                                    }
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                </div>
+
+                {!growsOnly && (
+                    <p className={styles.error}>
+                        {t("Новый размер должен быть больше текущего")}
+                    </p>
+                )}
+
+                <div className={styles.actions}>
+                    <Button
+                        onClick={expand}
+                        disabled={
+                            pending !== null ||
+                            !grows ||
+                            !growsOnly ||
+                            info?.status !== GameStatus.Running
+                        }
+                    >
+                        {pending === "expand"
+                            ? t("Расширение...")
+                            : t("Расширить")}
+                    </Button>
+                </div>
+            </section>
+
+            <section className={styles.card}>
+                <h2 className={styles.subtitle}>{t("Расписание")}</h2>
+
+                {schedule === null ? (
+                    <p className={styles.muted}>{t("Загрузка...")}</p>
+                ) : schedule.length === 0 ? (
+                    <p className={styles.muted}>
+                        {t("Нет запланированных игр")}
+                    </p>
+                ) : (
+                    <ul className={styles.list}>
+                        {schedule.map((game) => (
+                            <li key={game.id} className={styles.item}>
+                                <div className={styles.itemInfo}>
+                                    <strong>{game.name}</strong>
+                                    <span className={styles.muted}>
+                                        {formatDate(game.startsAt)} ·{" "}
+                                        {game.canvas.width}x{game.canvas.height}{" "}
+                                        · {game.cooldown}
+                                        {t("мс")}
+                                    </span>
+                                </div>
+                                <Button
+                                    type="danger"
+                                    onClick={() => cancelGame(game)}
+                                    disabled={pending !== null}
+                                >
+                                    {t("Отменить")}
+                                </Button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+
+                <h3 className={styles.subtitle}>{t("Новая игра")}</h3>
+
+                <div className={styles.fields}>
+                    <label className={styles.field}>
+                        <span>{t("Название")}</span>
+                        <TextField
+                            placeholder={t("Название сезона")}
+                            value={draftName}
+                            onInput={setDraftName}
+                            min={1}
+                            max={32}
+                        />
+                    </label>
+                    <label className={styles.field}>
+                        <span>{t("Кулдаун, мс")}</span>
+                        <TextField
+                            type="number"
+                            placeholder="500"
+                            value={draftCooldown}
+                            onInput={setDraftCooldown}
+                            min={100}
+                            max={60000}
+                        />
+                    </label>
+                    <label className={styles.field}>
+                        <span>{t("Ширина")}</span>
+                        <TextField
+                            type="number"
+                            placeholder="100"
+                            value={draftWidth}
+                            onInput={setDraftWidth}
+                            min={8}
+                            max={4096}
+                        />
+                    </label>
+                    <label className={styles.field}>
+                        <span>{t("Высота")}</span>
+                        <TextField
+                            type="number"
+                            placeholder="100"
+                            value={draftHeight}
+                            onInput={setDraftHeight}
+                            min={8}
+                            max={4096}
+                        />
+                    </label>
+                    <label className={styles.field}>
+                        <span>{t("Начало")}</span>
+                        <TextField
+                            type="datetime-local"
+                            placeholder=""
+                            value={draftStart}
+                            onInput={setDraftStart}
+                        />
+                    </label>
+                    <label className={styles.field}>
+                        <span>{t("Конец (необязательно)")}</span>
+                        <TextField
+                            type="datetime-local"
+                            placeholder=""
+                            value={draftEnd}
+                            onInput={setDraftEnd}
+                        />
+                    </label>
+                </div>
+
+                <div className={styles.actions}>
+                    <Button
+                        onClick={createGame}
+                        disabled={pending !== null || !draftStart}
+                    >
+                        {pending === "create"
+                            ? t("Создание...")
+                            : t("Запланировать")}
+                    </Button>
+                </div>
+            </section>
+        </div>
+    );
+}

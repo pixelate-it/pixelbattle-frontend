@@ -1,0 +1,117 @@
+.row {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.username {
+    color: var(--color, inherit);
+    text-shadow:
+        0 0 8px var(--color, transparent),
+        0 0 20px color-mix(in srgb, var(--color, transparent) 50%, transparent);
+}
+
+.edit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    /* Comfortably tappable on touch without visually inflating the row. */
+    padding: 4px;
+    margin: -4px;
+    border-radius: 4px;
+    opacity: 0.45;
+    transition:
+        opacity 0.15s ease,
+        background-color 0.15s ease;
+}
+
+.edit:hover,
+.edit:focus-visible {
+    opacity: 1;
+    background-color: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.editor {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 4px;
+    /* Never let a long name stretch the modal wider than it already is. */
+    max-width: 100%;
+}
+
+.inputRow {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.input {
+    min-width: 0;
+    padding: 4px 8px;
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    border-radius: 4px;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+    color: inherit;
+    font: inherit;
+}
+
+.input:focus-visible {
+    outline: none;
+    border-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+
+.input[aria-invalid="true"] {
+    border-color: #ff6b6b;
+}
+
+.input:disabled {
+    opacity: 0.6;
+}
+
+.confirm,
+.cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px;
+    border-radius: 4px;
+    opacity: 0.7;
+    transition:
+        opacity 0.15s ease,
+        background-color 0.15s ease;
+}
+
+.confirm:hover:not(:disabled),
+.confirm:focus-visible:not(:disabled) {
+    opacity: 1;
+    background-color: color-mix(in srgb, var(--success) 35%, transparent);
+}
+
+.cancel:hover:not(:disabled),
+.cancel:focus-visible:not(:disabled) {
+    opacity: 1;
+    background-color: color-mix(in srgb, var(--danger) 35%, transparent);
+}
+
+.confirm:disabled,
+.cancel:disabled {
+    opacity: 0.25;
+    cursor: not-allowed;
+}
+
+/* Reuses the modal's own convention of rotating the "plus" glyph into a
+   close/cancel cross rather than shipping a second asset. */
+.cancel svg {
+    transform: rotateZ(45deg);
+}
+
+.hint {
+    font-size: 0.7em;
+    line-height: 1.3;
+    opacity: 0.6;
+}
+
+.hint[data-error="true"] {
+    color: #ff6b6b;
+    opacity: 1;
+}

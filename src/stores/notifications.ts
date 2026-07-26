@@ -6,56 +6,55 @@ export interface NotificationInfo {
     title: string;
     type: "error" | "success";
     id: string;
+    /** How long to stay up, in ms. 0 or less means "until dismissed". */
+    duration: number;
 }
 
 export interface NotificationsState {
     notifications: NotificationInfo[];
 
     addNotification: (
-        notification: Omit<NotificationInfo, "id">,
-        autoRemove?: number
+        notification: Omit<NotificationInfo, "id" | "duration">,
+        autoRemove?: number,
     ) => void;
     removeNotification: (id: string) => void;
     clearAll: () => void;
 }
 
-export const useNotificationsStore = create<NotificationsState>((set, get) => ({
+/* Beyond this the stack stops being readable and just covers the canvas -
+ * older entries are dropped rather than queued. */
+const MAX_VISIBLE = 4;
+
+export const useNotificationsStore = create<NotificationsState>((set) => ({
     notifications: [],
     addNotification: (
         notification,
-        autoRemove = config.time.notificationRemoved
+        autoRemove = config.time.notificationRemoved,
     ) => {
-        const { notifications } = get();
-
-        const newNotifications = [...notifications];
-
-        if (newNotifications.length >= 5) {
-            newNotifications.shift();
-        }
-
         const id = Math.random().toString(36).substring(2, 9);
 
-        newNotifications.push({
-            ...notification,
-            id
-        });
+        set((state) => ({
+            notifications: [
+                ...state.notifications.slice(-(MAX_VISIBLE - 1)),
+                { ...notification, id, duration: autoRemove },
+            ],
+        }));
 
-        set({ notifications: newNotifications });
-
-        if (autoRemove > 0) {
-            setTimeout(() => {
-                get().removeNotification(id);
-            }, autoRemove);
-        }
+        /* The lifetime deliberately lives on the notification rather than in a
+         * timer here: the card owns the countdown so it can play its exit
+         * animation first, and so hovering/holding it can pause the clock.
+         * A timer here would race that and yank the element mid-animation -
+         * which is what used to happen, and also why `autoRemove` was silently
+         * ignored in favour of a hardcoded delay. */
     },
 
     removeNotification: (id: string) => {
         set((state) => ({
-            notifications: state.notifications.filter((n) => n.id !== id)
+            notifications: state.notifications.filter((n) => n.id !== id),
         }));
     },
 
     clearAll: () => {
         set({ notifications: [] });
-    }
+    },
 }));

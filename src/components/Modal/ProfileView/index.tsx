@@ -6,7 +6,9 @@ import { UserRole, type Ban, type ProfileInfo } from "@interfaces";
 import { useTranslation } from "@hooks";
 import { AppFetch } from "@classes";
 import { Snowflake } from "@shared";
-import { config } from "@config";
+import { Avatar } from "./Avatar";
+import { Badges } from "./Badges";
+import { UsernameEditor } from "./UsernameEditor";
 import styles from "./index.module.css";
 
 interface ProfileViewProps {
@@ -15,10 +17,14 @@ interface ProfileViewProps {
 
 export function ProfileView({ profile }: ProfileViewProps) {
     const [resolvedProfile, setResolvedProfile] = useState<ProfileInfo | null>(
-        profile instanceof Promise ? null : profile
+        profile instanceof Promise ? null : profile,
     );
     const [banned, setBanned] = useState<Ban | null>(null);
     const [loading, setLoading] = useState(profile instanceof Promise);
+    // The rename form takes the username's place in the header row; the role
+    // suffix is hidden while it's open so it can't be left dangling after a
+    // lone "-" on its own line.
+    const [renaming, setRenaming] = useState(false);
     const { user } = useProfileStore();
     const { open, close } = useModalStore();
     const { route: navigate } = useLocation();
@@ -61,47 +67,42 @@ export function ProfileView({ profile }: ProfileViewProps) {
         <div className={styles.wrapper}>
             <div className={styles.block}>
                 <div className={styles.header}>
-                    {resolvedProfile.avatar && (
-                        <img
-                            className={styles.avatar}
-                            src={
-                                new URL(
-                                    `/avatars/${resolvedProfile.avatar.slice(0, 2)}/${resolvedProfile.avatar}.png`,
-                                    config.url.api
-                                ).href
-                            }
-                            alt={resolvedProfile.username}
-                        />
-                    )}
+                    <Avatar
+                        profile={resolvedProfile}
+                        onUpdated={setResolvedProfile}
+                    />
                     <div className={styles.business}>
-                        <div
-                            className={styles.username}
-                            style={{
-                                "--color":
-                                    config.roleColors[resolvedProfile.role]
-                            }}
-                        >
-                            {resolvedProfile.username}
-                        </div>
-                        {resolvedProfile.role !== UserRole.User && <div>-</div>}
-                        {resolvedProfile.role !== UserRole.User && (
-                            <div>
-                                {
+                        <UsernameEditor
+                            profile={resolvedProfile}
+                            onUpdated={setResolvedProfile}
+                            onEditingChange={setRenaming}
+                        />
+                        {!renaming &&
+                            resolvedProfile.role !== UserRole.User && (
+                                <div>-</div>
+                            )}
+                        {!renaming &&
+                            resolvedProfile.role !== UserRole.User && (
+                                <div>
                                     {
-                                        [UserRole.User]: null,
-                                        [UserRole.RESERVED_1]: null,
-                                        [UserRole.RESERVED_2]: null,
-                                        [UserRole.RESERVED_3]: null,
-                                        [UserRole.Academy]:
-                                            t("академия модерации"),
-                                        [UserRole.Moderator]: t("модератор"),
-                                        [UserRole.Admin]: t("администратор")
-                                    }[resolvedProfile.role]
-                                }
-                            </div>
-                        )}
+                                        {
+                                            [UserRole.User]: null,
+                                            [UserRole.RESERVED_1]: null,
+                                            [UserRole.RESERVED_2]: null,
+                                            [UserRole.RESERVED_3]: null,
+                                            [UserRole.Academy]:
+                                                t("академия модерации"),
+                                            [UserRole.Moderator]:
+                                                t("модератор"),
+                                            [UserRole.Admin]:
+                                                t("администратор"),
+                                        }[resolvedProfile.role]
+                                    }
+                                </div>
+                            )}
                     </div>
                 </div>
+                <Badges badges={resolvedProfile.badges} />
                 {resolvedProfile.tag && <div>#{resolvedProfile.tag}</div>}
             </div>
 
@@ -112,18 +113,18 @@ export function ProfileView({ profile }: ProfileViewProps) {
                     [
                         t("Дата регистрации"),
                         `${new Date(
-                            Snowflake.decode(resolvedProfile.id).timestamp
+                            Snowflake.decode(resolvedProfile.id).timestamp,
                         ).toLocaleString(dateLocale, {
                             day: "numeric",
                             month: "long",
-                            year: "numeric"
+                            year: "numeric",
                         })} ${new Date(
-                            Snowflake.decode(resolvedProfile.id).timestamp
+                            Snowflake.decode(resolvedProfile.id).timestamp,
                         ).toLocaleString(dateLocale, {
                             hour: "2-digit",
-                            minute: "2-digit"
-                        })}`
-                    ]
+                            minute: "2-digit",
+                        })}`,
+                    ],
                 ].map(([name, value], index) => (
                     <div className={styles.parameter} key={index}>
                         <div>{name}</div>
@@ -132,7 +133,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                 !index
                                     ? () =>
                                           navigator.clipboard.writeText(
-                                              resolvedProfile.id
+                                              resolvedProfile.id,
                                           )
                                     : undefined
                             }
@@ -154,19 +155,19 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                 banned
                                     ? banned.until
                                         ? `${t("до")} ${new Date(
-                                              banned.until
+                                              banned.until,
                                           ).toLocaleString(dateLocale, {
                                               day: "numeric",
                                               month: "long",
-                                              year: "numeric"
+                                              year: "numeric",
                                           })} ${new Date(
-                                              banned.until
+                                              banned.until,
                                           ).toLocaleString(dateLocale, {
                                               hour: "2-digit",
-                                              minute: "2-digit"
+                                              minute: "2-digit",
                                           })}`
                                         : t("навсегда")
-                                    : "..."
+                                    : "...",
                             ],
                             [
                                 t("Причина"),
@@ -174,8 +175,8 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                     ? banned.reason
                                         ? banned.reason
                                         : t("Не указана")
-                                    : "..."
-                            ]
+                                    : "...",
+                            ],
                         ].map(([name, value]) => (
                             <div className={styles.parameter}>
                                 <div>{name}</div>
@@ -197,7 +198,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                     onClick={() =>
                                         navigator.clipboard.writeText(
                                             resolvedProfile.connections.discord!
-                                                .id
+                                                .id,
                                         )
                                     }
                                     style={{ cursor: "pointer" }}
@@ -233,7 +234,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                             onConfirm={() =>
                                                 navigate("/logout")
                                             }
-                                        />
+                                        />,
                                     )
                                 }
                             >
@@ -251,7 +252,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                             "Блокировка пользователя",
                                             <BanForm
                                                 userId={resolvedProfile.id}
-                                            />
+                                            />,
                                         )
                                     }
                                     type="danger"
