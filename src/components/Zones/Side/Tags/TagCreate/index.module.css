@@ -10,13 +10,11 @@
     margin: 0;
 }
 
+/* Checkbox brings its own row layout and gap; this only tones the label down
+   to match the rest of the form. */
 .mode {
-    display: flex;
-    align-items: center;
-    gap: 6px;
     font-size: 0.9em;
     color: var(--gray-text);
-    cursor: pointer;
 }
 
 .actions {

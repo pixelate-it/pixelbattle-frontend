@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { useLocation } from "preact-iso/router";
-import { Button, TextField } from "@components";
+import { Button, Checkbox, TextField } from "@components";
 import { useTranslation } from "@hooks";
 import { useNotificationsStore, useProfileStore, useTagsStore } from "@stores";
 import { AppFetch } from "@classes";
@@ -78,21 +78,20 @@ export function TagCreate() {
                 </p>
             )}
 
-            <label className={styles.mode}>
-                <input
-                    type="checkbox"
-                    checked={joinMode === TagJoinMode.Request}
+            <div className={styles.mode}>
+                <Checkbox
+                    name="tag-join-request"
+                    syncValue={joinMode === TagJoinMode.Request}
                     disabled={busy}
-                    onChange={(event) =>
+                    onChange={(checked) =>
                         setJoinMode(
-                            event.currentTarget.checked
-                                ? TagJoinMode.Request
-                                : TagJoinMode.Public,
+                            checked ? TagJoinMode.Request : TagJoinMode.Public,
                         )
                     }
-                />
-                <span>{t("Вступление по заявке")}</span>
-            </label>
+                >
+                    {t("Вступление по заявке")}
+                </Checkbox>
+            </div>
 
             <div className={styles.actions}>
                 <Button onClick={() => setOpen(false)} disabled={busy}>

@@ -14,5 +14,12 @@
 
     &:focus {
         outline: 2px solid var(--primary);
+        /* Drawn inside the input's own box. An outline is painted outside the
+           border box by default, so a field that fills a container with
+           `overflow: hidden` - every TextField inside a WindowBox, which clips
+           itself to animate open - gets its focus ring shaved off at the sides
+           and, for the topmost field, along the top. A negative offset keeps
+           the whole ring within the element, where nothing can clip it. */
+        outline-offset: -2px;
     }
 }
