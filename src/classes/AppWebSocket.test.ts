@@ -253,6 +253,36 @@ describe("AppWebSocket", () => {
         ]);
     });
 
+    it("decodes server 'batch' messages onto the bus", async () => {
+        const ws = new AppWebSocket();
+        const socket = await connectAndSolve(ws);
+        const batches: unknown[] = [];
+        bus.on("socket:batch", (b) => batches.push(b));
+
+        socket.receive(
+            serverEnvelope({
+                case: "batch",
+                value: {
+                    pixels: [
+                        { id: 3, color: 0x112233 },
+                        { id: 9, color: 0xffffff }
+                    ]
+                }
+            })
+        );
+
+        /* One event carrying every pixel, not one per pixel - the painter
+         * relies on that to coalesce a rollback into a single repaint. */
+        expect(batches).toEqual([
+            {
+                pixels: [
+                    { id: 3, color: 0x112233 },
+                    { id: 9, color: 0xffffff }
+                ]
+            }
+        ]);
+    });
+
     it("emits ui:notify for a known error code", async () => {
         const ws = new AppWebSocket();
         const socket = await connectAndSolve(ws);

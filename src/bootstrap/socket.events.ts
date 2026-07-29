@@ -185,6 +185,24 @@ bus.on("socket:pixel", ({ id, color }) => {
         schedulePixelFlush();
     }
 });
+bus.on("socket:batch", ({ pixels }) => {
+    const place = usePlaceStore.getState();
+
+    /* Same pending-buffer path as a single pixel, so a rollback of thousands
+     * costs one putImageData and one texture upload rather than one each. */
+    if (!place.image || !imageMatchesCanvas()) return;
+
+    const sizex = place.image.size.x;
+
+    for (const { id, color } of pixels) {
+        place.image.setPixelPending(
+            new Point(id % sizex, (id / sizex) | 0),
+            new AppColor(color),
+        );
+    }
+
+    schedulePixelFlush();
+});
 bus.on("socket:fill", ({ startX, startY, endX, endY, color }) => {
     const place = usePlaceStore.getState();
 

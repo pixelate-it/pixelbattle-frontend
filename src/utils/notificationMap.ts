@@ -93,6 +93,20 @@ export const ServerNotificationMap: NotificationMap = {
         title: "Нельзя передать тег (С)",
         message: "Передать тег можно только участнику",
     },
+
+    // Moderator rollback - see src/core/errors/api/canvas in the backend.
+    RollbackUnavailable: {
+        title: "Откат недоступен (С)",
+        message: "У этого сезона нет записи, из которой можно откатить",
+    },
+    RollbackAcrossExpansion: {
+        title: "Холст расширялся (С)",
+        message: "В этом периоде было расширение — выберите период короче",
+    },
+    RollbackTooLarge: {
+        title: "Слишком много пикселей (С)",
+        message: "Откат затронул бы больше пикселей, чем разрешено за раз",
+    },
 };
 
 export const ConnectionNotificationMap: NotificationMap = {

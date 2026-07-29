@@ -31,6 +31,10 @@ export type Events = {
         banned?: bigint;
     };
     "socket:pixel": { id: number; color: number };
+    /* Many scattered pixels at once - a moderator rollback today. Separate
+     * from a burst of "socket:pixel" because it arrives as one frame and is
+     * painted as one, rather than one message per pixel. */
+    "socket:batch": { pixels: { id: number; color: number }[] };
     "socket:fill": FillArea;
 
     // The store assigns the id and the lifetime when it raises the entry.

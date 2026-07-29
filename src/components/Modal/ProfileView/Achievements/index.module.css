@@ -1,0 +1,18 @@
+.list {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.chip {
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    background: color-mix(in srgb, currentColor 8%, transparent);
+    font-size: 0.75em;
+    line-height: 1.4;
+    white-space: nowrap;
+    /* Every chip carries its threshold on the title attribute. */
+    cursor: help;
+}

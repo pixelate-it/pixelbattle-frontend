@@ -1,6 +1,6 @@
 import { useState, useEffect } from "preact/hooks";
 import { useLocation } from "preact-iso/router";
-import { BanForm, Button, ConfirmDialog } from "@components";
+import { BanForm, Button, ConfirmDialog, RollbackForm } from "@components";
 import { useProfileStore, useModalStore } from "@stores";
 import { UserRole, type Ban, type ProfileInfo } from "@interfaces";
 import { useDocumentTitle, useTranslation } from "@hooks";
@@ -8,6 +8,7 @@ import { AppFetch } from "@classes";
 import { Snowflake } from "@shared";
 import { Avatar } from "./Avatar";
 import { Badges } from "./Badges";
+import { Stats } from "./Stats";
 import { UsernameEditor } from "./UsernameEditor";
 import styles from "./index.module.css";
 
@@ -167,6 +168,11 @@ export function ProfileView({ profile }: ProfileViewProps) {
                 ))}
             </div>
 
+            <hr className={styles.separator} />
+            <div className={styles.block}>
+                <Stats userId={resolvedProfile.id} />
+            </div>
+
             {resolvedProfile?.banned && (
                 <>
                     <hr className={styles.separator} />
@@ -280,6 +286,31 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                     type="danger"
                                 >
                                     {t("Забанить")}
+                                </Button>
+                            )}
+                        {/* Separate from the ban button, and offered whether
+                            or not they are already banned: a ban stops the
+                            next pixel, a rollback undoes the last few hours,
+                            and either can be wanted without the other. */}
+                        {user &&
+                            user.id !== resolvedProfile.id &&
+                            user.role >= UserRole.Moderator &&
+                            user.role > resolvedProfile.role && (
+                                <Button
+                                    onClick={() =>
+                                        open(
+                                            "Откат пикселей",
+                                            <RollbackForm
+                                                userId={resolvedProfile.id}
+                                                banned={Boolean(
+                                                    resolvedProfile.banned,
+                                                )}
+                                            />,
+                                        )
+                                    }
+                                    type="danger"
+                                >
+                                    {t("Откатить пиксели")}
                                 </Button>
                             )}
                         {user &&

@@ -1,0 +1,91 @@
+.wrapper {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: 10px;
+}
+
+.empty {
+    color: var(--gray-text);
+    font-size: 0.85em;
+}
+
+.totals {
+    display: flex;
+    flex-direction: row;
+    gap: 18px;
+}
+
+.total {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.value {
+    font-size: 1.15em;
+    /* Tabular figures so the three columns line up whatever the counts. */
+    font-variant-numeric: tabular-nums;
+}
+
+.label {
+    font-size: 0.75em;
+    color: var(--gray-text);
+}
+
+.seasons {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.season {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    font-size: 0.85em;
+}
+
+.name {
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+    /* A long season name truncates rather than pushing the numbers out. */
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.date {
+    color: var(--gray-text);
+    font-size: 0.85em;
+}
+
+.numbers {
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+    color: var(--gray-text);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.more {
+    appearance: none;
+    align-self: flex-start;
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    font-size: 0.8em;
+    color: var(--gray-text);
+    cursor: pointer;
+}
+
+.more:hover {
+    text-decoration: underline;
+}

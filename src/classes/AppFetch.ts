@@ -11,6 +11,7 @@ import type {
     ProfileInfo,
     ProfilePatch,
     ProfileSearch,
+    RollbackResult,
     ScheduledGame,
     Tag,
     TagDraft,
@@ -18,6 +19,7 @@ import type {
     TagLeaderboard,
     TagMember,
     TagRequest,
+    UserStats,
 } from "@interfaces";
 import { useNotificationsStore, useProfileStore } from "@stores";
 import { ServerNotificationMap } from "@utils";
@@ -165,6 +167,30 @@ export class AppFetch {
 
     public static checkBan(id: string): Promise<Ban> {
         return AppFetch.get(`/bans/${id}`, true);
+    }
+
+    /** Lifetime totals, achievements and season history. Public. */
+    public static userStats(id: string): Promise<UserStats> {
+        return AppFetch.get<UserStats>(`/stats/users/${id}`);
+    }
+
+    /**
+     * Reverts everything a player painted in the last `hours` to whatever was
+     * underneath it, optionally banning them in the same call.
+     *
+     * `dryRun` answers "how much would this touch?" without touching anything.
+     * Always ask before offering the real thing - the count is the only warning
+     * a moderator gets before rewriting a piece of the canvas.
+     */
+    public static rollbackUser(body: {
+        id: string;
+        hours: number;
+        ban?: boolean;
+        reason?: string | null;
+        until?: number | null;
+        dryRun?: boolean;
+    }): Promise<RollbackResult> {
+        return AppFetch.post<RollbackResult>("/pixels/rollback", body, true);
     }
 
     /** How much canvas each tag currently holds. Public, cached server-side. */

@@ -236,6 +236,15 @@ export class AppWebSocket {
                 this.settlePending(envelope.correlationId, null);
             }
 
+            if (op.case === "batch") {
+                bus.emit("socket:batch", {
+                    pixels: op.value.pixels.map((pixel) => ({
+                        id: pixel.id,
+                        color: pixel.color,
+                    })),
+                });
+            }
+
             if (op.case === "fill") {
                 bus.emit("socket:fill", {
                     startX: op.value.startX,
