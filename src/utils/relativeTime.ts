@@ -1,0 +1,120 @@
+import type { Locale } from "./i18n";
+
+/**
+ * BCP-47 tag for a UI locale, for the Intl APIs.
+ *
+ * Mirrors the inline mapping already used in Admin.tsx and ProfileView.
+ */
+export function dateLocale(locale: Locale): string {
+    return locale === "ru" ? "ru-RU" : "en-US";
+}
+
+/* Largest unit first would need a reverse scan; going smallest-up lets the loop
+ * stop at the first unit the delta does not overflow. */
+const DIVISIONS: readonly {
+    amount: number;
+    unit: Intl.RelativeTimeFormatUnit;
+}[] = [
+    { amount: 60, unit: "second" },
+    { amount: 60, unit: "minute" },
+    { amount: 24, unit: "hour" },
+    { amount: 7, unit: "day" },
+    { amount: 4.34524, unit: "week" },
+    { amount: 12, unit: "month" },
+    { amount: Infinity, unit: "year" },
+];
+
+/* Constructing an Intl formatter is not cheap and this sits on the pixel-hover
+ * path, so keep one per locale for the life of the page. */
+const formatters = new Map<Locale, Intl.RelativeTimeFormat>();
+
+function formatter(locale: Locale): Intl.RelativeTimeFormat {
+    let existing = formatters.get(locale);
+
+    if (!existing) {
+        existing = new Intl.RelativeTimeFormat(dateLocale(locale), {
+            numeric: "auto",
+        });
+
+        formatters.set(locale, existing);
+    }
+
+    return existing;
+}
+
+const dateFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * Renders a calendar date as "12 июля" / "July 12", adding the year only when
+ * it differs from the current one.
+ *
+ * Used for placement times the server can only bound rather than pin down. A
+ * relative phrasing is not an option there: "более " needs the genitive in
+ * Russian ("более 3 часов") while Intl produces the nominative ("3 часа"), so
+ * gluing them together is ungrammatical for most counts.
+ */
+export function formatDate(
+    timestamp: number,
+    locale: Locale,
+    now = Date.now(),
+): string {
+    const date = new Date(timestamp);
+    const sameYear = date.getFullYear() === new Date(now).getFullYear();
+
+    const key = `${locale}:${sameYear}`;
+    let existing = dateFormatters.get(key);
+
+    if (!existing) {
+        existing = new Intl.DateTimeFormat(dateLocale(locale), {
+            day: "numeric",
+            month: "long",
+            ...(sameYear ? {} : { year: "numeric" }),
+        });
+
+        dateFormatters.set(key, existing);
+    }
+
+    return existing.format(date);
+}
+
+/**
+ * Below this the label reads "now" rather than counting seconds.
+ *
+ * One second, not five: the pixel-info label ticks live, so "1 second ago",
+ * "2 seconds ago" is the point of it. A wider window would swallow the first
+ * few updates and make it look frozen.
+ */
+const JUST_NOW_MS = 1000;
+
+/**
+ * Renders a past timestamp as "3 часа назад" / "3 hours ago".
+ *
+ * `Intl.RelativeTimeFormat` rather than a hand-rolled string because Russian
+ * needs three plural forms (час / часа / часов) and the app's `t()` only does
+ * `{{var}}` substitution - a hand-rolled version would have to carry its own
+ * plural table. It also means the number never enters a translation key.
+ *
+ * @param now injectable so tests need no fake clock.
+ */
+export function formatRelativeTime(
+    timestamp: number,
+    locale: Locale,
+    now = Date.now(),
+): string {
+    const rtf = formatter(locale);
+
+    /* Server-stamped placement time against a client clock: a few seconds of
+     * skew is normal, and without the clamp a pixel just placed reads "через 3
+     * секунды". Future timestamps are never meaningful here. */
+    let delta = Math.max(0, now - timestamp) / 1000;
+
+    if (delta < JUST_NOW_MS / 1000) return rtf.format(0, "second");
+
+    for (const { amount, unit } of DIVISIONS) {
+        if (delta < amount) return rtf.format(-Math.floor(delta), unit);
+
+        delta /= amount;
+    }
+
+    return rtf.format(-Math.floor(delta), "year");
+}

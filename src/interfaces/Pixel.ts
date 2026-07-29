@@ -22,4 +22,17 @@ export interface PixelInfo {
               name: string;
           })
         | null;
+    /**
+     * Epoch ms of the placement, or null when the server cannot say.
+     *
+     * Optional so this can deploy ahead of the backend: an older server simply
+     * omits the field, and the line is hidden either way.
+     */
+    placedAt?: number | null;
+    /**
+     * False when `placedAt` is only an *upper bound* - the pixel came back from
+     * a canvas-expansion keyframe, which proves it already existed by then but
+     * not when it was painted.
+     */
+    placedAtExact?: boolean;
 }

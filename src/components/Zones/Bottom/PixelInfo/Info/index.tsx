@@ -1,10 +1,23 @@
 import type { PixelInfo } from "@interfaces";
-import { useTranslation } from "@hooks";
+import { useRelativeTime, useTranslation } from "@hooks";
 import { config } from "@config";
+import { dateLocale, formatDate } from "@utils";
 import styles from "./index.module.css";
 
 export function Info({ info }: { info: PixelInfo | null | "loading" }) {
-    const { t } = useTranslation();
+    const { t, locale } = useTranslation();
+
+    /* Self-updating, so a freshly placed pixel counts "1 second ago", "2
+     * seconds ago" while the cursor rests on it - no refetch involved. Called
+     * before the early returns so the hook order stays stable across the
+     * empty, loading and loaded renders. */
+    const loaded = info !== null && info !== "loading" ? info : null;
+
+    // Null for a bounded time: "до 12 июля" is a fixed date, nothing to tick.
+    const relative = useRelativeTime(
+        loaded?.placedAtExact === false ? null : loaded?.placedAt,
+        locale,
+    );
 
     if (info === null) {
         return (
@@ -19,7 +32,7 @@ export function Info({ info }: { info: PixelInfo | null | "loading" }) {
             <div
                 className={styles.wrapper}
                 style={{
-                    opacity: info ? 1 : 0
+                    opacity: info ? 1 : 0,
                 }}
             >
                 {t("Загрузка...")}
@@ -28,6 +41,10 @@ export function Info({ info }: { info: PixelInfo | null | "loading" }) {
     }
 
     const author = info.author;
+    const placedAt = info.placedAt;
+    /* Defaults to an exact reading so an older backend, which sends placedAt
+     * without the flag, still renders "3 часа назад". */
+    const exact = info.placedAtExact ?? true;
 
     return (
         <div className={styles.wrapper}>
@@ -37,7 +54,7 @@ export function Info({ info }: { info: PixelInfo | null | "loading" }) {
                     style={{
                         "--color": author
                             ? config.roleColors[author.role]
-                            : null
+                            : null,
                     }}
                 >
                     {author?.username ?? t("Без автора")}
@@ -46,6 +63,27 @@ export function Info({ info }: { info: PixelInfo | null | "loading" }) {
                     <span className={styles.tag}>{info.tag.name}</span>
                 )}
             </p>
+            {placedAt != null && (
+                /* Whichever wording is used loses the actual moment - keep it
+                 * on the title for anyone who wants it, and let <time> carry
+                 * the machine-readable value. */
+                <time
+                    className={styles.placedAt}
+                    dateTime={new Date(placedAt).toISOString()}
+                    title={new Date(placedAt).toLocaleString(
+                        dateLocale(locale),
+                    )}
+                >
+                    {exact
+                        ? relative
+                        : /* Only an upper bound: the pixel survived a canvas
+                           * expansion, so all the server can prove is that it
+                           * was already there by then. */
+                          t("до {{date}}", {
+                              date: formatDate(placedAt, locale),
+                          })}
+                </time>
+            )}
         </div>
     );
 }

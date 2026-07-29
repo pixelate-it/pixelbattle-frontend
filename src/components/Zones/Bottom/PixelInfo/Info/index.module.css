@@ -13,6 +13,18 @@
     color: var(--grey-text);
     margin-inline: 5px;
 }
+/* The bottom bar stacks right-aligned, so this sits directly under the author
+   line rather than beside it.
+
+   NB: --gray-text, not --grey-text. Several files in this tree reference the
+   latter, which variables.css does not define - so those fall back to
+   `inherit` and render at full brightness instead of muted. */
+.placedAt {
+    display: block;
+    text-align: right;
+    color: var(--gray-text);
+    font-size: 0.85em;
+}
 .author {
     color: var(--color, inherit);
     text-shadow:
