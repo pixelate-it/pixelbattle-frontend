@@ -145,13 +145,25 @@ export default defineConfig(({ mode }) => {
             environment: "jsdom",
             include: ["src/**/*.test.ts"],
             setupFiles: ["./src/test-setup.ts"],
+            // The react -> preact/compat aliases above come from
+            // @rollup/plugin-alias, which vitest does not consult when
+            // resolving a bare "react" out of node_modules (react-colorful
+            // does exactly that). Without these, importing any component that
+            // reaches the ColorPicker fails to load at all.
+            alias: {
+                react: "preact/compat",
+                "react-dom": "preact/compat"
+            },
             // no .env file in CI - config.ts needs some parseable URL
             env: {
                 VITE_BACKEND: env.VITE_BACKEND || "http://localhost:8081"
             },
             server: {
                 deps: {
-                    inline: ["zustand"]
+                    // react-colorful is here so the alias above reaches it:
+                    // an externalized dep is resolved by Node, which knows
+                    // nothing about vite's aliases.
+                    inline: ["zustand", "react-colorful"]
                 }
             }
         }

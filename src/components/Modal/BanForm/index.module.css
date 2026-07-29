@@ -25,6 +25,13 @@
     }
 }
 
+/* Explains a disabled submit button, so it reads as a correction to make
+   rather than as a warning about what the ban will do. */
+.invalid {
+    font-size: 0.9em;
+    color: var(--danger);
+}
+
 /* The pixel count sits directly above the submit button and has to read as a
    warning, not as a status line - it is the only thing between a targeted
    revert and erasing an afternoon of somebody else's art. */

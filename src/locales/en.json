@@ -258,10 +258,16 @@
     "мс": "ms",
 
     "Закрыть": "Close",
-    "Поделиться этим местом": "Share this spot",
+    "Срок в днях — целое число, не меньше 1": "A term in days must be a whole number, at least 1",
+
+    "1 час": "1 hour",
+    "3 часа": "3 hours",
+    "6 часов": "6 hours",
+    "12 часов": "12 hours",
+    "24 часа": "24 hours",
+
     "Скопировать ссылку на этот пиксель": "Copy a link to this pixel",
     "Ссылка скопирована": "Link copied",
-    "Она откроет холст на этом месте": "It opens the canvas right here",
     "Она откроет холст на этом пикселе": "It opens the canvas on this pixel",
     "Не удалось скопировать": "Couldn't copy",
 

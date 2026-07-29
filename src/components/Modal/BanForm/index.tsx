@@ -29,6 +29,28 @@ const ROLLBACK_PRESETS = [
  * clicking through the presets must not fire one per click. */
 const PREVIEW_DEBOUNCE_MS = 500;
 
+/**
+ * The term the form is currently describing, in days.
+ *
+ * `null` is a permanent ban; `undefined` means what was typed is not a term at
+ * all. The custom field used to go through `parseInt` unchecked, and `min={1}`
+ * is only a hint the browser renders, not a constraint on the value - so `-5`
+ * or `0` produced a ban that had already expired when it arrived, and `1.5` a
+ * term nobody asked for.
+ *
+ * The integer check also covers `NaN`, which would have made `until` NaN and
+ * been sent as `null` - the wire encoding for *permanent*. That path is
+ * defensive rather than load-bearing: a number input reports "" for text it
+ * cannot represent, so it never reaches here unless the field's type changes.
+ */
+function banDays(custom: string, preset: number | null) {
+    if (custom === "") return preset;
+
+    const days = Number(custom);
+
+    return Number.isInteger(days) && days >= 1 ? days : undefined;
+}
+
 interface BanFormProps {
     userId: string;
 }
@@ -55,6 +77,10 @@ export function BanForm({ userId }: BanFormProps) {
     const [busy, setBusy] = useState(false);
     const { close } = useModalStore();
     const { t, locale } = useTranslation();
+
+    // Not `days` - the preset map below binds that name to each preset's own
+    // term, and shadowing it there would read as a bug even though it isn't.
+    const term = banDays(customDays, selected);
 
     useEffect(() => {
         if (!rollback) {
@@ -86,10 +112,10 @@ export function BanForm({ userId }: BanFormProps) {
     }, [rollback, hours, userId]);
 
     const handleSubmit = async () => {
-        const days = customDays !== "" ? parseInt(customDays) : selected;
+        if (term === undefined) return;
 
         const until =
-            days !== null ? Date.now() + days * 86_400_000 : undefined;
+            term !== null ? Date.now() + term * 86_400_000 : undefined;
 
         setBusy(true);
 
@@ -109,6 +135,12 @@ export function BanForm({ userId }: BanFormProps) {
             }
 
             close();
+        } catch {
+            /* AppFetch.processError has already raised the reason as a
+             * notification. Swallowed rather than left to propagate: an
+             * unhandled rejection out of a click handler is invisible to the
+             * moderator, and the modal staying open is the signal that
+             * nothing was applied. */
         } finally {
             setBusy(false);
         }
@@ -160,6 +192,15 @@ export function BanForm({ userId }: BanFormProps) {
                         }}
                     />
                 </div>
+
+                {/* Said out loud rather than left as a dead button - the field
+                    is the one place a moderator can type a term that is not
+                    one. */}
+                {term === undefined && (
+                    <div className={styles.invalid}>
+                        {t("Срок в днях — целое число, не меньше 1")}
+                    </div>
+                )}
             </div>
 
             <div className={styles.block}>
@@ -211,7 +252,11 @@ export function BanForm({ userId }: BanFormProps) {
                 )}
             </div>
 
-            <Button onClick={handleSubmit} type="danger" disabled={busy}>
+            <Button
+                onClick={handleSubmit}
+                type="danger"
+                disabled={busy || term === undefined}
+            >
                 {rollback ? t("Забанить и откатить") : t("Забанить")}
             </Button>
         </div>
