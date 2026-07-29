@@ -33,4 +33,11 @@ export class PixelInfoTracker {
         useCoordinatesStore.getState().removeCoordinates();
         this.pointer.out();
     }
+
+    /* A hover just before teardown leaves a pending fetch that would land on a
+     * canvas nobody is looking at, and write "loading" over the next mount's
+     * coordinates readout. */
+    public destroy() {
+        this.fetchInfoDebounced.cancel();
+    }
 }

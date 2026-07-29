@@ -7,6 +7,8 @@ import { KeyEventType, type PlaceKeyEvent } from "@utils";
 
 export class PlaceOverlays extends Container {
     sprites: Sprite[] = [];
+    private unsubscribe: (() => void) | null = null;
+
     constructor(viewport: Viewport) {
         super();
         this.interactiveChildren = true;
@@ -26,8 +28,16 @@ export class PlaceOverlays extends Container {
         }
     };
 
-    destroy(_?: DestroyOptions): void {
+    destroy(options?: DestroyOptions): void {
         bus.off("place:key_down", this.keyboardEvent);
+
+        this.unsubscribe?.();
+        this.unsubscribe = null;
+
+        // Without this the container was never actually torn down - and now
+        // that the parent recurses, returning early here would stop the
+        // recursion dead at this node and strand the sprites below it.
+        super.destroy(options);
     }
 
     private setup(viewport: Viewport) {
@@ -43,12 +53,19 @@ export class PlaceOverlays extends Container {
                 }
             }
             if (ai < bi) {
-                const v = this.sprites[bi - 1];
-                this.removeChild(v);
-                this.sprites = this.sprites.filter((_vi, vo) => vo !== bi - 1);
+                /* Everything past the new length goes, not just the last one:
+                 * removeImage() drops exactly one today, but any shorter
+                 * overlays array stranded the rest as live children.
+                 * destroy() rather than removeChild() alone - the sprite keeps
+                 * its own store subscription otherwise, and would go on
+                 * rebuilding textures for an overlay that no longer exists. */
+                for (const sprite of this.sprites.splice(ai)) {
+                    this.removeChild(sprite);
+                    sprite.destroy();
+                }
             }
         };
         check(useOverlayStore.getState());
-        useOverlayStore.subscribe(check);
+        this.unsubscribe = useOverlayStore.subscribe(check);
     }
 }

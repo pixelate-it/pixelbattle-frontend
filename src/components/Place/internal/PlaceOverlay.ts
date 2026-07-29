@@ -9,6 +9,8 @@ export class PlaceOverlay extends Sprite {
     private dragOffset = new Point();
     private viewport: Viewport;
     private isCurrent = false;
+    private unsubscribe: (() => void) | null = null;
+    private retry: ReturnType<typeof setTimeout> | null = null;
 
     constructor(id: number, viewport: Viewport) {
         super();
@@ -86,7 +88,33 @@ export class PlaceOverlay extends Sprite {
 
     private setup() {
         this.update(useOverlayStore.getState());
-        useOverlayStore.subscribe(this.update);
+        this.unsubscribe = useOverlayStore.subscribe(this.update);
+    }
+
+    /**
+     * Sprites are dropped whenever an overlay is removed, not only when the
+     * canvas tears down - so releasing the subscription matters twice over.
+     * Left attached, a removed overlay's sprite kept running update() (and
+     * rebuilding textures) on every store change for the life of the page.
+     */
+    public override destroy(options?: Parameters<Sprite["destroy"]>[0]) {
+        this.unsubscribe?.();
+        this.unsubscribe = null;
+
+        if (this.retry !== null) {
+            clearTimeout(this.retry);
+            this.retry = null;
+        }
+
+        /* show() builds a texture per call, so this sprite owns whichever one
+         * is currently bound - unless it is the shared Texture.WHITE that
+         * hide() parks here, which must outlive every sprite. */
+        const texture = this.texture;
+        const owned = texture && texture !== Texture.WHITE;
+
+        super.destroy(options);
+
+        if (owned) texture.destroy(true);
     }
 
     private hide() {
@@ -108,7 +136,13 @@ export class PlaceOverlay extends Sprite {
             });
         } else {
             //this.update(useOverlayStore.getState());
-            setTimeout(() => this.update(useOverlayStore.getState()), 100); // !!!
+            // Tracked so destroy() can cancel it: this re-enters update() ->
+            // show(), so an overlay that never gets an image reschedules
+            // itself every 100ms - on a sprite that may already be gone. // !!!
+            this.retry = setTimeout(
+                () => this.update(useOverlayStore.getState()),
+                100,
+            );
         }
     }
 }

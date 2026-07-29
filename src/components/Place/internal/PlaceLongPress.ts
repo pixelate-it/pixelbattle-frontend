@@ -99,4 +99,19 @@ export class PlaceLongPress {
             this.timerId = -1;
         }
     }
+
+    /**
+     * Detaches from the viewport by hand rather than relying on the viewport's
+     * own teardown: a press still in flight would otherwise fire onTrigger()
+     * against a destroyed pointer 300ms after the canvas went away.
+     */
+    public destroy() {
+        this.cancel();
+
+        this.viewport.off("pointerdown", this.onStart, this);
+        this.viewport.off("pointermove", this.onMove, this);
+        this.viewport.off("pointerup", this.onEnd, this);
+        this.viewport.off("pointerupoutside", this.onEnd, this);
+        this.viewport.off("pointercancel", this.onEnd, this);
+    }
 }

@@ -217,7 +217,21 @@ export class PlaceApp {
             this.viewport.off("zoomed", this.cameraSync);
         }
 
-        this.viewport.destroy();
+        /* `{ children: true }` is what makes the subtree's own destroy() run.
+         * Container.destroy only recurses when asked, and Application.destroy
+         * forwards its *second* argument to the stage - so `app.destroy(true)`
+         * alone tore down the renderer and nothing else, leaving every child's
+         * bus listeners and store subscriptions alive across a remount.
+         *
+         * The viewport goes first and carries the option itself: destroying it
+         * detaches it from the stage, so by the time app.destroy() runs there
+         * is nothing left under the stage to recurse into.
+         *
+         * Deliberately not `texture: true`. PlaceOverlay.hide() parks the
+         * shared Texture.WHITE on itself and PlaceNotice warns about the same
+         * singletons - destroying those poisons every later mount. Each child
+         * disposes the textures it actually created. */
+        this.viewport.destroy({ children: true });
         this.app.destroy(true);
     }
 

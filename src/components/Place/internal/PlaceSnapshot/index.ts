@@ -27,6 +27,8 @@ export class PlaceSnapshot extends Container {
 
     snapshot: Snapshot;
 
+    private unsubscribe: (() => void) | null = null;
+
     constructor(viewport: Viewport) {
         super();
 
@@ -56,7 +58,7 @@ export class PlaceSnapshot extends Container {
             }
         };
         update(useSnapshotStore.getState());
-        useSnapshotStore.subscribe(update);
+        this.unsubscribe = useSnapshotStore.subscribe(update);
         bus.on("place:key_down", this.keyboardEvent);
     }
 
@@ -69,8 +71,15 @@ export class PlaceSnapshot extends Container {
         }
     };
 
-    destroy(_?: DestroyOptions): void {
+    destroy(options?: DestroyOptions): void {
         bus.off("place:key_down", this.keyboardEvent);
+
+        this.unsubscribe?.();
+        this.unsubscribe = null;
+
+        // Same as PlaceOverlays: omitting super.destroy() left this container
+        // and its corners alive, and now halts the parent's recursion here.
+        super.destroy(options);
     }
 
     followCorners() {

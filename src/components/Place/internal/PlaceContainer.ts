@@ -1,6 +1,11 @@
 import { Viewport } from "pixi-viewport";
 import type { DragEvent } from "pixi-viewport/dist/types";
-import { Container, Point, FederatedPointerEvent } from "pixi.js";
+import {
+    Container,
+    Point,
+    FederatedPointerEvent,
+    type DestroyOptions,
+} from "pixi.js";
 import { type RefObject } from "preact";
 import {
     usePickerStore,
@@ -153,6 +158,23 @@ export class PlaceContainer extends Container {
         this.addChild(this.snapshot);
         this.addChild(this.pointer);
         this.addChild(this.notice.openContainer);
+    }
+
+    /**
+     * Pixi's own teardown reaches the children in the display list, and nothing
+     * else. These three are plain objects rather than Containers - PlaceNotice
+     * holds the store subscriptions its sprites' cleanup does not, and the
+     * other two hold a pending timer and a pending debounce - so they have to
+     * be released by hand, as does the bus listener setup() registers.
+     */
+    public override destroy(options?: DestroyOptions) {
+        bus.off("place:key_down", this.onKeyDown);
+
+        this.notice.destroy();
+        this.longPressPicker.destroy();
+        this.pixelInfoTracker.destroy();
+
+        super.destroy(options);
     }
 
     public onDragStart(_event: DragEvent) {
