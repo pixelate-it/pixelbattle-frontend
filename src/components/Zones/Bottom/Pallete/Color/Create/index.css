@@ -63,32 +63,6 @@
     }
 }
 
-.color-picker input {
-    display: block;
-    width: 100%;
-    background-color: var(--window-background-2);
-    padding: 8px 10px;
-    box-sizing: border-box;
-    border-radius: 4px;
-}
-
-/* react-colorful's own root element has a hardcoded 200px width (not
-   a percentage), so it won't stretch to fill a wider .color-picker -
-   without this it sits flush left once the mobile rule above makes
-   the popup much wider than the picker itself. */
-.color-picker .react-colorful {
-    margin: 0 auto;
-}
-
-/* Match the 4px radius used everywhere else in this popup (see the
-   inputs above) - react-colorful defaults its saturation panel and
-   hue bar to 8px. .react-colorful__interactive is the actual
-   pointer-draggable surface for both, but it inherits its radius
-   from these two rather than needing its own override. */
-.color-picker .react-colorful__saturation {
-    border-radius: 4px 4px 0 0;
-}
-
-.color-picker .react-colorful__last-control {
-    border-radius: 0 0 4px 4px;
-}
+/* The picker body's own styling (inputs, react-colorful overrides) moved to
+   General/ColorPicker's index.css, scoped to .color-picker-body. What stays
+   here is only this popup's shell. */

@@ -1,0 +1,37 @@
+/* Global rather than a module because these reach into react-colorful's own
+   class names, which it renders itself. Scoped to .color-picker-body so they
+   only apply where this component actually is. */
+
+.color-picker-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.color-picker-body input {
+    display: block;
+    width: 100%;
+    background-color: var(--window-background-2);
+    padding: 8px 10px;
+    box-sizing: border-box;
+    border-radius: 4px;
+}
+
+/* react-colorful's root has a hardcoded 200px width (not a percentage), so it
+   won't stretch to fill a wider container - without this it sits flush left
+   once the popup is made wider than the picker itself. */
+.color-picker-body .react-colorful {
+    margin: 0 auto;
+}
+
+/* Match the 4px radius used everywhere else here - react-colorful defaults
+   its saturation panel and hue bar to 8px. .react-colorful__interactive is
+   the actual pointer-draggable surface for both, but it inherits its radius
+   from these two rather than needing its own override. */
+.color-picker-body .react-colorful__saturation {
+    border-radius: 4px 4px 0 0;
+}
+
+.color-picker-body .react-colorful__last-control {
+    border-radius: 0 0 4px 4px;
+}
