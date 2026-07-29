@@ -5,7 +5,7 @@ import { useProfileStore, useModalStore } from "@stores";
 import { UserRole, type Ban, type ProfileInfo } from "@interfaces";
 import { useDocumentTitle, useTranslation } from "@hooks";
 import { AppFetch } from "@classes";
-import { tagColour } from "@utils";
+import { tagColor } from "@utils";
 import { Snowflake } from "@shared";
 import { Avatar } from "./Avatar";
 import { Badges } from "./Badges";
@@ -116,8 +116,8 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                 type="button"
                                 className={styles.tag}
                                 style={{
-                                    "--tag-color": tagColour(
-                                        resolvedProfile.tag.colour,
+                                    "--tag-color": tagColor(
+                                        resolvedProfile.tag.color,
                                     ),
                                 }}
                                 onClick={() =>

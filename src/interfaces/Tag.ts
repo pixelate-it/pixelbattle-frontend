@@ -25,7 +25,7 @@ export interface Tag extends BaseResponse {
         avatar: string | null;
     } | null;
     joinMode: TagJoinMode;
-    colour: string | null;
+    color: string | null;
     memberCount: number;
     /** Epoch ms. */
     createdAt: number;
@@ -60,7 +60,7 @@ export interface TagStanding {
     id: string;
     /** Null when the tag document is gone; its pixels remain either way. */
     name: string | null;
-    colour: string | null;
+    color: string | null;
     count: number;
 }
 
@@ -72,11 +72,11 @@ export interface TagLeaderboard {
 export interface TagDraft {
     name: string;
     joinMode?: TagJoinMode;
-    colour?: string | null;
+    color?: string | null;
 }
 
 export type TagEdit = Partial<{
     name: string;
     joinMode: TagJoinMode;
-    colour: string | null;
+    color: string | null;
 }>;

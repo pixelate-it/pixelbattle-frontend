@@ -102,7 +102,7 @@
     background-color: var(--danger);
 }
 
-/* Both state colours are light enough that the muted grey used on the default
+/* Both state colors are light enough that the muted grey used on the default
    dark card washes out against them. */
 .success .message,
 .error .message {

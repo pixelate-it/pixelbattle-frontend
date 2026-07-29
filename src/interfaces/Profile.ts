@@ -8,7 +8,7 @@ export interface ProfileInfo extends BaseResponse {
      * An object rather than the bare snowflake this used to be: every consumer
      * wants the name, and testing membership needs the id.
      */
-    tag: (BaseResponse & { name: string; colour: string | null }) | null;
+    tag: (BaseResponse & { name: string; color: string | null }) | null;
     role: UserRole;
     badges: number;
     avatar: string | null;

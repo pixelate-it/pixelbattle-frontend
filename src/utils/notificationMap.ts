@@ -93,6 +93,10 @@ export const ServerNotificationMap: NotificationMap = {
         title: "Нельзя передать тег (С)",
         message: "Передать тег можно только участнику",
     },
+    TagDisbandCooldown: {
+        title: "Недавно распущен тег (С)",
+        message: "Создать новый можно будет через некоторое время",
+    },
 
     // Moderator rollback - see src/core/errors/api/canvas in the backend.
     RollbackUnavailable: {

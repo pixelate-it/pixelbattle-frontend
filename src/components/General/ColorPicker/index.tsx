@@ -14,7 +14,7 @@ const MODES = ["hex", "rgb", "hsl"] as const;
 type Mode = (typeof MODES)[number];
 
 interface ColorPickerProps {
-    /** Current colour as a "#rrggbb" string. */
+    /** Current color as a "#rrggbb" string. */
     value: string;
     onChange: (hex: string) => void;
 }
@@ -22,7 +22,7 @@ interface ColorPickerProps {
 /**
  * The HEX/RGB/HSL picker body, without any popup or confirm buttons.
  *
- * Extracted from the palette's "add colour" popup so the tag colour picker is
+ * Extracted from the palette's "add color" popup so the tag color picker is
  * the same control rather than a second, worse one - the browser's native
  * `<input type="color">` opens an OS dialog that matches nothing else here.
  * The popup shell stays with each caller, because the palette's is a

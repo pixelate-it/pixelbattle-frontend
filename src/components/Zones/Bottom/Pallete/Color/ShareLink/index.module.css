@@ -1,7 +1,7 @@
 @import "../../../../../../styles/media.css";
 
 /* Matches the neutral tools beside it (ProfilePick/LockPick outline in white;
-   only ColorDelete is danger-coloured). */
+   only ColorDelete is danger-colored). */
 .button {
     display: grid;
     width: var(--size);

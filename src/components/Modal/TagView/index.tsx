@@ -3,7 +3,7 @@ import { useDocumentTitle, useTranslation } from "@hooks";
 import { useProfileStore } from "@stores";
 import { AppFetch } from "@classes";
 import { TagJoinMode, type Tag } from "@interfaces";
-import { tagColour } from "@utils";
+import { tagColor } from "@utils";
 import { Overview } from "./Overview";
 import { Members } from "./Members";
 import { Requests } from "./Requests";
@@ -89,7 +89,7 @@ export function TagView({ tag }: TagViewProps) {
             <div className={styles.header}>
                 <h2
                     className={styles.name}
-                    style={{ "--tag-color": tagColour(resolved.colour) }}
+                    style={{ "--tag-color": tagColor(resolved.color) }}
                 >
                     {resolved.name}
                 </h2>

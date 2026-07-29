@@ -1,7 +1,7 @@
 import { Color, type ColorSource } from "pixi.js";
 
 /**
- * Luminance floor for a colour used as text on the app's backgrounds.
+ * Luminance floor for a color used as text on the app's backgrounds.
  *
  * Contrast against `#000` is `(L + 0.05) / 0.05`, so 0.175 is WCAG AA's 4.5:1
  * for body text. These are small labels, so the stricter figure is the right
@@ -78,13 +78,13 @@ export class AppColor extends Color {
     }
 
     /**
-     * The same colour, lightened just enough to be legible on the app's
+     * The same color, lightened just enough to be legible on the app's
      * near-black surfaces.
      *
      * Every panel background here is `#000` or close to it, so a user-chosen
-     * colour is free to be invisible - a black tag disappears completely, and
+     * color is free to be invisible - a black tag disappears completely, and
      * a saturated blue is barely better at 2.4:1. Hue and saturation are kept,
-     * only lightness moves, so a team's colour stays recognisably theirs.
+     * only lightness moves, so a team's color stays recognisably theirs.
      *
      * Black has no hue to preserve and comes back as a grey. That is the
      * honest answer: it was never going to be legible as itself.

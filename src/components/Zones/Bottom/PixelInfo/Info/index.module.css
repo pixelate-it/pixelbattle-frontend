@@ -8,8 +8,8 @@
 .empty {
     opacity: 0;
 }
-/* The team's own colour, already lifted clear of the black panel by
-   tagColour() - see its note. */
+/* The team's own color, already lifted clear of the black panel by
+   tagColor() - see its note. */
 .tag {
     color: var(--tag-color, inherit);
 }
@@ -19,7 +19,7 @@
     /* --gray-text, not --grey-text: variables.css only defines the former, so
        the old spelling fell back to `inherit` and rendered at full brightness.
        Deliberately not tinted with the tag - the hash is punctuation, and
-       colouring it would make the chip read as part of the nickname. */
+       coloring it would make the chip read as part of the nickname. */
     color: var(--gray-text);
     margin-inline: 5px;
 }

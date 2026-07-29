@@ -24,7 +24,7 @@
     height: 18px;
     border-radius: 50%;
     background-color: var(--danger);
-    /* Separates the badge from a same-coloured avatar underneath. */
+    /* Separates the badge from a same-colored avatar underneath. */
     box-shadow: 0 0 0 2px var(--window-background);
     transform: rotateZ(45deg);
     transition:

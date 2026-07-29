@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AppColor } from "@classes";
-import { isValidTagName, TAG_NAME_MAX_LENGTH, tagColour } from "./tag";
+import { isValidTagName, TAG_NAME_MAX_LENGTH, tagColor } from "./tag";
 
 /* Every panel this renders on is #000, so contrast against black is simply
    (L + 0.05) / 0.05. */
@@ -38,50 +38,50 @@ describe("isValidTagName", () => {
     });
 });
 
-describe("tagColour", () => {
-    it("leaves a colour that is already legible alone", () => {
-        // Nothing is gained by touching these, and a team's colour is theirs.
+describe("tagColor", () => {
+    it("leaves a color that is already legible alone", () => {
+        // Nothing is gained by touching these, and a team's color is theirs.
         for (const hex of ["#ffffff", "#ff0000", "#ffff00", "#00ff00"]) {
-            expect(tagColour(hex)).toBe(hex);
+            expect(tagColor(hex)).toBe(hex);
         }
     });
 
     it("lifts anything too dark to read on a black panel", () => {
-        /* The reported problem: tag colours are user-chosen and every surface
+        /* The reported problem: tag colors are user-chosen and every surface
          * here is #000, so nothing stopped someone picking black and vanishing
          * behind a "#" that still rendered. */
         for (const hex of ["#000000", "#000080", "#101010", "#003300"]) {
-            const lifted = tagColour(hex)!;
+            const lifted = tagColor(hex)!;
 
             expect(lifted).not.toBe(hex);
             expect(contrastOnBlack(lifted)).toBeGreaterThanOrEqual(4.5);
         }
     });
 
-    it("keeps the hue, so a team's colour stays theirs", () => {
-        // Navy comes back lighter, not grey and not some other colour.
-        const lifted = new AppColor(tagColour("#000080")!).toHsl();
+    it("keeps the hue, so a team's color stays theirs", () => {
+        // Navy comes back lighter, not grey and not some other color.
+        const lifted = new AppColor(tagColor("#000080")!).toHsl();
 
         expect(lifted.h).toBe(240);
         expect(lifted.s).toBe(100);
     });
 
     it("turns black into a grey rather than inventing a hue", () => {
-        const lifted = new AppColor(tagColour("#000000")!).toHsl();
+        const lifted = new AppColor(tagColor("#000000")!).toHsl();
 
         // Black has no hue to preserve; a saturated result would be a fiction.
         expect(lifted.s).toBe(0);
     });
 
-    it("falls through to the CSS default when there is no usable colour", () => {
-        expect(tagColour(null)).toBeNull();
-        expect(tagColour(undefined)).toBeNull();
-        expect(tagColour("")).toBeNull();
-        expect(tagColour("not a colour")).toBeNull();
+    it("falls through to the CSS default when there is no usable color", () => {
+        expect(tagColor(null)).toBeNull();
+        expect(tagColor(undefined)).toBeNull();
+        expect(tagColor("")).toBeNull();
+        expect(tagColor("not a color")).toBeNull();
     });
 
     it("returns the same answer for the same input", () => {
         // Memoised - this runs on every pixel hover.
-        expect(tagColour("#000080")).toBe(tagColour("#000080"));
+        expect(tagColor("#000080")).toBe(tagColor("#000080"));
     });
 });

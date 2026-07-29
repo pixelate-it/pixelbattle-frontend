@@ -38,7 +38,7 @@ export function ColorCreate({ onToggle }: ColorCreateProps) {
         <div className={styles.wrapper}>
             {open ? (
                 <div className="color-picker">
-                    {/* The picker body is shared with the tag colour form -
+                    {/* The picker body is shared with the tag color form -
                         see General/ColorPicker. Only this popup shell is
                         specific to the palette bar, because it is a positioned
                         bottom sheet on mobile (see index.css).

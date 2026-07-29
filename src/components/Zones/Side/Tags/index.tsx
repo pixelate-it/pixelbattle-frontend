@@ -6,7 +6,7 @@ import { useTranslation } from "@hooks";
 import { useInfoStore, useProfileStore, useTagsStore } from "@stores";
 import { AppFetch } from "@classes";
 import type { Tag } from "@interfaces";
-import { isValidTagName, TAG_NAME_MAX_LENGTH, tagColour } from "@utils";
+import { isValidTagName, TAG_NAME_MAX_LENGTH, tagColor } from "@utils";
 import { config } from "@config";
 import { TagCreate } from "./TagCreate";
 import styles from "./index.module.css";
@@ -122,7 +122,7 @@ export function Tags({ opened, onToggle }: TagsProps) {
                                     type="button"
                                     className={styles.name}
                                     style={{
-                                        "--tag-color": tagColour(tag.colour),
+                                        "--tag-color": tagColor(tag.color),
                                     }}
                                     onClick={() => navigate(`/tags/${tag.id}`)}
                                 >
@@ -159,7 +159,7 @@ export function Tags({ opened, onToggle }: TagsProps) {
                             <button
                                 type="button"
                                 className={styles.name}
-                                style={{ "--tag-color": tagColour(tag.colour) }}
+                                style={{ "--tag-color": tagColor(tag.color) }}
                                 onClick={() => navigate(`/tags/${tag.id}`)}
                             >
                                 {tag.name ?? t("Без тега")}
@@ -198,7 +198,7 @@ export function Tags({ opened, onToggle }: TagsProps) {
                         <button
                             type="button"
                             className={styles.mine}
-                            style={{ "--tag-color": tagColour(ownTag.colour) }}
+                            style={{ "--tag-color": tagColor(ownTag.color) }}
                             onClick={() => navigate(`/tags/${ownTag.id}`)}
                         >
                             <span className={styles.mineLabel}>

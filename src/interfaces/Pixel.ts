@@ -22,9 +22,9 @@ export interface PixelInfo {
               name: string;
               /**
                * Optional so this can deploy ahead of the backend - an older
-               * server omits it and the chip renders in the default colour.
+               * server omits it and the chip renders in the default color.
                */
-              colour?: string | null;
+              color?: string | null;
           })
         | null;
     /**

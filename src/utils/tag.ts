@@ -26,36 +26,36 @@ export function isValidTagName(value: string): boolean {
     );
 }
 
-/* Parsing a colour and walking its lightness is not free, and these render on
- * every pixel hover. The set of tag colours in play is tiny. */
+/* Parsing a color and walking its lightness is not free, and these render on
+ * every pixel hover. The set of tag colors in play is tiny. */
 const readable = new Map<string, string>();
 
 /**
- * A tag's colour, lightened if it would be illegible on the app's backgrounds.
+ * A tag's color, lightened if it would be illegible on the app's backgrounds.
  *
- * Tag colours are user-chosen and the panels are black, so nothing stops
+ * Tag colors are user-chosen and the panels are black, so nothing stops
  * someone picking `#000000` and vanishing. Every place that renders a tag name
- * in its own colour goes through this, so they cannot disagree about what
+ * in its own color goes through this, so they cannot disagree about what
  * "too dark" means.
  *
- * @returns null when there is no colour, letting the CSS fall back on its own.
+ * @returns null when there is no color, letting the CSS fall back on its own.
  */
-export function tagColour(colour: string | null | undefined): string | null {
-    if (!colour) return null;
+export function tagColor(color: string | null | undefined): string | null {
+    if (!color) return null;
 
-    const cached = readable.get(colour);
+    const cached = readable.get(color);
     if (cached !== undefined) return cached;
 
     let result: string;
 
     try {
-        result = new AppColor(colour).onDarkSurface().toHex();
+        result = new AppColor(color).onDarkSurface().toHex();
     } catch {
-        // Not a colour this build can parse - let the CSS fallback take it.
+        // Not a color this build can parse - let the CSS fallback take it.
         return null;
     }
 
-    readable.set(colour, result);
+    readable.set(color, result);
 
     return result;
 }
