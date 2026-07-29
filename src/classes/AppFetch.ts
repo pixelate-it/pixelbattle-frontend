@@ -204,6 +204,22 @@ export class AppFetch {
         return AppFetch.get<Tag[]>(`/tags?limit=${limit}&skip=${skip}`);
     }
 
+    /**
+     * Live tags whose name contains `query`, biggest first.
+     *
+     * The only way to reach a tag that holds no canvas: the sidebar
+     * leaderboard is built from pixel counts, so a tag nobody has painted for
+     * never appears there - not even for the person who founded it.
+     *
+     * The term must be a legal tag name (`isValidTagName`); anything else is a
+     * 400, since the search matches names and nothing else can be one.
+     */
+    public static searchTags(query: string, limit = 10): Promise<Tag[]> {
+        return AppFetch.get<Tag[]>(
+            `/tags?q=${encodeURIComponent(query)}&limit=${limit}`,
+        );
+    }
+
     /* Credentialed even though it is public: the owner gets `pendingRequests`
      * back, which the server only includes for them. */
     public static tag(id: string): Promise<Tag> {

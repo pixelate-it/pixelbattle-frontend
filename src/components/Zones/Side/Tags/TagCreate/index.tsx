@@ -5,10 +5,8 @@ import { useTranslation } from "@hooks";
 import { useNotificationsStore, useProfileStore, useTagsStore } from "@stores";
 import { AppFetch } from "@classes";
 import { TagJoinMode } from "@interfaces";
+import { isValidTagName } from "@utils";
 import styles from "./index.module.css";
-
-/** Mirrors NAME_SCHEMA on the server, so a bad name fails before the request. */
-const NAME_PATTERN = /^[a-zA-Z0-9_-]{1,12}$/;
 
 export function TagCreate() {
     const { t } = useTranslation();
@@ -23,7 +21,7 @@ export function TagCreate() {
     const refreshProfile = useProfileStore((state) => state.fetch);
     const fetchStandings = useTagsStore((state) => state.fetchStandings);
 
-    const valid = NAME_PATTERN.test(name);
+    const valid = isValidTagName(name);
 
     const submit = async () => {
         if (!valid || busy) return;

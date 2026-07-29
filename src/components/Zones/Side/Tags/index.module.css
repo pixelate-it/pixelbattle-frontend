@@ -5,6 +5,10 @@
     padding: 8px 0;
 }
 
+.search {
+    margin-bottom: 8px;
+}
+
 .list {
     list-style: none;
     margin: 0;
@@ -24,6 +28,18 @@
     gap: 8px;
     padding: 4px 6px;
     border-radius: 4px;
+}
+
+/* A search result is not a standing, so it has no rank column - dropping it
+   rather than leaving it blank keeps the names flush with the field above. */
+.found {
+    grid-template-columns: 1fr auto;
+}
+
+.members {
+    color: var(--gray-text);
+    font-size: 0.85em;
+    font-variant-numeric: tabular-nums;
 }
 
 .row:hover {

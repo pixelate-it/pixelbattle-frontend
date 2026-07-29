@@ -1,8 +1,12 @@
-import { useEffect } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import { useLocation } from "preact-iso/router";
-import { WindowBox } from "@components";
+import { debounce } from "es-toolkit";
+import { TextField, WindowBox } from "@components";
 import { useTranslation } from "@hooks";
 import { useInfoStore, useProfileStore, useTagsStore } from "@stores";
+import { AppFetch } from "@classes";
+import type { Tag } from "@interfaces";
+import { isValidTagName, TAG_NAME_MAX_LENGTH } from "@utils";
 import { config } from "@config";
 import { TagCreate } from "./TagCreate";
 import styles from "./index.module.css";
@@ -22,6 +26,43 @@ export function Tags({ opened, onToggle }: TagsProps) {
 
     const viewer = useProfileStore((state) => state.user);
     const ownTag = viewer?.tag ?? null;
+
+    const [query, setQuery] = useState("");
+    const [results, setResults] = useState<Tag[] | null>(null);
+    const [searching, setSearching] = useState(false);
+
+    const runSearch = useMemo(
+        () =>
+            debounce(async (term: string) => {
+                setSearching(true);
+
+                try {
+                    setResults(await AppFetch.searchTags(term));
+                } catch {
+                    setResults([]);
+                } finally {
+                    setSearching(false);
+                }
+            }, 300),
+        [],
+    );
+
+    useEffect(() => {
+        /* An illegal term cannot match any tag name, so it is answered here as
+         * "nothing found" rather than sent - the server would only 400 and the
+         * user would get an error toast per keystroke. */
+        if (!isValidTagName(query)) {
+            runSearch.cancel();
+            setSearching(false);
+            // null means "not searching", so the standings come back.
+            setResults(query.length ? [] : null);
+            return;
+        }
+
+        void runSearch(query);
+
+        return () => runSearch.cancel();
+    }, [query, runSearch]);
 
     useEffect(() => {
         /* Only poll while the panel is actually open. The v4 version polled
@@ -44,7 +85,52 @@ export function Tags({ opened, onToggle }: TagsProps) {
 
     return (
         <WindowBox title={t("Теги")} onToggle={onToggle}>
-            {error && !standings ? (
+            {/* Above the list rather than beside it: the column is narrow, and
+                the search replaces what is under it rather than adding a
+                second section to scroll past. */}
+            <div className={styles.search}>
+                <TextField
+                    placeholder={t("Найти тег")}
+                    value={query}
+                    onInput={setQuery}
+                    max={TAG_NAME_MAX_LENGTH}
+                />
+            </div>
+
+            {results !== null ? (
+                searching && results.length === 0 ? (
+                    <p className={styles.empty}>{t("Поиск...")}</p>
+                ) : results.length === 0 ? (
+                    <p className={styles.empty}>{t("Ничего не найдено")}</p>
+                ) : (
+                    <ul className={styles.list}>
+                        {results.map((tag) => (
+                            <li
+                                key={tag.id}
+                                className={`${styles.row} ${styles.found} ${
+                                    ownTag?.id === tag.id ? styles.own : ""
+                                }`}
+                            >
+                                <button
+                                    type="button"
+                                    className={styles.name}
+                                    style={{ "--tag-color": tag.colour }}
+                                    onClick={() => navigate(`/tags/${tag.id}`)}
+                                >
+                                    {tag.name}
+                                </button>
+
+                                {/* Members, not pixels: a tag found by name
+                                    may hold no canvas at all, which is the
+                                    whole reason the search exists. */}
+                                <span className={styles.members}>
+                                    {tag.memberCount.toLocaleString()}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                )
+            ) : error && !standings ? (
                 <p className={styles.empty}>{t("Не удалось загрузить теги")}</p>
             ) : !standings ? (
                 <p className={styles.empty}>{t("Загрузка...")}</p>
