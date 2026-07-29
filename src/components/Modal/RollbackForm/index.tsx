@@ -16,6 +16,20 @@ const PRESETS = [
     { label: "24 часа", hours: 24 },
 ];
 
+/* No "forever" here, unlike BanForm. A permanent ban is a decision worth
+ * making on its own screen - offered as a checkbox on a destructive action it
+ * gets ticked along with everything else. The server rejects an open-ended ban
+ * from this route for the same reason. */
+const BAN_PRESETS = [
+    { label: "1 день", days: 1 },
+    { label: "3 дня", days: 3 },
+    { label: "7 дней", days: 7 },
+    { label: "14 дней", days: 14 },
+    { label: "30 дней", days: 30 },
+];
+
+const DAY_MS = 86_400_000;
+
 interface RollbackFormProps {
     userId: string;
     /** Whether the player is already banned, so the ban option is pointless. */
@@ -34,6 +48,7 @@ interface RollbackFormProps {
 export function RollbackForm({ userId, banned = false }: RollbackFormProps) {
     const [hours, setHours] = useState(3);
     const [ban, setBan] = useState(false);
+    const [banDays, setBanDays] = useState(7);
     const [reason, setReason] = useState("");
     const [preview, setPreview] = useState<number | null>(null);
     const [busy, setBusy] = useState(false);
@@ -47,7 +62,7 @@ export function RollbackForm({ userId, banned = false }: RollbackFormProps) {
             const result = await AppFetch.rollbackUser({
                 id: userId,
                 hours,
-                dryRun: true,
+                apply: false,
             });
 
             setPreview(result.pixels);
@@ -59,12 +74,18 @@ export function RollbackForm({ userId, banned = false }: RollbackFormProps) {
     const apply = async () => {
         setBusy(true);
 
+        const banning = ban && !banned;
+
         try {
             await AppFetch.rollbackUser({
                 id: userId,
                 hours,
-                ban: ban && !banned,
+                apply: true,
+                ban: banning,
                 reason: reason || null,
+                /* Only when actually banning: the route rejects an open-ended
+                 * ban, and sending a date without `ban` would be noise. */
+                until: banning ? Date.now() + banDays * DAY_MS : null,
             });
 
             close();
@@ -111,14 +132,37 @@ export function RollbackForm({ userId, banned = false }: RollbackFormProps) {
                         syncValue={ban}
                         onChange={setBan}
                     >
-                        {t("Заблокировать навсегда")}
+                        {t("Заблокировать игрока")}
                     </Checkbox>
                     {ban && (
-                        <TextField
-                            placeholder={t("Причина")}
-                            value={reason}
-                            onInput={setReason}
-                        />
+                        <>
+                            <div className={styles.presets}>
+                                {BAN_PRESETS.map((preset) => (
+                                    <button
+                                        key={preset.days}
+                                        className={styles.preset}
+                                        onClick={() => setBanDays(preset.days)}
+                                        style={{
+                                            borderColor:
+                                                banDays === preset.days
+                                                    ? "var(--danger)"
+                                                    : "var(--border)",
+                                            background:
+                                                banDays === preset.days
+                                                    ? "var(--danger)"
+                                                    : "transparent",
+                                        }}
+                                    >
+                                        {t(preset.label)}
+                                    </button>
+                                ))}
+                            </div>
+                            <TextField
+                                placeholder={t("Причина")}
+                                value={reason}
+                                onInput={setReason}
+                            />
+                        </>
                     )}
                 </div>
             )}
@@ -139,7 +183,9 @@ export function RollbackForm({ userId, banned = false }: RollbackFormProps) {
                 </Button>
             ) : (
                 <Button onClick={apply} type="danger" disabled={busy}>
-                    {t("Откатить")}
+                    {ban && !banned
+                        ? t("Откатить и заблокировать")
+                        : t("Откатить")}
                 </Button>
             )}
         </div>

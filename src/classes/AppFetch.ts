@@ -178,17 +178,19 @@ export class AppFetch {
      * Reverts everything a player painted in the last `hours` to whatever was
      * underneath it, optionally banning them in the same call.
      *
-     * `dryRun` answers "how much would this touch?" without touching anything.
-     * Always ask before offering the real thing - the count is the only warning
-     * a moderator gets before rewriting a piece of the canvas.
+     * `apply: false` answers "how much would this touch?" without touching
+     * anything. Always ask before offering the real thing - the count is the
+     * only warning a moderator gets before rewriting a piece of the canvas.
+     * The flag is required rather than defaulted precisely so that forgetting
+     * it is an error rather than a live rollback.
      */
     public static rollbackUser(body: {
         id: string;
         hours: number;
+        apply: boolean;
         ban?: boolean;
         reason?: string | null;
         until?: number | null;
-        dryRun?: boolean;
     }): Promise<RollbackResult> {
         return AppFetch.post<RollbackResult>("/pixels/rollback", body, true);
     }

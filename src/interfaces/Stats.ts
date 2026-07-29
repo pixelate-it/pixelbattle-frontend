@@ -61,10 +61,11 @@ export interface UserStats {
 }
 
 export interface RollbackResult {
+    /** False when this was only a preview. Echoes back what was asked for. */
+    applied: boolean;
     /** Epoch ms of the cutoff the server actually used. */
     since: number;
     /** How many pixels were (or would be) rewritten. */
     pixels: number;
     user: string;
-    dryRun?: boolean;
 }

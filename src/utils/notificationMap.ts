@@ -107,6 +107,10 @@ export const ServerNotificationMap: NotificationMap = {
         title: "Слишком много пикселей (С)",
         message: "Откат затронул бы больше пикселей, чем разрешено за раз",
     },
+    RollbackBanDuration: {
+        title: "Нужен срок блокировки (С)",
+        message: "Блокировка вместе с откатом не может быть вечной",
+    },
 };
 
 export const ConnectionNotificationMap: NotificationMap = {
