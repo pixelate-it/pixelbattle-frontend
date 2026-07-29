@@ -19,6 +19,7 @@ export function TagCreate() {
 
     const notify = useNotificationsStore((state) => state.addNotification);
     const refreshProfile = useProfileStore((state) => state.fetch);
+    const setTag = useProfileStore((state) => state.setTag);
     const fetchStandings = useTagsStore((state) => state.fetchStandings);
 
     const valid = isValidTagName(name);
@@ -37,8 +38,13 @@ export function TagCreate() {
                 type: "success",
             });
 
-            // The founder is its first member, so their profile changed too.
-            await refreshProfile();
+            /* The founder is its first member, so the footer this form sits in
+             * becomes their tag button. Applied from the response rather than
+             * awaited from a refetch, so the form does not sit on the old
+             * state while a round trip completes. */
+            setTag({ id: tag.id, name: tag.name, color: tag.color ?? null });
+
+            void refreshProfile();
             void fetchStandings();
 
             setOpen(false);

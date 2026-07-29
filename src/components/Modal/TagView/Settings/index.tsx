@@ -11,25 +11,33 @@ interface SettingsProps {
     onChange: () => void | Promise<void>;
 }
 
-/** What the swatch shows for a tag that has never had a colour set. */
-const DEFAULT_COLOUR = "#ffffff";
+/** What the swatch shows for a tag that has never had a color set. */
+const DEFAULT_COLOR = "#ffffff";
 
 export function Settings({ tag, onChange }: SettingsProps) {
     const { t } = useTranslation();
     const [name, setName] = useState(tag.name);
-    const [colour, setColour] = useState(tag.colour ?? DEFAULT_COLOUR);
+    const [color, setColor] = useState(tag.color ?? DEFAULT_COLOR);
     const [picking, setPicking] = useState(false);
     const [busy, setBusy] = useState(false);
 
     const notify = useNotificationsStore((state) => state.addNotification);
     const { open, close } = useModalStore();
     const refreshProfile = useProfileStore((state) => state.fetch);
+    const setTag = useProfileStore((state) => state.setTag);
+    const viewer = useProfileStore((state) => state.user);
 
-    const run = async (task: () => Promise<unknown>, done: string) => {
+    const run = async <T,>(
+        task: () => Promise<T>,
+        done: string,
+        apply?: (result: T) => void,
+    ) => {
         setBusy(true);
 
         try {
-            await task();
+            const result = await task();
+
+            apply?.(result);
             notify({ title: t("Теги"), message: done, type: "success" });
             await onChange();
         } catch {
@@ -46,11 +54,24 @@ export function Settings({ tag, onChange }: SettingsProps) {
                     // Only send what actually changed, so an untouched field
                     // never trips the name-taken check against itself.
                     ...(name !== tag.name ? { name } : {}),
-                    ...(colour !== (tag.colour ?? DEFAULT_COLOUR)
-                        ? { colour }
+                    ...(color !== (tag.color ?? DEFAULT_COLOR)
+                        ? { color }
                         : {}),
                 }),
             t("Настройки сохранены"),
+            /* The owner is a member of their own tag, so a rename or a recolor
+             * is also a change to the chip on their profile and in the sidebar.
+             * Guarded by id in case an owner is somehow editing a tag they do
+             * not belong to. */
+            (updated) => {
+                if (viewer?.tag?.id !== tag.id) return;
+
+                setTag({
+                    id: updated.id,
+                    name: updated.name,
+                    color: updated.color ?? null,
+                });
+            },
         );
 
     const toggleMode = () =>
@@ -80,7 +101,13 @@ export function Settings({ tag, onChange }: SettingsProps) {
                                 message: t("Тег распущен"),
                                 type: "success",
                             });
-                            await refreshProfile();
+
+                            /* The owner is a member too, so the tag they just
+                             * dissolved has to leave their profile at once -
+                             * the sidebar footer goes straight back to
+                             * offering "create a tag". */
+                            setTag(null);
+                            void refreshProfile();
                             close();
                         } catch {
                             // Toasted by AppFetch.
@@ -90,8 +117,7 @@ export function Settings({ tag, onChange }: SettingsProps) {
             />,
         );
 
-    const dirty =
-        name !== tag.name || colour !== (tag.colour ?? DEFAULT_COLOUR);
+    const dirty = name !== tag.name || color !== (tag.color ?? DEFAULT_COLOR);
 
     return (
         <div className={styles.wrapper}>
@@ -112,25 +138,25 @@ export function Settings({ tag, onChange }: SettingsProps) {
 
                 {/* A swatch that opens the app's own picker, rather than an
                     <input type="color"> - that opens the operating system's
-                    colour dialog, which matches nothing else in the UI. */}
+                    color dialog, which matches nothing else in the UI. */}
                 <button
                     type="button"
                     className={styles.swatch}
-                    style={{ "--swatch": colour }}
+                    style={{ "--swatch": color }}
                     disabled={busy}
                     onClick={() => setPicking((value) => !value)}
                 >
                     <span className={styles.swatchColor} />
                     <span className={styles.swatchHex}>
-                        {colour.toUpperCase()}
+                        {color.toUpperCase()}
                     </span>
                 </button>
 
                 {picking && (
                     <div className={styles.picker}>
                         {/* Mounted only while open, so its RGB/HSL state
-                            starts fresh from the current colour each time. */}
-                        <ColorPicker value={colour} onChange={setColour} />
+                            starts fresh from the current color each time. */}
+                        <ColorPicker value={color} onChange={setColor} />
 
                         <div className={styles.pickerActions}>
                             <Button onClick={() => setPicking(false)}>
@@ -139,7 +165,7 @@ export function Settings({ tag, onChange }: SettingsProps) {
                             <Button
                                 type="danger"
                                 onClick={() => {
-                                    setColour(tag.colour ?? DEFAULT_COLOUR);
+                                    setColor(tag.color ?? DEFAULT_COLOR);
                                     setPicking(false);
                                 }}
                             >

@@ -21,6 +21,7 @@ export function Overview({ tag, isOwner, onChange }: OverviewProps) {
 
     const viewer = useProfileStore((state) => state.user);
     const refreshProfile = useProfileStore((state) => state.fetch);
+    const setTag = useProfileStore((state) => state.setTag);
     const notify = useNotificationsStore((state) => state.addNotification);
     const { route: navigate } = useLocation();
 
@@ -30,13 +31,24 @@ export function Overview({ tag, isOwner, onChange }: OverviewProps) {
     const isRequest = tag.joinMode === TagJoinMode.Request;
     const owner = tag.ownerUser;
 
-    const act = async (run: () => Promise<unknown>, done: string) => {
+    const act = async <T,>(
+        run: () => Promise<T>,
+        done: string,
+        /* Applied before anything else is awaited, so the chip, the sidebar
+         * footer and the standings highlight all move on the same tick as the
+         * toast rather than a round trip later. */
+        apply?: (result: T) => void,
+    ) => {
         setBusy(true);
 
         try {
-            await run();
+            const result = await run();
+
+            apply?.(result);
             notify({ title: t("Теги"), message: done, type: "success" });
-            await refreshProfile();
+
+            // Reconciliation, not the update - deliberately not awaited.
+            void refreshProfile();
             await onChange();
         } catch {
             // AppFetch already surfaced the server's message as a toast.
@@ -49,10 +61,25 @@ export function Overview({ tag, isOwner, onChange }: OverviewProps) {
         act(
             () => AppFetch.joinTag(tag.id),
             isRequest ? t("Заявка отправлена") : t("Вы вступили в тег"),
+            /* A request-mode tag answers `joined: false`. A queued request is
+             * not a membership, and claiming one would show a tag that the
+             * next refetch takes straight back off them. */
+            ({ joined }) => {
+                if (joined)
+                    setTag({
+                        id: tag.id,
+                        name: tag.name,
+                        color: tag.color ?? null,
+                    });
+            },
         );
 
     const leave = () =>
-        act(() => AppFetch.leaveTag(tag.id), t("Вы вышли из тега"));
+        act(
+            () => AppFetch.leaveTag(tag.id),
+            t("Вы вышли из тега"),
+            () => setTag(null),
+        );
 
     return (
         <div className={styles.wrapper}>

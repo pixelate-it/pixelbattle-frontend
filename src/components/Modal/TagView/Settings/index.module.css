@@ -15,7 +15,7 @@
     font-size: 0.9em;
 }
 
-/* Reads as a colour value, not a form control: the swatch itself carries the
+/* Reads as a color value, not a form control: the swatch itself carries the
    meaning and the hex is there for anyone who wants to copy it. */
 .swatch {
     appearance: none;
@@ -40,7 +40,7 @@
     height: 22px;
     border-radius: 4px;
     background-color: var(--swatch, var(--white));
-    /* An outline rather than a border so a colour close to the panel
+    /* An outline rather than a border so a color close to the panel
        background still reads as a distinct chip. */
     outline: 2px solid var(--white);
     outline-offset: -1px;
