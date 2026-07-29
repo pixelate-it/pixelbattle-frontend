@@ -1,8 +1,8 @@
-import { useEffect } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { Button, WindowBox } from "@components";
 import { useTranslation } from "@hooks";
 import { useInfoStore, useTimeTravelStore } from "@stores";
-import { dateLocale } from "@utils";
+import { dateLocale, readHistoryParam } from "@utils";
 import styles from "./index.module.css";
 
 interface HistoryProps {
@@ -24,15 +24,51 @@ export function History({ opened, onToggle }: HistoryProps) {
     const from = info?.startedAt ?? info?.startsAt ?? 0;
     const to = info?.endedAt ?? Date.now();
 
-    // Leaving the panel returns the canvas to the present.
+    /* Read once, on mount: a shared "?ts=" names the moment to restore, and it
+     * must not be re-read afterwards - the store rewrites that same param on
+     * every seek. */
+    const [shared] = useState(() =>
+        typeof window === "undefined"
+            ? null
+            : readHistoryParam(window.location.search),
+    );
+    const restored = useRef(false);
+
+    /* Applied as soon as the season's bounds are known, which is not the first
+     * render - the timeline comes from the game info, still in flight then. */
     useEffect(() => {
-        if (!opened && travel.active) void travel.close();
+        if (shared === null || restored.current || !from) return;
+
+        restored.current = true;
+
+        travel.open(from, to);
+        // A link from another season would otherwise scrub off the timeline.
+        travel.seek(Math.min(Math.max(shared, from), to));
+    }, [shared, from]);
+
+    /* Leaving the panel returns the canvas to the present. Compared against
+     * the previous value rather than tested outright, so the first render -
+     * where nothing has been opened yet - cannot close a restored view before
+     * it has even drawn. */
+    const wasOpened = useRef(opened);
+
+    useEffect(() => {
+        if (wasOpened.current && !opened && travel.active) void travel.close();
+
+        wasOpened.current = opened;
     }, [opened]);
 
     /* Nothing to scrub before a season has actually begun. */
     if (!info || !from) {
         return (
-            <WindowBox title={t("История")} onToggle={onToggle}>
+            /* defaultOpen here too, not only below: this is the same slot in
+             * the tree, so the instance mounted now is the one that survives
+             * once the info arrives - and WindowBox reads the prop on mount. */
+            <WindowBox
+                title={t("История")}
+                onToggle={onToggle}
+                defaultOpen={shared !== null}
+            >
                 <p className={styles.hint}>{t("Сезон ещё не начался")}</p>
             </WindowBox>
         );
@@ -52,7 +88,11 @@ export function History({ opened, onToggle }: HistoryProps) {
         });
 
     return (
-        <WindowBox title={t("История")} onToggle={onToggle}>
+        <WindowBox
+            title={t("История")}
+            onToggle={onToggle}
+            defaultOpen={shared !== null}
+        >
             <div className={styles.wrapper}>
                 <output className={styles.readout}>
                     {travel.active ? stamp(travel.at) : t("Сейчас")}

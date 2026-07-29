@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { readViewParams, viewParamsUrl, writeViewParams } from "./viewParams";
+import {
+    readHistoryParam,
+    readViewParams,
+    viewParamsUrl,
+    writeHistoryParam,
+    writeViewParams,
+} from "./viewParams";
 
 describe("readViewParams", () => {
     it("reads a full view", () => {
@@ -79,5 +85,60 @@ describe("viewParamsUrl", () => {
         expect(viewParamsUrl({ x: 5, y: 6, zoom: 4 }, location)).toBe(
             "https://pixelbattle.fun/?zoom=4&x=5&y=6",
         );
+    });
+});
+
+describe("readHistoryParam", () => {
+    it("reads a shared moment", () => {
+        expect(readHistoryParam("?ts=1785331465170")).toBe(1785331465170);
+    });
+
+    it("reads it regardless of the camera params", () => {
+        /* Deliberately independent of readViewParams, which returns null
+         * without both coordinates - a link to a moment must not be thrown
+         * away for want of an x. */
+        expect(readHistoryParam("?ts=1000")).toBe(1000);
+        expect(readHistoryParam("?x=5&y=6&zoom=3&ts=1000")).toBe(1000);
+    });
+
+    it("ignores a broken value rather than seeking to the epoch", () => {
+        for (const search of ["", "?ts=", "?ts=abc", "?ts=0", "?ts=-5"]) {
+            expect(readHistoryParam(search)).toBeNull();
+        }
+    });
+});
+
+describe("writeHistoryParam", () => {
+    it("adds the moment", () => {
+        expect(writeHistoryParam(1785331465170)).toBe("?ts=1785331465170");
+    });
+
+    it("rounds, since the scrubber works in fractions of a season", () => {
+        expect(writeHistoryParam(1000.6)).toBe("?ts=1001");
+    });
+
+    it("leaves the camera params alone", () => {
+        // Both writers share the URL; neither may drop the other's keys.
+        expect(writeHistoryParam(1000, "?x=5&y=6&zoom=3")).toBe(
+            "?x=5&y=6&zoom=3&ts=1000",
+        );
+    });
+
+    it("clears it on the way back to the present", () => {
+        expect(writeHistoryParam(null, "?x=5&y=6&ts=1000")).toBe("?x=5&y=6");
+    });
+
+    it("returns an empty string rather than a dangling question mark", () => {
+        expect(writeHistoryParam(null, "?ts=1000")).toBe("");
+    });
+
+    it("survives a camera write, and vice versa", () => {
+        /* The camera rewrites x/y/zoom on every settled move while a history
+         * view is open - the moment has to still be there afterwards. */
+        const withMoment = writeHistoryParam(1000, "?x=1&y=2");
+        const afterCameraMove = writeViewParams({ x: 9, y: 9 }, withMoment);
+
+        expect(readHistoryParam(afterCameraMove)).toBe(1000);
+        expect(readViewParams(afterCameraMove)).toEqual({ x: 9, y: 9 });
     });
 });

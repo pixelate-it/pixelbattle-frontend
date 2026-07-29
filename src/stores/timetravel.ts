@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { AppFetch, AppImage } from "@classes";
 import { bus } from "@utils/events";
+import { writeHistoryParam } from "@utils/viewParams";
 import { usePlaceStore } from "./place";
 
 export interface TimeTravelState {
@@ -26,6 +27,27 @@ const SEEK_DEBOUNCE_MS = 120;
 let debounce: ReturnType<typeof setTimeout> | null = null;
 /** Guards against an earlier seek resolving after a later one. */
 let generation = 0;
+
+/**
+ * Puts the moment on the URL beside the camera's `x`/`y`/`zoom`, so a view of
+ * the past is as shareable as a view of the present.
+ *
+ * `replaceState`, like the camera's own writer: scrubbing is one continuous
+ * gesture, and a history entry per position would bury whatever page the
+ * visitor arrived from under hundreds of steps.
+ */
+function syncUrl(at: number | null) {
+    if (typeof window === "undefined") return;
+
+    const query = writeHistoryParam(at, window.location.search);
+    if (query === window.location.search) return;
+
+    window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${query}`,
+    );
+}
 
 export const useTimeTravelStore = create<TimeTravelState>((set, get) => ({
     active: false,
@@ -57,6 +79,11 @@ export const useTimeTravelStore = create<TimeTravelState>((set, get) => ({
 
                     show(frame);
                     set({ isLoading: false, error: null });
+
+                    /* Written where the fetch is, not where `at` is set: the
+                     * scrubber emits a value per pointer move, and this way
+                     * the URL only records positions actually rendered. */
+                    syncUrl(at);
                 } catch {
                     if (ticket !== generation) return;
                     set({
@@ -74,6 +101,9 @@ export const useTimeTravelStore = create<TimeTravelState>((set, get) => ({
         // Invalidates any in-flight seek so it cannot repaint the past.
         generation++;
         set({ active: false, isLoading: false, error: null });
+
+        // Back in the present, so the link should be one too.
+        syncUrl(null);
 
         /* Back to the present. fetchImage() re-reads the live canvas, and
          * every pixel the socket delivered while history was showing was

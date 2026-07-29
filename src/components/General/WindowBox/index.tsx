@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import styles from "./index.module.css";
 
 interface WindowProps {
@@ -7,10 +7,29 @@ interface WindowProps {
     title: string;
     showTip?: boolean;
     onToggle?: (opened: boolean) => void;
+    /**
+     * Starts the panel open.
+     *
+     * Read once, on mount - this is for a panel a link asked for, not a
+     * controlled prop. Toggling afterwards remains entirely the user's.
+     */
+    defaultOpen?: boolean;
 }
 
-export function WindowBox({ children, title, onToggle }: WindowProps) {
-    const [opened, setOpened] = useState<boolean>(false);
+export function WindowBox({
+    children,
+    title,
+    onToggle,
+    defaultOpen = false,
+}: WindowProps) {
+    const [opened, setOpened] = useState<boolean>(defaultOpen);
+
+    /* The sidebar tracks which panels are open for its own layout and only
+     * hears about it through onToggle - so a panel that opened itself has to
+     * say so, or no room is reserved for it. */
+    useEffect(() => {
+        if (defaultOpen) onToggle?.(true);
+    }, []);
 
     const click = () => {
         const next = !opened;

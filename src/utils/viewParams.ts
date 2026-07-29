@@ -72,3 +72,32 @@ export function writeViewParams(view: ViewParams, search = ""): string {
 export function viewParamsUrl(view: ViewParams, location: Location): string {
     return `${location.origin}${location.pathname}${writeViewParams(view, location.search)}`;
 }
+
+/**
+ * The shared history moment, `?ts=<epoch ms>`.
+ *
+ * Kept out of ViewParams rather than folded into it, for two reasons: the
+ * camera rewrites its own params on every settled move and knows nothing about
+ * time travel, and `readViewParams` returns null without both coordinates - so
+ * a link to a moment would be thrown away for want of an `x`. Both writers go
+ * through URLSearchParams, so each preserves the other's keys.
+ */
+export function readHistoryParam(search: string): number | null {
+    const at = finite(new URLSearchParams(search).get("ts"));
+
+    // Epoch ms are positive; anything else is a broken link, not a moment.
+    return at !== null && at > 0 ? at : null;
+}
+
+/** Writes that moment, or clears it on the way back to the present. */
+export function writeHistoryParam(at: number | null, search = ""): string {
+    const params = new URLSearchParams(search);
+
+    if (at === null || !(at > 0)) params.delete("ts");
+    else params.set("ts", String(Math.round(at)));
+
+    const query = params.toString();
+
+    // "" rather than a dangling "?" once the last param is gone.
+    return query ? `?${query}` : "";
+}
