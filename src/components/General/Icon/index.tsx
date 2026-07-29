@@ -6,6 +6,7 @@ export interface IconProps {
         | "color-picker"
         | "discord"
         | "gear"
+        | "heat"
         | "github"
         | "google"
         | "help"

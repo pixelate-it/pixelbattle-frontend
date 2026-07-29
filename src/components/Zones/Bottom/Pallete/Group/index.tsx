@@ -10,12 +10,12 @@ interface PaletteGroupProps {
 export function PaletteGroup({
     children,
     scrollable,
-    spaced
+    spaced,
 }: PaletteGroupProps) {
     const className = [
         styles.group,
         scrollable ? styles.scrollable : null,
-        spaced ? styles.spaced : null
+        spaced ? styles.spaced : null,
     ]
         .filter(Boolean)
         .join(" ");

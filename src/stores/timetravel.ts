@@ -1,0 +1,103 @@
+import { create } from "zustand";
+import { AppFetch, AppImage } from "@classes";
+import { bus } from "@utils/events";
+import { usePlaceStore } from "./place";
+
+export interface TimeTravelState {
+    /** Whether the canvas is showing a past moment rather than the present. */
+    active: boolean;
+    /** Season bounds the scrubber runs between, in epoch ms. */
+    from: number;
+    to: number;
+    /** The moment currently on screen. */
+    at: number;
+    isLoading: boolean;
+    error: string | null;
+
+    open: (from: number, to: number) => void;
+    seek: (at: number) => void;
+    close: () => Promise<void>;
+}
+
+/* The scrubber emits a value per pointer move; without this every one of them
+ * would become a request. Short enough to still feel like dragging. */
+const SEEK_DEBOUNCE_MS = 120;
+
+let debounce: ReturnType<typeof setTimeout> | null = null;
+/** Guards against an earlier seek resolving after a later one. */
+let generation = 0;
+
+export const useTimeTravelStore = create<TimeTravelState>((set, get) => ({
+    active: false,
+    from: 0,
+    to: 0,
+    at: 0,
+    isLoading: false,
+    error: null,
+
+    open: (from, to) => {
+        set({ active: true, from, to, at: to, error: null });
+    },
+
+    seek: (at) => {
+        set({ at, isLoading: true });
+
+        if (debounce) clearTimeout(debounce);
+
+        debounce = setTimeout(() => {
+            const ticket = ++generation;
+
+            void (async () => {
+                try {
+                    const frame = await AppFetch.history(at);
+
+                    /* A slower earlier request must not paint over a newer
+                     * one, and closing mid-flight must not resurrect history. */
+                    if (ticket !== generation || !get().active) return;
+
+                    show(frame);
+                    set({ isLoading: false, error: null });
+                } catch {
+                    if (ticket !== generation) return;
+                    set({
+                        isLoading: false,
+                        error: "Failed to load that moment",
+                    });
+                }
+            })();
+        }, SEEK_DEBOUNCE_MS);
+    },
+
+    close: async () => {
+        if (debounce) clearTimeout(debounce);
+
+        // Invalidates any in-flight seek so it cannot repaint the past.
+        generation++;
+        set({ active: false, isLoading: false, error: null });
+
+        /* Back to the present. fetchImage() re-reads the live canvas, and
+         * every pixel the socket delivered while history was showing was
+         * dropped rather than queued - this is what makes them reappear. */
+        await usePlaceStore.getState().fetchImage();
+    },
+}));
+
+/** Swaps a historical frame in as the displayed canvas. */
+function show(frame: HTMLImageElement) {
+    const place = usePlaceStore.getState();
+    const image = place.image;
+
+    /* A past moment can be smaller than the present one - the canvas grows
+     * during a season - so the backing AppImage is rebuilt whenever the size
+     * differs, exactly as an expansion does. */
+    const resized =
+        !image || frame.width !== image.size.x || frame.height !== image.size.y;
+
+    const next = resized
+        ? AppImage.fromImage(frame, false)
+        : image.update(frame);
+
+    if (resized) usePlaceStore.setState({ image: next });
+
+    bus.emit("place:reload", next);
+}

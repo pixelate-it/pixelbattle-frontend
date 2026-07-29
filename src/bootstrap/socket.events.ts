@@ -3,6 +3,7 @@ import {
     useInfoStore,
     usePlaceStore,
     useProfileStore,
+    useTimeTravelStore,
     useWebsocketStore,
 } from "@stores";
 import { AppColor } from "@classes";
@@ -157,6 +158,12 @@ function schedulePixelFlush() {
 function imageMatchesCanvas() {
     const { image } = usePlaceStore.getState();
     const { info } = useInfoStore.getState();
+
+    /* While the canvas is showing a past moment, the displayed image is not
+     * the live one - painting incoming pixels onto it would mix the present
+     * into history. They are dropped rather than queued: leaving time travel
+     * refetches the live snapshot, which already contains every one of them. */
+    if (useTimeTravelStore.getState().active) return false;
 
     if (!image || !info) return false;
 

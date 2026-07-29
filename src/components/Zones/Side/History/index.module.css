@@ -1,0 +1,47 @@
+.wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 220px;
+}
+
+/* The moment currently on screen - the primary readout, so it leads. */
+.readout {
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    font-size: 1.05em;
+}
+
+.loading {
+    color: var(--gray-text);
+    margin-left: 4px;
+}
+
+.slider {
+    width: 100%;
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+
+.ends {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    color: var(--gray-text);
+    font-size: 0.78em;
+    font-variant-numeric: tabular-nums;
+}
+
+.hint {
+    color: var(--gray-text);
+    font-size: 0.85em;
+    text-align: center;
+    margin: 0;
+}
+
+.error {
+    color: var(--danger);
+    font-size: 0.85em;
+    text-align: center;
+    margin: 0;
+}

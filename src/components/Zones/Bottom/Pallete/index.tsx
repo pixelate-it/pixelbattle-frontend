@@ -5,6 +5,7 @@ import {
     ColorPick,
     ProfilePick,
     ColorSelect,
+    HeatPick,
     LockPick,
     ShareLink,
 } from "./Color";
@@ -53,6 +54,7 @@ export const Palette = () => {
                         <ColorPick />
                         <ProfilePick />
                         <LockPick />
+                        <HeatPick />
                         <ShareLink />
                         <ColorDelete />
                     </>

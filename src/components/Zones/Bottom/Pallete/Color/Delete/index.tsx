@@ -61,7 +61,7 @@ export const ColorDelete = () => {
                 styles.button,
                 !disabled || shift || !palette.isDefaultColor(palette.selected)
                     ? ""
-                    : styles.buttonDisabled
+                    : styles.buttonDisabled,
             ].join(" ")}
             title={t("Удалить выбранный цвет")}
             onMouseDown={onClickStart}

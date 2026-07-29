@@ -12,6 +12,12 @@ import type {
     ProfilePatch,
     ProfileSearch,
     ScheduledGame,
+    Tag,
+    TagDraft,
+    TagEdit,
+    TagLeaderboard,
+    TagMember,
+    TagRequest,
 } from "@interfaces";
 import { useNotificationsStore, useProfileStore } from "@stores";
 import { ServerNotificationMap } from "@utils";
@@ -47,6 +53,34 @@ export class AppFetch {
             img.crossOrigin = "anonymous";
             img.onload = () => resolve(img);
             img.onerror = (e) => reject(e);
+        });
+    }
+
+    /**
+     * The canvas as it looked at `at` (epoch ms).
+     *
+     * An <img> rather than a fetch, like pixels() - the renderer wants an
+     * HTMLImageElement, and this way the browser cache does its job.
+     */
+    public static history(at: number): Promise<HTMLImageElement> {
+        return AppFetch.image(`/pixels/history.png?at=${Math.floor(at)}`);
+    }
+
+    /** Per-pixel placement counts for the running season, as an overlay. */
+    public static heatmap(): Promise<HTMLImageElement> {
+        // Cache-busted: the endpoint revalidates cheaply via ETag, but the
+        // browser would otherwise sit on its copy for the whole max-age.
+        return AppFetch.image(`/stats/heatmap.png?t=${Date.now()}`);
+    }
+
+    private static image(path: string): Promise<HTMLImageElement> {
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+
+            img.src = new URL(path, config.url.api).href;
+            img.crossOrigin = "anonymous";
+            img.onload = () => resolve(img);
+            img.onerror = reject;
         });
     }
 
@@ -131,6 +165,86 @@ export class AppFetch {
 
     public static checkBan(id: string): Promise<Ban> {
         return AppFetch.get(`/bans/${id}`, true);
+    }
+
+    /** How much canvas each tag currently holds. Public, cached server-side. */
+    public static tagStandings(): Promise<TagLeaderboard> {
+        return AppFetch.get<TagLeaderboard>("/pixels/tag");
+    }
+
+    public static tags(limit = 25, skip = 0): Promise<Tag[]> {
+        return AppFetch.get<Tag[]>(`/tags?limit=${limit}&skip=${skip}`);
+    }
+
+    /* Credentialed even though it is public: the owner gets `pendingRequests`
+     * back, which the server only includes for them. */
+    public static tag(id: string): Promise<Tag> {
+        return AppFetch.get<Tag>(`/tags/${id}`, true);
+    }
+
+    public static tagMembers(
+        id: string,
+        limit = 25,
+        skip = 0,
+    ): Promise<TagMember[]> {
+        return AppFetch.get<TagMember[]>(
+            `/tags/${id}/members?limit=${limit}&skip=${skip}`,
+        );
+    }
+
+    public static createTag(draft: TagDraft): Promise<Tag> {
+        return AppFetch.post<Tag>("/tags", draft, true);
+    }
+
+    public static patchTag(id: string, changes: TagEdit): Promise<Tag> {
+        return AppFetch.patch<Tag>(`/tags/${id}`, changes);
+    }
+
+    public static disbandTag(id: string): Promise<unknown> {
+        return AppFetch.delete(`/tags/${id}`);
+    }
+
+    /** `joined` is false when the tag only accepted a request. */
+    public static joinTag(id: string): Promise<{ joined: boolean }> {
+        return AppFetch.post<{ joined: boolean }>(`/tags/${id}/join`, {}, true);
+    }
+
+    public static leaveTag(id: string): Promise<unknown> {
+        return AppFetch.post(`/tags/${id}/leave`, {}, true);
+    }
+
+    public static kickTagMember(id: string, userId: string): Promise<unknown> {
+        return AppFetch.delete(`/tags/${id}/members/${userId}`);
+    }
+
+    public static transferTag(id: string, user: string): Promise<Tag> {
+        return AppFetch.post<Tag>(`/tags/${id}/transfer`, { user }, true);
+    }
+
+    public static tagRequests(id: string): Promise<TagRequest[]> {
+        return AppFetch.get<TagRequest[]>(`/tags/${id}/requests`, true);
+    }
+
+    public static acceptTagRequest(
+        id: string,
+        requestId: string,
+    ): Promise<{ joined: boolean }> {
+        return AppFetch.post<{ joined: boolean }>(
+            `/tags/${id}/requests/${requestId}/accept`,
+            {},
+            true,
+        );
+    }
+
+    public static rejectTagRequest(
+        id: string,
+        requestId: string,
+    ): Promise<unknown> {
+        return AppFetch.post(
+            `/tags/${id}/requests/${requestId}/reject`,
+            {},
+            true,
+        );
     }
 
     public static async refreshToken(): Promise<void> {

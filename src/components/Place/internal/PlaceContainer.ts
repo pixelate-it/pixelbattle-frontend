@@ -7,18 +7,20 @@ import {
     useNotificationsStore,
     usePlaceStore,
     useCooldownStore,
-    useSnapshotStore
+    useSnapshotStore,
 } from "@stores";
 import {
     ClientNotificationMap,
     KeyEventType,
-    type PlaceKeyEvent
+    type PlaceKeyEvent,
 } from "@utils";
 import { PlacePointer } from "./PlacePointer";
 import { PlaceView } from "./PlaceView";
 import { PlaceSnapshot } from "./PlaceSnapshot/index";
 import { PlaceOverlays } from "./PlaceOverlays";
+import { PlaceHeatmap } from "./PlaceHeatmap";
 import { PlaceNotice } from "./PlaceNotice";
+import { config } from "@config";
 import { PlaceLongPress } from "./PlaceLongPress";
 import { PixelInfoTracker } from "./PixelInfoTracker";
 import { pickColorAt } from "./pickColorAt";
@@ -31,6 +33,7 @@ export class PlaceContainer extends Container {
     private pointer = new PlacePointer();
     private place = new PlaceView();
     private overlay: PlaceOverlays;
+    private heatmap = new PlaceHeatmap(config.time.update.heatmap);
     private notice: PlaceNotice;
     public snapshot: PlaceSnapshot;
 
@@ -39,14 +42,14 @@ export class PlaceContainer extends Container {
 
     constructor(
         private viewport: Viewport,
-        private canvasRef: RefObject<HTMLCanvasElement>
+        private canvasRef: RefObject<HTMLCanvasElement>,
     ) {
         super();
         this.snapshot = new PlaceSnapshot(viewport);
         this.overlay = new PlaceOverlays(viewport);
         this.notice = new PlaceNotice();
         this.longPressPicker = new PlaceLongPress(viewport, this, (point) =>
-            applyColorPick(this.pointer, pickColorAt(point))
+            applyColorPick(this.pointer, pickColorAt(point)),
         );
         this.pixelInfoTracker = new PixelInfoTracker(this.pointer);
         this.setup();
@@ -62,7 +65,7 @@ export class PlaceContainer extends Container {
         const position = ev.getLocalPosition(this);
         const placePoint = new Point(
             Math.floor(position.x),
-            Math.floor(position.y)
+            Math.floor(position.y),
         );
         const image = usePlaceStore.getState().image!;
 
@@ -104,22 +107,22 @@ export class PlaceContainer extends Container {
             const color = pickColorAt(
                 new Point(
                     Math.floor(this.pointer.position.x),
-                    Math.floor(this.pointer.position.y)
-                )
+                    Math.floor(this.pointer.position.y),
+                ),
             );
             applyColorPick(this.pointer, color);
         }
         if (key === KeyEventType.PROFILE_PICK) {
             const position = new Point(
                 Math.floor(this.pointer.position.x),
-                Math.floor(this.pointer.position.y)
+                Math.floor(this.pointer.position.y),
             );
             openProfilePicker(position);
         }
         if (key === KeyEventType.PUT_PIXEL) {
             const position = new Point(
                 Math.floor(this.pointer.position.x),
-                Math.floor(this.pointer.position.y)
+                Math.floor(this.pointer.position.y),
             );
             this.onWillPlace(position);
         }
@@ -143,6 +146,9 @@ export class PlaceContainer extends Container {
         // notice.openContainer stays on top with everything else.
         this.addChild(this.notice.closedSprite);
         this.addChild(this.place);
+        /* Above the canvas but below the stencils and the pointer - it is a
+         * reading of the canvas, not something you draw against. */
+        this.addChild(this.heatmap);
         this.addChild(this.overlay);
         this.addChild(this.snapshot);
         this.addChild(this.pointer);
@@ -164,7 +170,7 @@ export class PlaceContainer extends Container {
     public onCantPlace({ reason }: { reason: Reason }) {
         useNotificationsStore.getState().addNotification({
             ...ClientNotificationMap[reason],
-            type: "error"
+            type: "error",
         });
 
         this.pointer.startShake();

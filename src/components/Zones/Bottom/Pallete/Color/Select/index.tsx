@@ -17,7 +17,7 @@ export const ColorSelect = ({ color, selected }: ColorSelectProps) => {
             value={color.toHex()}
             className={styles.color}
             style={{
-                backgroundColor: color.toHex()
+                backgroundColor: color.toHex(),
             }}
             key={color.toHex()}
             checked={color.equals(selected)}

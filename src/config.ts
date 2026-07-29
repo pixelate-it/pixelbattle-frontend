@@ -11,7 +11,7 @@ export const config = {
         [UserRole.RESERVED_3]: null,
         [UserRole.Academy]: "#5bc4f5",
         [UserRole.Moderator]: "#f5c842",
-        [UserRole.Admin]: "#f55b5b"
+        [UserRole.Admin]: "#f55b5b",
     } as Record<UserRole, string | null>,
     defaults: {
         colors: {
@@ -22,10 +22,10 @@ export const config = {
                     new AppColor("#00ff00"),
                     new AppColor("#0000ff"),
                     new AppColor("#000000"),
-                    new AppColor("#ffffff")
+                    new AppColor("#ffffff"),
                 ],
-                selected: new AppColor("#ffffff") // Default selected color
-            }
+                selected: new AppColor("#ffffff"), // Default selected color
+            },
         },
         settings: {
             snow: true,
@@ -33,8 +33,8 @@ export const config = {
             cooldownPosition: "bottom" as SettingsState["cooldownPosition"],
             longPressPicker: {
                 enabled: true,
-                durationMs: 250
-            }
+                durationMs: 250,
+            },
         },
         keyBinds: {
             map: {
@@ -44,71 +44,76 @@ export const config = {
                 [KeyEventType.TOGGLE_OVERLAYS]: "",
                 [KeyEventType.TOGGLE_SNAPSHOT]: "",
                 [KeyEventType.DISABLE_SNAPSHOT]: "",
-                [KeyEventType.TOGGLE_LOCK]: ""
+                [KeyEventType.TOGGLE_LOCK]: "",
             },
-            enableByDefault: false
+            enableByDefault: false,
         },
         worldSize: {
             x: 200,
-            y: 200
-        }
+            y: 200,
+        },
     },
     time: {
         update: {
-            //tags: 30000,
-            info: 30000
+            // Only ticks while the tags panel is open - see Zones/Side/Tags.
+            tags: 30000,
+            // Matches the server's heatmap window. Polling faster only gets
+            // the same bytes back: the server re-renders when the canvas
+            // changes, not on a timer.
+            heatmap: 2000,
+            info: 30000,
         },
         shake: 200,
         notificationRemoved: 2500,
-        pixelInfo: 500
+        pixelInfo: 500,
     },
     ws: {
         reconnectAttempts: 10,
         reconnect: 2500,
         reconnectMaxDelay: 30000,
-        ackTimeout: 5000
+        ackTimeout: 5000,
     },
     cooldown: {
         buffer: 50,
-        staff: 50
+        staff: 50,
     },
     longPressPicker: {
         minMs: 100,
-        maxMs: 600
+        maxMs: 600,
     },
     shakeAmount: 0.1,
     zoom: {
         defaultLevel: 0.25,
         maxLevel: 3,
-        minLevelPx: 5
+        minLevelPx: 5,
     },
     hover: {
         outlineSize: 0.1,
-        scale: 1.2
+        scale: 1.2,
     },
     url: {
-        api: new URL(import.meta.env.VITE_BACKEND as string)
+        api: new URL(import.meta.env.VITE_BACKEND as string),
     },
     snow: {
         size: 2,
-        amount: 100
+        amount: 100,
     },
     snapshot: {
-        cornerSize: window.innerWidth <= 768 ? 3 : 1
+        cornerSize: window.innerWidth <= 768 ? 3 : 1,
     },
     overlay: {
-        defaultOpacity: 60
+        defaultOpacity: 60,
     },
     media: {
         youtube: [
             "https://youtube.pixelbattle.fun",
-            "YouTube канал Pixelate It!"
+            "YouTube канал Pixelate It!",
         ],
         discord: [
             "https://discord.pixelbattle.fun",
-            "Discord-сервер Pixelate It!"
+            "Discord-сервер Pixelate It!",
         ],
         github: ["https://github.pixelbattle.fun", "GitHub Pixelate It!"],
-        help: ["https://help.pixelbattle.fun", "Страница помощи"]
-    }
+        help: ["https://help.pixelbattle.fun", "Страница помощи"],
+    },
 };
