@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { clamp } from "es-toolkit";
 import { Button, WindowBox } from "@components";
 import { useTranslation } from "@hooks";
 import { useInfoStore, useTimeTravelStore } from "@stores";
@@ -43,7 +44,7 @@ export function History({ opened, onToggle }: HistoryProps) {
 
         travel.open(from, to);
         // A link from another season would otherwise scrub off the timeline.
-        travel.seek(Math.min(Math.max(shared, from), to));
+        travel.seek(clamp(shared, from, to));
     }, [shared, from]);
 
     /* Leaving the panel returns the canvas to the present. Compared against

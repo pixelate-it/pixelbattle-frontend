@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { debounce } from "es-toolkit";
 import { AppFetch, AppImage } from "@classes";
 import { bus } from "@utils/events";
 import { writeHistoryParam } from "@utils/viewParams";
@@ -24,8 +25,12 @@ export interface TimeTravelState {
  * would become a request. Short enough to still feel like dragging. */
 const SEEK_DEBOUNCE_MS = 120;
 
-let debounce: ReturnType<typeof setTimeout> | null = null;
-/** Guards against an earlier seek resolving after a later one. */
+/**
+ * Guards against an earlier seek resolving after a later one.
+ *
+ * Not made redundant by the debounce below: that collapses calls still waiting
+ * to fire, and says nothing about the order two in-flight responses come back.
+ */
 let generation = 0;
 
 /**
@@ -49,7 +54,7 @@ function syncUrl(at: number | null) {
     );
 }
 
-export const useTimeTravelStore = create<TimeTravelState>((set, get) => ({
+export const useTimeTravelStore = create<TimeTravelState>((set) => ({
     active: false,
     from: 0,
     to: 0,
@@ -62,41 +67,15 @@ export const useTimeTravelStore = create<TimeTravelState>((set, get) => ({
     },
 
     seek: (at) => {
+        // Set eagerly, fetched debounced: the readout and the slider follow the
+        // pointer, only the request waits for it to settle.
         set({ at, isLoading: true });
 
-        if (debounce) clearTimeout(debounce);
-
-        debounce = setTimeout(() => {
-            const ticket = ++generation;
-
-            void (async () => {
-                try {
-                    const frame = await AppFetch.history(at);
-
-                    /* A slower earlier request must not paint over a newer
-                     * one, and closing mid-flight must not resurrect history. */
-                    if (ticket !== generation || !get().active) return;
-
-                    show(frame);
-                    set({ isLoading: false, error: null });
-
-                    /* Written where the fetch is, not where `at` is set: the
-                     * scrubber emits a value per pointer move, and this way
-                     * the URL only records positions actually rendered. */
-                    syncUrl(at);
-                } catch {
-                    if (ticket !== generation) return;
-                    set({
-                        isLoading: false,
-                        error: "Failed to load that moment",
-                    });
-                }
-            })();
-        }, SEEK_DEBOUNCE_MS);
+        loadMoment(at);
     },
 
     close: async () => {
-        if (debounce) clearTimeout(debounce);
+        loadMoment.cancel();
 
         // Invalidates any in-flight seek so it cannot repaint the past.
         generation++;
@@ -111,6 +90,38 @@ export const useTimeTravelStore = create<TimeTravelState>((set, get) => ({
         await usePlaceStore.getState().fetchImage();
     },
 }));
+
+/**
+ * Fetches and shows one moment, once the scrubber has settled.
+ *
+ * `cancel()` is what `close()` reaches for, so a seek that has not fired yet
+ * cannot repaint the past a frame after we returned to the present.
+ */
+const loadMoment = debounce((at: number) => {
+    const ticket = ++generation;
+    const { setState, getState } = useTimeTravelStore;
+
+    void (async () => {
+        try {
+            const frame = await AppFetch.history(at);
+
+            /* A slower earlier request must not paint over a newer one, and
+             * closing mid-flight must not resurrect history. */
+            if (ticket !== generation || !getState().active) return;
+
+            show(frame);
+            setState({ isLoading: false, error: null });
+
+            /* Written where the fetch is, not where `at` is set: the scrubber
+             * emits a value per pointer move, and this way the URL only records
+             * positions actually rendered. */
+            syncUrl(at);
+        } catch {
+            if (ticket !== generation) return;
+            setState({ isLoading: false, error: "Failed to load that moment" });
+        }
+    })();
+}, SEEK_DEBOUNCE_MS);
 
 /** Swaps a historical frame in as the displayed canvas. */
 function show(frame: HTMLImageElement) {

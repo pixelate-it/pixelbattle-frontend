@@ -1,3 +1,5 @@
+import { mean, takeRight, windowed } from "es-toolkit";
+
 export interface RttMetrics {
     lastRTT: number;
     averageRTT: number;
@@ -12,23 +14,21 @@ export class RttTracker {
     record(sentAt: number, receivedAt = Date.now()): RttMetrics {
         const lastRTT = receivedAt - sentAt;
 
-        this.samples.push(lastRTT);
-        if (this.samples.length > MAX_SAMPLES) this.samples.shift();
+        this.samples = takeRight([...this.samples, lastRTT], MAX_SAMPLES);
 
-        const averageRTT = Math.round(
-            this.samples.reduce((a, b) => a + b, 0) / this.samples.length
+        /* Jitter is the average gap between consecutive round trips, so the
+         * samples are walked as adjacent pairs: [[s0,s1],[s1,s2],...]. A single
+         * sample has no pairs, and mean([]) is NaN - hence the length check
+         * rather than letting it reach the metrics on the bus. */
+        const steps = windowed(this.samples, 2).map(([a, b]) =>
+            Math.abs(b - a),
         );
 
-        let jitter = 0;
-        if (this.samples.length > 1) {
-            let sumDiff = 0;
-            for (let i = 1; i < this.samples.length; i++) {
-                sumDiff += Math.abs(this.samples[i] - this.samples[i - 1]);
-            }
-            jitter = Math.round(sumDiff / (this.samples.length - 1));
-        }
-
-        return { lastRTT, averageRTT, jitter };
+        return {
+            lastRTT,
+            averageRTT: Math.round(mean(this.samples)),
+            jitter: steps.length ? Math.round(mean(steps)) : 0,
+        };
     }
 
     reset() {
