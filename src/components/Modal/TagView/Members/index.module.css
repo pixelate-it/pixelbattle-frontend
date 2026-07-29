@@ -1,0 +1,72 @@
+.state {
+    color: var(--gray-text);
+    text-align: center;
+    padding: 16px 0;
+    margin: 0;
+}
+
+.list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    /* Long rosters scroll inside the modal rather than growing it past the
+       viewport, which would put the close button out of reach. */
+    max-height: min(320px, 50dvh);
+    overflow-y: auto;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 5px 6px;
+    border-radius: 4px;
+}
+
+.row:hover {
+    background-color: var(--window-background-2);
+}
+
+.name {
+    appearance: none;
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+    color: var(--color, inherit);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.name:hover {
+    text-decoration: underline;
+}
+
+.owner {
+    color: var(--gray-text);
+    font-size: 0.85em;
+    white-space: nowrap;
+}
+
+.kick {
+    appearance: none;
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    font-size: 0.85em;
+    color: var(--danger);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.kick:disabled {
+    opacity: 0.5;
+    cursor: default;
+}

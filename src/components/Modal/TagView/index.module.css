@@ -1,0 +1,76 @@
+.wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: min(340px, 80vw);
+}
+
+.state {
+    color: var(--gray-text);
+    text-align: center;
+    padding: 16px 0;
+    margin: 0;
+}
+
+.header {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+}
+
+.name {
+    margin: 0;
+    font-size: 1.3em;
+    color: var(--tag-color, var(--white));
+}
+
+.name::before {
+    content: "#";
+    color: var(--gray-text);
+    margin-right: 2px;
+}
+
+.tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--window-background-2);
+    /* Four tabs plus badges outgrow a narrow phone; let them scroll rather
+       than wrap into a second row that shifts the panel down. */
+    overflow-x: auto;
+}
+
+.tab {
+    appearance: none;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 6px 10px;
+    font: inherit;
+    color: var(--gray-text);
+    cursor: pointer;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.tab:hover {
+    color: var(--white);
+}
+
+.active {
+    color: var(--white);
+    border-bottom-color: var(--primary);
+}
+
+.badge {
+    background-color: var(--window-background-2);
+    border-radius: 999px;
+    padding: 0 6px;
+    font-size: 0.8em;
+    line-height: 1.6;
+}
+
+.panel {
+    min-height: 120px;
+}

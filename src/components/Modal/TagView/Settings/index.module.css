@@ -1,0 +1,81 @@
+.wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.label {
+    color: var(--gray-text);
+    font-size: 0.9em;
+}
+
+/* Reads as a colour value, not a form control: the swatch itself carries the
+   meaning and the hex is there for anyone who wants to copy it. */
+.swatch {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    background-color: var(--window-background-2);
+    border: none;
+    border-radius: 4px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.swatch:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.swatchColor {
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    background-color: var(--swatch, var(--white));
+    /* An outline rather than a border so a colour close to the panel
+       background still reads as a distinct chip. */
+    outline: 2px solid var(--white);
+    outline-offset: -1px;
+    flex-shrink: 0;
+}
+
+.swatchHex {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.03em;
+}
+
+/* Inline rather than a floating popup: this sits inside an already-positioned
+   modal, so anchoring another absolute layer against it would just fight the
+   modal's own scrolling. */
+.picker {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+    background-color: var(--window-background-2);
+    border-radius: 6px;
+}
+
+.pickerActions {
+    display: flex;
+    gap: 8px;
+}
+
+.pickerActions > * {
+    flex: 1;
+}
+
+.separator {
+    width: 100%;
+    border: none;
+    border-top: 1px solid var(--window-background-2);
+    margin: 2px 0;
+}

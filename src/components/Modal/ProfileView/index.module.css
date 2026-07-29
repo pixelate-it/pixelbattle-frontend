@@ -50,3 +50,35 @@
 .separator {
     width: 100%;
 }
+
+/* The player's tag, linking through to it. Styled as text, not a control -
+   it sits in a row of profile facts, not among the action buttons. */
+.identity {
+    /* Stacks the name row above the tag chip. min-width: 0 so a long nickname
+       ellipsises inside the header instead of pushing the avatar off. */
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.tag {
+    appearance: none;
+    align-self: flex-start;
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+    color: var(--tag-color, var(--white));
+}
+
+.tag::before {
+    content: "#";
+    color: var(--gray-text);
+    margin-right: 1px;
+}
+
+.tag:hover {
+    text-decoration: underline;
+}

@@ -1,0 +1,29 @@
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.error {
+    color: var(--danger);
+    font-size: 0.8em;
+    margin: 0;
+}
+
+.mode {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.9em;
+    color: var(--gray-text);
+    cursor: pointer;
+}
+
+.actions {
+    display: flex;
+    gap: 6px;
+}
+
+.actions > * {
+    flex: 1;
+}

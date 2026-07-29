@@ -1,0 +1,139 @@
+import { useEffect, useState } from "preact/hooks";
+import { useDocumentTitle, useTranslation } from "@hooks";
+import { useProfileStore } from "@stores";
+import { AppFetch } from "@classes";
+import { TagJoinMode, type Tag } from "@interfaces";
+import { Overview } from "./Overview";
+import { Members } from "./Members";
+import { Requests } from "./Requests";
+import { Settings } from "./Settings";
+import styles from "./index.module.css";
+
+interface TagViewProps {
+    tag: Tag | Promise<Tag | null>;
+}
+
+type TabId = "overview" | "members" | "requests" | "settings";
+
+export function TagView({ tag }: TagViewProps) {
+    const [resolved, setResolved] = useState<Tag | null>(
+        tag instanceof Promise ? null : tag,
+    );
+    const [loading, setLoading] = useState(tag instanceof Promise);
+    const [tab, setTab] = useState<TabId>("overview");
+
+    const { t } = useTranslation();
+    const viewer = useProfileStore((state) => state.user);
+
+    /* Called before the early returns below, so the hook order stays stable
+     * across the loading, error and loaded renders. */
+    useDocumentTitle(resolved ? `#${resolved.name}` : null);
+
+    useEffect(() => {
+        if (!(tag instanceof Promise)) return;
+
+        setLoading(true);
+        tag.then(setResolved)
+            .catch(() => setResolved(null))
+            .finally(() => setLoading(false));
+    }, [tag]);
+
+    /** Re-reads the tag after a mutation so counts and mode stay honest. */
+    const refresh = async () => {
+        if (!resolved) return;
+
+        try {
+            setResolved(await AppFetch.tag(resolved.id));
+        } catch {
+            // Disbanded from under us; the modal closes on its own path.
+        }
+    };
+
+    if (loading) return <div className={styles.state}>{t("Загрузка...")}</div>;
+
+    if (!resolved) {
+        return (
+            <div className={styles.state}>{t("Не удалось загрузить тег")}</div>
+        );
+    }
+
+    const isOwner = viewer?.id === resolved.owner;
+
+    const tabs: { id: TabId; label: string; badge?: number }[] = [
+        { id: "overview", label: t("Обзор") },
+        { id: "members", label: t("Участники"), badge: resolved.memberCount },
+        /* Owner-only, and the queue only exists at all when joining needs
+         * approving - a free-join tag can never have a pending request, so an
+         * empty tab would just be a dead end. */
+        ...(isOwner && resolved.joinMode === TagJoinMode.Request
+            ? [
+                  {
+                      id: "requests" as TabId,
+                      label: t("Заявки"),
+                      badge: resolved.pendingRequests,
+                  },
+              ]
+            : []),
+        ...(isOwner
+            ? [{ id: "settings" as TabId, label: t("Настройки") }]
+            : []),
+    ];
+
+    /* Switching to free-join removes the Заявки tab underneath whoever is
+     * standing on it - fall back rather than render an empty panel. */
+    const active = tabs.some((item) => item.id === tab) ? tab : "overview";
+
+    return (
+        <div className={styles.wrapper}>
+            <div className={styles.header}>
+                <h2
+                    className={styles.name}
+                    style={{ "--tag-color": resolved.colour }}
+                >
+                    {resolved.name}
+                </h2>
+            </div>
+
+            <nav className={styles.tabs}>
+                {tabs.map((item) => (
+                    <button
+                        key={item.id}
+                        type="button"
+                        className={`${styles.tab} ${
+                            active === item.id ? styles.active : ""
+                        }`}
+                        onClick={() => setTab(item.id)}
+                    >
+                        {item.label}
+                        {item.badge ? (
+                            <span className={styles.badge}>{item.badge}</span>
+                        ) : null}
+                    </button>
+                ))}
+            </nav>
+
+            <div className={styles.panel}>
+                {active === "overview" && (
+                    <Overview
+                        tag={resolved}
+                        isOwner={isOwner}
+                        onChange={refresh}
+                    />
+                )}
+                {active === "members" && (
+                    <Members
+                        tag={resolved}
+                        isOwner={isOwner}
+                        onChange={refresh}
+                    />
+                )}
+                {active === "requests" && isOwner && (
+                    <Requests tag={resolved} onChange={refresh} />
+                )}
+                {active === "settings" && isOwner && (
+                    <Settings tag={resolved} onChange={refresh} />
+                )}
+            </div>
+        </div>
+    );
+}

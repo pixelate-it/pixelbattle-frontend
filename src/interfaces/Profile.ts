@@ -2,7 +2,13 @@ import type { BaseResponse } from "./Response";
 
 export interface ProfileInfo extends BaseResponse {
     username: string;
-    tag: string | null;
+    /**
+     * The tag this player belongs to, resolved by the API.
+     *
+     * An object rather than the bare snowflake this used to be: every consumer
+     * wants the name, and testing membership needs the id.
+     */
+    tag: (BaseResponse & { name: string; colour: string | null }) | null;
     role: UserRole;
     badges: number;
     avatar: string | null;

@@ -1,0 +1,89 @@
+import { useEffect, useState } from "preact/hooks";
+import { useLocation } from "preact-iso/router";
+import { useTranslation } from "@hooks";
+import { useNotificationsStore } from "@stores";
+import { AppFetch } from "@classes";
+import { config } from "@config";
+import type { Tag, TagMember } from "@interfaces";
+import styles from "./index.module.css";
+
+interface MembersProps {
+    tag: Tag;
+    isOwner: boolean;
+    onChange: () => void | Promise<void>;
+}
+
+export function Members({ tag, isOwner, onChange }: MembersProps) {
+    const { t } = useTranslation();
+    const [members, setMembers] = useState<TagMember[] | null>(null);
+    const [busy, setBusy] = useState<string | null>(null);
+
+    const notify = useNotificationsStore((state) => state.addNotification);
+    const { route: navigate } = useLocation();
+
+    const load = () =>
+        AppFetch.tagMembers(tag.id)
+            .then(setMembers)
+            .catch(() => setMembers([]));
+
+    useEffect(() => {
+        void load();
+    }, [tag.id]);
+
+    const kick = async (member: TagMember) => {
+        setBusy(member.id);
+
+        try {
+            await AppFetch.kickTagMember(tag.id, member.id);
+            notify({
+                title: t("Теги"),
+                message: t("{{name}} исключён", { name: member.username }),
+                type: "success",
+            });
+            await load();
+            await onChange();
+        } catch {
+            // AppFetch already toasted the server's reason.
+        } finally {
+            setBusy(null);
+        }
+    };
+
+    if (!members) return <p className={styles.state}>{t("Загрузка...")}</p>;
+
+    if (members.length === 0) {
+        return <p className={styles.state}>{t("Пока никого нет")}</p>;
+    }
+
+    return (
+        <ul className={styles.list}>
+            {members.map((member) => (
+                <li key={member.id} className={styles.row}>
+                    {/* Navigate only; Home's route effect swaps the modal for
+                        the profile one. See the note in TagView/Overview. */}
+                    <button
+                        type="button"
+                        className={styles.name}
+                        style={{ "--color": config.roleColors[member.role] }}
+                        onClick={() => navigate(`/users/${member.id}`)}
+                    >
+                        {member.username}
+                    </button>
+
+                    {member.id === tag.owner ? (
+                        <span className={styles.owner}>{t("Владелец")}</span>
+                    ) : isOwner ? (
+                        <button
+                            type="button"
+                            className={styles.kick}
+                            disabled={busy === member.id}
+                            onClick={() => void kick(member)}
+                        >
+                            {t("Исключить")}
+                        </button>
+                    ) : null}
+                </li>
+            ))}
+        </ul>
+    );
+}

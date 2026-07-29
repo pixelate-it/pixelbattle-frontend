@@ -1,6 +1,6 @@
 import { useEffect } from "preact/hooks";
 import { useRoute, useLocation } from "preact-iso/router";
-import { Place, Workspace, ProfileView } from "@components";
+import { Place, Workspace, ProfileView, TagView } from "@components";
 import { usePlaceStore, useModalStore } from "@stores";
 import { AppFetch } from "@classes";
 
@@ -12,13 +12,25 @@ export function Home() {
     const { params } = useRoute();
     const { route: navigate } = useLocation();
 
-    useEffect(() => {
-        if (!params.id) return;
+    /* /users/:id and /tags/:tagId both render Home and open a modal over the
+     * canvas. They share one effect because they share the single modal slot -
+     * two effects would race to open and close it against each other. */
+    const userId = params.id;
+    const tagId = params.tagId;
 
-        useModalStore.getState().open(
-            "Профиль",
-            <ProfileView profile={AppFetch.userProfile(params.id)} />
-        );
+    useEffect(() => {
+        if (!userId && !tagId) return;
+
+        const modal = useModalStore.getState();
+
+        if (tagId) {
+            modal.open("Тег", <TagView tag={AppFetch.tag(tagId)} />);
+        } else {
+            modal.open(
+                "Профиль",
+                <ProfileView profile={AppFetch.userProfile(userId!)} />,
+            );
+        }
 
         // Any way the modal closes (Escape, background click, an in-modal
         // button) funnels through modal.close() - replace (not push) back to
@@ -29,14 +41,15 @@ export function Home() {
 
         return () => {
             unsubscribe();
-            // Route moved away from /users/:id some other way (back/forward
-            // nav) while the profile modal was still showing - close it so
-            // modal state and URL don't disagree.
+            /* Route moved away some other way (back/forward nav) while the
+             * modal was still showing - close it so modal state and URL don't
+             * disagree. Skipped when the modal has already been replaced by
+             * another one, which is what a tag -> owner profile jump does. */
             if (useModalStore.getState().modal !== null) {
                 useModalStore.getState().close();
             }
         };
-    }, [params.id]);
+    }, [userId, tagId]);
 
     return (
         <>

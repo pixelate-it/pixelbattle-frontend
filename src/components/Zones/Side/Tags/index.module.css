@@ -1,0 +1,167 @@
+.empty {
+    color: var(--gray-text);
+    text-align: center;
+    margin: 0;
+    padding: 8px 0;
+}
+
+.list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 220px;
+}
+
+.row {
+    display: grid;
+    /* Rank is fixed-width so the names line up however many digits it takes;
+       the count column is sized to its content and the name takes the rest. */
+    grid-template-columns: 1.5em 1fr auto;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px;
+    border-radius: 4px;
+}
+
+.row:hover {
+    background-color: var(--window-background-2);
+}
+
+/* The viewer's own tag, so it is findable without reading every row. */
+.own {
+    background-color: var(--window-background-selected);
+}
+
+.rank {
+    color: var(--gray-text);
+    font-size: 0.85em;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Top three read as a podium. Deliberately a gradient on the text rather than
+   a medal glyph - it survives at the small size this panel renders at. */
+.row:nth-child(1) .rank,
+.row:nth-child(2) .rank,
+.row:nth-child(3) .rank {
+    font-weight: bold;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+}
+
+.row:nth-child(1) .rank {
+    background-image: linear-gradient(180deg, #ffe259, #d4a017);
+}
+
+.row:nth-child(2) .rank {
+    background-image: linear-gradient(180deg, #e8e8e8, #9a9a9a);
+}
+
+.row:nth-child(3) .rank {
+    background-image: linear-gradient(180deg, #e0a172, #a05a2c);
+}
+
+.name {
+    /* A button, but it has to read as part of the row, not as a control. */
+    appearance: none;
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+    text-align: left;
+    color: var(--tag-color, var(--white));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.name::before {
+    content: "#";
+    color: var(--gray-text);
+    margin-right: 1px;
+}
+
+.name:hover {
+    text-decoration: underline;
+}
+
+.count {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 5.5em;
+    padding: 2px 4px;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.9em;
+}
+
+/* Share of the canvas, drawn behind the number so the column stays readable
+   whichever way the values scale. */
+.bar {
+    position: absolute;
+    inset: 0;
+    right: auto;
+    background-color: var(--tag-color, var(--primary));
+    opacity: 0.35;
+    border-radius: 3px;
+    transition: width 0.3s ease;
+}
+
+.value {
+    position: relative;
+}
+
+/* Separated from the standings because it is a different kind of thing: the
+   list is about the season, this is about you. */
+.footer {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--window-background-2);
+}
+
+.hint {
+    color: var(--gray-text);
+    font-size: 0.85em;
+    text-align: center;
+    margin: 0;
+}
+
+.mine {
+    appearance: none;
+    width: 100%;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    background: none;
+    border: none;
+    padding: 4px 6px;
+    border-radius: 4px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.mine:hover {
+    background-color: var(--window-background-2);
+}
+
+.mineLabel {
+    color: var(--gray-text);
+    font-size: 0.85em;
+}
+
+.mineName {
+    color: var(--tag-color, var(--white));
+}
+
+.mineName::before {
+    content: "#";
+    color: var(--gray-text);
+    margin-right: 1px;
+}

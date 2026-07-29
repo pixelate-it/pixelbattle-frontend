@@ -3,7 +3,7 @@ import { useLocation } from "preact-iso/router";
 import { BanForm, Button, ConfirmDialog } from "@components";
 import { useProfileStore, useModalStore } from "@stores";
 import { UserRole, type Ban, type ProfileInfo } from "@interfaces";
-import { useTranslation } from "@hooks";
+import { useDocumentTitle, useTranslation } from "@hooks";
 import { AppFetch } from "@classes";
 import { Snowflake } from "@shared";
 import { Avatar } from "./Avatar";
@@ -30,6 +30,9 @@ export function ProfileView({ profile }: ProfileViewProps) {
     const { route: navigate } = useLocation();
     const { t, locale } = useTranslation();
     const dateLocale = locale === "ru" ? "ru-RU" : "en-US";
+
+    // Before the early returns, so the hook order is the same every render.
+    useDocumentTitle(resolvedProfile?.username ?? null);
 
     useEffect(() => {
         if (profile instanceof Promise) {
@@ -71,39 +74,58 @@ export function ProfileView({ profile }: ProfileViewProps) {
                         profile={resolvedProfile}
                         onUpdated={setResolvedProfile}
                     />
-                    <div className={styles.business}>
-                        <UsernameEditor
-                            profile={resolvedProfile}
-                            onUpdated={setResolvedProfile}
-                            onEditingChange={setRenaming}
-                        />
-                        {!renaming &&
-                            resolvedProfile.role !== UserRole.User && (
-                                <div>-</div>
-                            )}
-                        {!renaming &&
-                            resolvedProfile.role !== UserRole.User && (
-                                <div>
-                                    {
+                    <div className={styles.identity}>
+                        <div className={styles.business}>
+                            <UsernameEditor
+                                profile={resolvedProfile}
+                                onUpdated={setResolvedProfile}
+                                onEditingChange={setRenaming}
+                            />
+                            {!renaming &&
+                                resolvedProfile.role !== UserRole.User && (
+                                    <div>-</div>
+                                )}
+                            {!renaming &&
+                                resolvedProfile.role !== UserRole.User && (
+                                    <div>
                                         {
-                                            [UserRole.User]: null,
-                                            [UserRole.RESERVED_1]: null,
-                                            [UserRole.RESERVED_2]: null,
-                                            [UserRole.RESERVED_3]: null,
-                                            [UserRole.Academy]:
-                                                t("академия модерации"),
-                                            [UserRole.Moderator]:
-                                                t("модератор"),
-                                            [UserRole.Admin]:
-                                                t("администратор"),
-                                        }[resolvedProfile.role]
-                                    }
-                                </div>
-                            )}
+                                            {
+                                                [UserRole.User]: null,
+                                                [UserRole.RESERVED_1]: null,
+                                                [UserRole.RESERVED_2]: null,
+                                                [UserRole.RESERVED_3]: null,
+                                                [UserRole.Academy]:
+                                                    t("академия модерации"),
+                                                [UserRole.Moderator]:
+                                                    t("модератор"),
+                                                [UserRole.Admin]:
+                                                    t("администратор"),
+                                            }[resolvedProfile.role]
+                                        }
+                                    </div>
+                                )}
+                        </div>
+
+                        {/* Sits under the nickname rather than beside the
+                            badges: it reads as part of who they are, and the
+                            header column already has the width for it. */}
+                        {resolvedProfile.tag && (
+                            <button
+                                type="button"
+                                className={styles.tag}
+                                style={{
+                                    "--tag-color": resolvedProfile.tag.colour,
+                                }}
+                                onClick={() =>
+                                    navigate(`/tags/${resolvedProfile.tag!.id}`)
+                                }
+                            >
+                                {resolvedProfile.tag.name}
+                            </button>
+                        )}
                     </div>
                 </div>
                 <Badges badges={resolvedProfile.badges} />
-                {resolvedProfile.tag && <div>#{resolvedProfile.tag}</div>}
             </div>
 
             <hr className={styles.separator} />

@@ -1,5 +1,6 @@
 export * from "./cooldown";
 export * from "./coordinates";
+export * from "./heatmap";
 export * from "./info";
 export * from "./keyboard";
 export * from "./locale";
@@ -13,4 +14,6 @@ export * from "./place";
 export * from "./profile";
 export * from "./settings";
 export * from "./snapshot";
+export * from "./tags";
+export * from "./timetravel";
 export * from "./websocket";

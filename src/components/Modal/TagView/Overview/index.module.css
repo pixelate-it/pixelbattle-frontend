@@ -1,0 +1,101 @@
+.wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* The owner reads as a person, not a row of metadata - so it sits above the
+   facts list rather than inside it. */
+.owner {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 6px;
+    background: none;
+    border: none;
+    border-radius: 6px;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.owner:hover {
+    background-color: var(--window-background-2);
+}
+
+.avatar,
+.placeholder {
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.avatar {
+    object-fit: cover;
+    /* Avatars are canvas crops, so keep them crisp rather than smoothed. */
+    image-rendering: pixelated;
+}
+
+.placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--window-background-2);
+    font-weight: bold;
+}
+
+.ownerText {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.ownerLabel {
+    color: var(--gray-text);
+    font-size: 0.8em;
+}
+
+.ownerName {
+    color: var(--color, inherit);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.facts {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+}
+
+.fact {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.fact dt {
+    color: var(--gray-text);
+}
+
+.fact dd {
+    margin: 0;
+    text-align: right;
+}
+
+.actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.hint {
+    color: var(--gray-text);
+    margin: 0;
+    font-size: 0.9em;
+}

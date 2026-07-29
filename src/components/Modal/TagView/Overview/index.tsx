@@ -1,0 +1,160 @@
+import { useState } from "preact/hooks";
+import { useLocation } from "preact-iso/router";
+import { Button } from "@components";
+import { useTranslation } from "@hooks";
+import { useNotificationsStore, useProfileStore } from "@stores";
+import { AppFetch } from "@classes";
+import { dateLocale } from "@utils";
+import { TagJoinMode, type Tag } from "@interfaces";
+import { config } from "@config";
+import styles from "./index.module.css";
+
+interface OverviewProps {
+    tag: Tag;
+    isOwner: boolean;
+    onChange: () => void | Promise<void>;
+}
+
+export function Overview({ tag, isOwner, onChange }: OverviewProps) {
+    const { t, locale } = useTranslation();
+    const [busy, setBusy] = useState(false);
+
+    const viewer = useProfileStore((state) => state.user);
+    const refreshProfile = useProfileStore((state) => state.fetch);
+    const notify = useNotificationsStore((state) => state.addNotification);
+    const { route: navigate } = useLocation();
+
+    /* Membership lives on the user, so the viewer's own profile is the truth.
+     * Compared by id: names are mutable, ids are not. */
+    const isMember = viewer?.tag?.id === tag.id;
+    const isRequest = tag.joinMode === TagJoinMode.Request;
+    const owner = tag.ownerUser;
+
+    const act = async (run: () => Promise<unknown>, done: string) => {
+        setBusy(true);
+
+        try {
+            await run();
+            notify({ title: t("Теги"), message: done, type: "success" });
+            await refreshProfile();
+            await onChange();
+        } catch {
+            // AppFetch already surfaced the server's message as a toast.
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const join = () =>
+        act(
+            () => AppFetch.joinTag(tag.id),
+            isRequest ? t("Заявка отправлена") : t("Вы вступили в тег"),
+        );
+
+    const leave = () =>
+        act(() => AppFetch.leaveTag(tag.id), t("Вы вышли из тега"));
+
+    return (
+        <div className={styles.wrapper}>
+            {owner && (
+                /* Navigate only - Home's route effect swaps this modal for the
+                   profile one. Closing first would fire the close-subscriber,
+                   which bounces to "/" before the new route lands. */
+                <button
+                    type="button"
+                    className={styles.owner}
+                    onClick={() => navigate(`/users/${owner.id}`)}
+                >
+                    {owner.avatar ? (
+                        <img
+                            className={styles.avatar}
+                            src={
+                                new URL(
+                                    `/avatars/${owner.avatar.slice(0, 2)}/${owner.avatar}.png`,
+                                    config.url.api,
+                                ).href
+                            }
+                            alt={owner.username}
+                        />
+                    ) : (
+                        /* Initial rather than a generic silhouette - it still
+                           distinguishes one owner from another at a glance. */
+                        <span className={styles.placeholder}>
+                            {owner.username.slice(0, 1).toUpperCase()}
+                        </span>
+                    )}
+
+                    <span className={styles.ownerText}>
+                        <span className={styles.ownerLabel}>
+                            {t("Владелец")}
+                        </span>
+                        <span
+                            className={styles.ownerName}
+                            style={{ "--color": config.roleColors[owner.role] }}
+                        >
+                            {owner.username}
+                        </span>
+                    </span>
+                </button>
+            )}
+
+            <dl className={styles.facts}>
+                <div className={styles.fact}>
+                    <dt>{t("Участников")}</dt>
+                    <dd>{tag.memberCount.toLocaleString()}</dd>
+                </div>
+
+                <div className={styles.fact}>
+                    <dt>{t("Вступление")}</dt>
+                    <dd>{isRequest ? t("По заявке") : t("Свободное")}</dd>
+                </div>
+
+                <div className={styles.fact}>
+                    <dt>{t("Создан")}</dt>
+                    <dd>
+                        <time dateTime={new Date(tag.createdAt).toISOString()}>
+                            {new Date(tag.createdAt).toLocaleString(
+                                dateLocale(locale),
+                                {
+                                    day: "numeric",
+                                    month: "long",
+                                    year: "numeric",
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                },
+                            )}
+                        </time>
+                    </dd>
+                </div>
+            </dl>
+
+            <div className={styles.actions}>
+                {isMember ? (
+                    isOwner ? (
+                        /* The owner cannot simply leave - the server refuses,
+                           because it would strand the tag with nobody able to
+                           administer it. Say so instead of offering a button
+                           that can only fail. */
+                        <p className={styles.hint}>
+                            {t(
+                                "Передайте тег другому участнику или распустите его, чтобы выйти",
+                            )}
+                        </p>
+                    ) : (
+                        <Button type="danger" onClick={leave} disabled={busy}>
+                            {t("Покинуть тег")}
+                        </Button>
+                    )
+                ) : viewer ? (
+                    <Button onClick={join} disabled={busy}>
+                        {isRequest ? t("Подать заявку") : t("Вступить")}
+                    </Button>
+                ) : (
+                    <p className={styles.hint}>
+                        {t("Войдите, чтобы вступить в тег")}
+                    </p>
+                )}
+            </div>
+        </div>
+    );
+}

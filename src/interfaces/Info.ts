@@ -35,6 +35,14 @@ export interface GameInfo {
     endsAt: number | null;
     startedAt: number | null;
     endedAt: number | null;
+    /**
+     * Whether this season attributes pixels to their author's tag - false runs
+     * it without a "tag war".
+     *
+     * Optional, and read as `!== false`: an older backend omits the field, and
+     * that has always meant tags were on.
+     */
+    tagsEnabled?: boolean;
     canvas: CanvasSize;
 }
 

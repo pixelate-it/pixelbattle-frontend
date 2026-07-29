@@ -48,6 +48,51 @@ export const ServerNotificationMap: NotificationMap = {
         title: "Неверное расписание (С)",
         message: "Проверьте даты начала и конца",
     },
+
+    /* Tags. The code is the error class name minus its "Error" suffix - see
+     * src/core/errors/api/tags in the backend. Without an entry here the toast
+     * falls back to "Неизвестная ошибка", which tells nobody why their action
+     * was refused. */
+    TagNameTaken: {
+        title: "Название занято (С)",
+        message: "Придумайте другое",
+    },
+    TagAlreadyOwned: {
+        title: "У вас уже есть тег (С)",
+        message: "Один игрок может владеть только одним тегом",
+    },
+    NotTagOwner: {
+        title: "Недостаточно прав (С)",
+        message: "Это может сделать только владелец тега",
+    },
+    AlreadyInTag: {
+        title: "Вы уже состоите в теге (С)",
+        message: "Сначала покиньте текущий тег",
+    },
+    NotTagMember: {
+        title: "Игрок не в теге (С)",
+        message: "Этот игрок не состоит в этом теге",
+    },
+    TagOwnerCannotLeave: {
+        title: "Вы владелец тега (С)",
+        message: "Передайте тег другому участнику или распустите его",
+    },
+    TagRequestPending: {
+        title: "Заявка уже подана (С)",
+        message: "Дождитесь ответа владельца",
+    },
+    TagJoinMode: {
+        title: "Способ вступления изменился (С)",
+        message: "Обновите страницу и попробуйте снова",
+    },
+    TagRequestResolved: {
+        title: "Заявка уже обработана (С)",
+        message: "Кто-то успел раньше",
+    },
+    TagTransferTarget: {
+        title: "Нельзя передать тег (С)",
+        message: "Передать тег можно только участнику",
+    },
 };
 
 export const ConnectionNotificationMap: NotificationMap = {

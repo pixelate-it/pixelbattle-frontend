@@ -36,6 +36,9 @@ export function App() {
                 <Route path="/login" component={Login} />
                 <Route path="/logout" component={Logout} />
                 <Route path="/users/:id" component={Home} />
+                {/* Both open a modal over the canvas, so they render Home and
+                    let it decide which one from the matched route. */}
+                <Route path="/tags/:tagId" component={Home} />
                 {/* Code-split: the panel's chunk is only fetched when an
                     admin actually navigates here (see @pages/Admin). */}
                 <Route path="/admin" component={Admin} />
