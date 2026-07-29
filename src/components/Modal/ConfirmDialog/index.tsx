@@ -5,6 +5,8 @@ import styles from "./index.module.css";
 
 interface ConfirmDialogProps {
     message: string;
+    /** Interpolated into `message`, so the name being acted on can appear. */
+    values?: Record<string, string>;
     confirmLabel?: string;
     cancelLabel?: string;
     onConfirm: () => void;
@@ -12,16 +14,17 @@ interface ConfirmDialogProps {
 
 export function ConfirmDialog({
     message,
+    values,
     confirmLabel = "Подтвердить",
     cancelLabel = "Отмена",
-    onConfirm
+    onConfirm,
 }: ConfirmDialogProps) {
     const { close } = useModalStore();
     const { t } = useTranslation();
 
     return (
         <div className={styles.wrapper}>
-            <p className={styles.message}>{t(message)}</p>
+            <p className={styles.message}>{t(message, values)}</p>
             <div className={styles.buttons}>
                 <Button onClick={() => close()}>{t(cancelLabel)}</Button>
                 <Button

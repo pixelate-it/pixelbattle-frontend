@@ -1,8 +1,9 @@
 import { useEffect, useState } from "preact/hooks";
 import { useLocation } from "preact-iso/router";
 import { useTranslation } from "@hooks";
-import { useNotificationsStore } from "@stores";
+import { useModalStore, useNotificationsStore } from "@stores";
 import { AppFetch } from "@classes";
+import { ConfirmDialog } from "@components";
 import { config } from "@config";
 import type { Tag, TagMember } from "@interfaces";
 import styles from "./index.module.css";
@@ -19,6 +20,7 @@ export function Members({ tag, isOwner, onChange }: MembersProps) {
     const [busy, setBusy] = useState<string | null>(null);
 
     const notify = useNotificationsStore((state) => state.addNotification);
+    const openModal = useModalStore((state) => state.open);
     const { route: navigate } = useLocation();
 
     const load = () =>
@@ -49,6 +51,40 @@ export function Members({ tag, isOwner, onChange }: MembersProps) {
         }
     };
 
+    const transfer = async (member: TagMember) => {
+        setBusy(member.id);
+
+        try {
+            await AppFetch.transferTag(tag.id, member.id);
+            notify({
+                title: t("Теги"),
+                message: t("{{name}} теперь владелец", {
+                    name: member.username,
+                }),
+                type: "success",
+            });
+            await load();
+            await onChange();
+        } catch {
+            // AppFetch already toasted the server's reason.
+        } finally {
+            setBusy(null);
+        }
+    };
+
+    /* Confirmed, unlike a kick: this is the one action here the person doing it
+       cannot undo - only the new owner can hand it back. */
+    const confirmTransfer = (member: TagMember) =>
+        openModal(
+            t("Передача тега"),
+            <ConfirmDialog
+                message="{{name}} станет владельцем тега, а вы — обычным участником. Вернуть его сможет только новый владелец."
+                values={{ name: member.username }}
+                confirmLabel="Передать"
+                onConfirm={() => void transfer(member)}
+            />,
+        );
+
     if (!members) return <p className={styles.state}>{t("Загрузка...")}</p>;
 
     if (members.length === 0) {
@@ -73,14 +109,27 @@ export function Members({ tag, isOwner, onChange }: MembersProps) {
                     {member.id === tag.owner ? (
                         <span className={styles.owner}>{t("Владелец")}</span>
                     ) : isOwner ? (
-                        <button
-                            type="button"
-                            className={styles.kick}
-                            disabled={busy === member.id}
-                            onClick={() => void kick(member)}
-                        >
-                            {t("Исключить")}
-                        </button>
+                        /* Both owner actions live on the row rather than in
+                           Settings: this is where the people are, and handing
+                           the tag over means picking one of them. */
+                        <span className={styles.actions}>
+                            <button
+                                type="button"
+                                className={styles.transfer}
+                                disabled={busy === member.id}
+                                onClick={() => confirmTransfer(member)}
+                            >
+                                {t("Передать")}
+                            </button>
+                            <button
+                                type="button"
+                                className={styles.kick}
+                                disabled={busy === member.id}
+                                onClick={() => void kick(member)}
+                            >
+                                {t("Исключить")}
+                            </button>
+                        </span>
                     ) : null}
                 </li>
             ))}

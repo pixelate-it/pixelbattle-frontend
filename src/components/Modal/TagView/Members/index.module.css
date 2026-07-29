@@ -70,3 +70,33 @@
     opacity: 0.5;
     cursor: default;
 }
+
+/* The owner's two row actions. Transfer is deliberately not danger-red - it is
+   irreversible but not destructive, and coloring both the same would make the
+   riskier one no easier to distinguish. */
+.actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+}
+
+.transfer {
+    appearance: none;
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    font-size: 0.85em;
+    color: var(--gray-text);
+    cursor: pointer;
+}
+
+.transfer:hover:not(:disabled) {
+    color: var(--white);
+}
+
+.transfer:disabled {
+    opacity: 0.5;
+    cursor: default;
+}

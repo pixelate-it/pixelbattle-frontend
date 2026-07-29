@@ -329,7 +329,7 @@
     "Неизвестный игрок": "Unknown player",
     "Игрок уже состоит в другом теге": "That player already belongs to another tag",
 
-    "Цвет": "Colour",
+    "Цвет": "Color",
     "Настройки сохранены": "Settings saved",
     "Способ вступления изменён": "Joining mode changed",
     "Распустить тег": "Disband tag",
@@ -392,5 +392,10 @@
     "Марафон": "Marathon",
     "12 часов между первым и последним пикселем сезона": "12 hours between your first and last pixel of a season",
     "Командный игрок": "Team player",
+    "Передать": "Transfer",
+    "Передача тега": "Transfer tag",
+    "{{name}} теперь владелец": "{{name}} is now the owner",
+    "{{name}} станет владельцем тега, а вы \u2014 обычным участником. Вернуть его сможет только новый владелец.": "{{name}} becomes the tag's owner and you become an ordinary member. Only the new owner can hand it back.",
+
     "Отыграть сезон за команду": "Play a season for a team"
 }
