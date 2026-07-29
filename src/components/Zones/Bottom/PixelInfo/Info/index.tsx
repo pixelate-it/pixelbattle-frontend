@@ -1,7 +1,7 @@
 import type { PixelInfo } from "@interfaces";
 import { useRelativeTime, useTranslation } from "@hooks";
 import { config } from "@config";
-import { dateLocale, formatDate } from "@utils";
+import { dateLocale, formatDate, tagColour } from "@utils";
 import styles from "./index.module.css";
 
 export function Info({ info }: { info: PixelInfo | null | "loading" }) {
@@ -60,7 +60,16 @@ export function Info({ info }: { info: PixelInfo | null | "loading" }) {
                     {author?.username ?? t("Без автора")}
                 </strong>
                 {info.tag && (
-                    <span className={styles.tag}>{info.tag.name}</span>
+                    /* In the team's own colour, run through tagColour first -
+                     * the bar sits on a black panel and a tag is free to be
+                     * black, which would leave the name invisible next to a
+                     * "#" that still rendered. */
+                    <span
+                        className={styles.tag}
+                        style={{ "--tag-color": tagColour(info.tag.colour) }}
+                    >
+                        {info.tag.name}
+                    </span>
                 )}
             </p>
             {placedAt != null && (

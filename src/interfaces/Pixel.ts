@@ -20,6 +20,11 @@ export interface PixelInfo {
     tag:
         | (BaseResponse & {
               name: string;
+              /**
+               * Optional so this can deploy ahead of the backend - an older
+               * server omits it and the chip renders in the default colour.
+               */
+              colour?: string | null;
           })
         | null;
     /**

@@ -1,5 +1,14 @@
 import { Color, type ColorSource } from "pixi.js";
 
+/**
+ * Luminance floor for a colour used as text on the app's backgrounds.
+ *
+ * Contrast against `#000` is `(L + 0.05) / 0.05`, so 0.175 is WCAG AA's 4.5:1
+ * for body text. These are small labels, so the stricter figure is the right
+ * one - the cost is that very dark hues come back noticeably lighter.
+ */
+const MIN_LUMINANCE_ON_DARK = 0.175;
+
 export class AppColor extends Color {
     constructor(value: ColorSource) {
         super(value);
@@ -42,7 +51,57 @@ export class AppColor extends Color {
         }
         h *= 60;
 
-        return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) };
+        return {
+            h: Math.round(h),
+            s: Math.round(s * 100),
+            l: Math.round(l * 100),
+        };
+    }
+
+    /**
+     * Relative luminance, per WCAG 2.
+     *
+     * Not the same thing as HSL lightness: this is weighted for how the eye
+     * actually responds, which is why a pure blue reads far darker than a pure
+     * yellow at identical "lightness".
+     */
+    public get luminance() {
+        const [r, g, b] = this.toUint8RgbArray().map((value) => {
+            const channel = value / 255;
+
+            return channel <= 0.03928
+                ? channel / 12.92
+                : ((channel + 0.055) / 1.055) ** 2.4;
+        });
+
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    }
+
+    /**
+     * The same colour, lightened just enough to be legible on the app's
+     * near-black surfaces.
+     *
+     * Every panel background here is `#000` or close to it, so a user-chosen
+     * colour is free to be invisible - a black tag disappears completely, and
+     * a saturated blue is barely better at 2.4:1. Hue and saturation are kept,
+     * only lightness moves, so a team's colour stays recognisably theirs.
+     *
+     * Black has no hue to preserve and comes back as a grey. That is the
+     * honest answer: it was never going to be legible as itself.
+     */
+    public onDarkSurface(minLuminance = MIN_LUMINANCE_ON_DARK) {
+        if (this.luminance >= minLuminance) return this;
+
+        const { h, s, l } = this.toHsl();
+
+        for (let lightness = l + 1; lightness <= 100; lightness++) {
+            const candidate = new AppColor({ h, s, l: lightness });
+
+            if (candidate.luminance >= minLuminance) return candidate;
+        }
+
+        // Fully saturated hues can top out below the floor; white always clears.
+        return new AppColor("white");
     }
 
     public getReadableColor() {

@@ -8,9 +8,19 @@
 .empty {
     opacity: 0;
 }
+/* The team's own colour, already lifted clear of the black panel by
+   tagColour() - see its note. */
+.tag {
+    color: var(--tag-color, inherit);
+}
+
 .tag::before {
     content: "#";
-    color: var(--grey-text);
+    /* --gray-text, not --grey-text: variables.css only defines the former, so
+       the old spelling fell back to `inherit` and rendered at full brightness.
+       Deliberately not tinted with the tag - the hash is punctuation, and
+       colouring it would make the chip read as part of the nickname. */
+    color: var(--gray-text);
     margin-inline: 5px;
 }
 /* The bottom bar stacks right-aligned, so this sits directly under the author

@@ -6,7 +6,7 @@ import { useTranslation } from "@hooks";
 import { useInfoStore, useProfileStore, useTagsStore } from "@stores";
 import { AppFetch } from "@classes";
 import type { Tag } from "@interfaces";
-import { isValidTagName, TAG_NAME_MAX_LENGTH } from "@utils";
+import { isValidTagName, TAG_NAME_MAX_LENGTH, tagColour } from "@utils";
 import { config } from "@config";
 import { TagCreate } from "./TagCreate";
 import styles from "./index.module.css";
@@ -83,6 +83,13 @@ export function Tags({ opened, onToggle }: TagsProps) {
     const rows = standings?.tags ?? [];
     const total = standings?.pixels.used ?? 0;
 
+    /* The footer exists so your own tag is always reachable. While a search is
+     * showing it anyway - highlighted as yours, one row up - repeating it below
+     * is just the same tag twice. */
+    const ownTagInResults = Boolean(
+        ownTag && results?.some((tag) => tag.id === ownTag.id),
+    );
+
     return (
         <WindowBox title={t("Теги")} onToggle={onToggle}>
             {/* Above the list rather than beside it: the column is narrow, and
@@ -114,7 +121,9 @@ export function Tags({ opened, onToggle }: TagsProps) {
                                 <button
                                     type="button"
                                     className={styles.name}
-                                    style={{ "--tag-color": tag.colour }}
+                                    style={{
+                                        "--tag-color": tagColour(tag.colour),
+                                    }}
                                     onClick={() => navigate(`/tags/${tag.id}`)}
                                 >
                                     {tag.name}
@@ -150,7 +159,7 @@ export function Tags({ opened, onToggle }: TagsProps) {
                             <button
                                 type="button"
                                 className={styles.name}
-                                style={{ "--tag-color": tag.colour }}
+                                style={{ "--tag-color": tagColour(tag.colour) }}
                                 onClick={() => navigate(`/tags/${tag.id}`)}
                             >
                                 {tag.name ?? t("Без тега")}
@@ -179,25 +188,31 @@ export function Tags({ opened, onToggle }: TagsProps) {
             {/* The way in. Without it a freshly founded tag is unreachable:
                 it holds no pixels, so it never appears in the standings
                 above - not even for the person who created it. */}
-            <div className={styles.footer}>
-                {!viewer ? (
-                    <p className={styles.hint}>
-                        {t("Войдите, чтобы создать или выбрать тег")}
-                    </p>
-                ) : ownTag ? (
-                    <button
-                        type="button"
-                        className={styles.mine}
-                        style={{ "--tag-color": ownTag.colour }}
-                        onClick={() => navigate(`/tags/${ownTag.id}`)}
-                    >
-                        <span className={styles.mineLabel}>{t("Ваш тег")}</span>
-                        <span className={styles.mineName}>{ownTag.name}</span>
-                    </button>
-                ) : (
-                    <TagCreate />
-                )}
-            </div>
+            {!ownTagInResults && (
+                <div className={styles.footer}>
+                    {!viewer ? (
+                        <p className={styles.hint}>
+                            {t("Войдите, чтобы создать или выбрать тег")}
+                        </p>
+                    ) : ownTag ? (
+                        <button
+                            type="button"
+                            className={styles.mine}
+                            style={{ "--tag-color": tagColour(ownTag.colour) }}
+                            onClick={() => navigate(`/tags/${ownTag.id}`)}
+                        >
+                            <span className={styles.mineLabel}>
+                                {t("Ваш тег")}
+                            </span>
+                            <span className={styles.mineName}>
+                                {ownTag.name}
+                            </span>
+                        </button>
+                    ) : (
+                        <TagCreate />
+                    )}
+                </div>
+            )}
         </WindowBox>
     );
 }
