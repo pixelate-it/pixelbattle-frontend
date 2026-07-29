@@ -1,8 +1,9 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { useModalStore } from "@stores";
 import { useTranslation } from "@hooks";
 import { AppFetch } from "@classes";
-import { Button, TextField } from "@components";
+import { Button, Checkbox, TextField } from "@components";
+import { dateLocale } from "@utils";
 import styles from "./index.module.css";
 
 const PRESETS = [
@@ -11,19 +12,78 @@ const PRESETS = [
     { label: "7 дней", days: 7 },
     { label: "14 дней", days: 14 },
     { label: "30 дней", days: 30 },
-    { label: "Навсегда", days: null }
+    { label: "Навсегда", days: null },
 ];
+
+/* Windows the rollback route accepts - ROLLBACK_MAX_HOURS caps it at 24 by
+ * default, so nothing offered here can be refused out of hand. */
+const ROLLBACK_PRESETS = [
+    { label: "1 час", hours: 1 },
+    { label: "3 часа", hours: 3 },
+    { label: "6 часов", hours: 6 },
+    { label: "12 часов", hours: 12 },
+    { label: "24 часа", hours: 24 },
+];
+
+/* Each preview is a full replay of the season recording on the server, so
+ * clicking through the presets must not fire one per click. */
+const PREVIEW_DEBOUNCE_MS = 500;
 
 interface BanFormProps {
     userId: string;
 }
 
+/**
+ * Bans a player, optionally reverting what they painted first.
+ *
+ * The two live together because they are one decision in practice - a ban stops
+ * the next pixel, the rollback deals with the ones already on the canvas, and a
+ * moderator reaching for one almost always wants to consider the other.
+ *
+ * The pixel count is fetched before anything is applied and shown next to the
+ * button. It is the only warning between "revert this vandal" and "erase an
+ * afternoon of somebody else's art", so it is never skipped.
+ */
 export function BanForm({ userId }: BanFormProps) {
     const [reason, setReason] = useState("");
     const [customDays, setCustomDays] = useState("");
     const [selected, setSelected] = useState<number | null>(1);
+    const [rollback, setRollback] = useState(false);
+    const [hours, setHours] = useState(3);
+    const [preview, setPreview] = useState<number | null>(null);
+    const [previewFailed, setPreviewFailed] = useState(false);
+    const [busy, setBusy] = useState(false);
     const { close } = useModalStore();
-    const { t } = useTranslation();
+    const { t, locale } = useTranslation();
+
+    useEffect(() => {
+        if (!rollback) {
+            setPreview(null);
+            return;
+        }
+
+        // Stale the moment the window changes, so blank it rather than leave a
+        // count that describes a different period next to the button.
+        setPreview(null);
+        setPreviewFailed(false);
+
+        let live = true;
+
+        const timer = setTimeout(() => {
+            AppFetch.rollbackUser({ id: userId, hours, apply: false })
+                .then((result) => live && setPreview(result.pixels))
+                /* Never leave it reading "Считаем..." - a rate-limited or
+                 * failed preview has to say so, or the moderator waits for a
+                 * number that is not coming. AppFetch has already toasted the
+                 * reason. */
+                .catch(() => live && setPreviewFailed(true));
+        }, PREVIEW_DEBOUNCE_MS);
+
+        return () => {
+            live = false;
+            clearTimeout(timer);
+        };
+    }, [rollback, hours, userId]);
 
     const handleSubmit = async () => {
         const days = customDays !== "" ? parseInt(customDays) : selected;
@@ -31,8 +91,27 @@ export function BanForm({ userId }: BanFormProps) {
         const until =
             days !== null ? Date.now() + days * 86_400_000 : undefined;
 
-        await AppFetch.banUser(userId, reason || null, until);
-        close();
+        setBusy(true);
+
+        try {
+            // Ban first: it stops the next pixel while the revert is running.
+            await AppFetch.banUser(userId, reason || null, until);
+
+            if (rollback) {
+                /* `ban: false` - they are already banned by the call above, and
+                 * that one is what allows a permanent term. */
+                await AppFetch.rollbackUser({
+                    id: userId,
+                    hours,
+                    apply: true,
+                    ban: false,
+                });
+            }
+
+            close();
+        } finally {
+            setBusy(false);
+        }
     };
 
     return (
@@ -64,7 +143,7 @@ export function BanForm({ userId }: BanFormProps) {
                                 background:
                                     selected === days && customDays === ""
                                         ? "var(--danger)"
-                                        : "transparent"
+                                        : "transparent",
                             }}
                         >
                             {t(label)}
@@ -82,8 +161,58 @@ export function BanForm({ userId }: BanFormProps) {
                     />
                 </div>
             </div>
-            <Button onClick={handleSubmit} type="danger">
-                {t("Забанить")}
+
+            <div className={styles.block}>
+                <Checkbox
+                    name="ban-rollback"
+                    syncValue={rollback}
+                    onChange={setRollback}
+                >
+                    {t("Откатить пиксели игрока")}
+                </Checkbox>
+
+                {rollback && (
+                    <>
+                        <div className={styles.presets}>
+                            {ROLLBACK_PRESETS.map((preset) => (
+                                <button
+                                    key={preset.hours}
+                                    className={styles.preset}
+                                    onClick={() => setHours(preset.hours)}
+                                    style={{
+                                        borderColor:
+                                            hours === preset.hours
+                                                ? "var(--danger)"
+                                                : "var(--border)",
+                                        background:
+                                            hours === preset.hours
+                                                ? "var(--danger)"
+                                                : "transparent",
+                                    }}
+                                >
+                                    {t(preset.label)}
+                                </button>
+                            ))}
+                        </div>
+                        <div className={styles.preview}>
+                            {previewFailed
+                                ? t("Не удалось посчитать — попробуйте ещё раз")
+                                : preview === null
+                                  ? t("Считаем...")
+                                  : preview === 0
+                                    ? t("В этом периоде нет его пикселей")
+                                    : t("Будет откачено {{count}} пикс.", {
+                                          count: preview.toLocaleString(
+                                              dateLocale(locale),
+                                          ),
+                                      })}
+                        </div>
+                    </>
+                )}
+            </div>
+
+            <Button onClick={handleSubmit} type="danger" disabled={busy}>
+                {rollback ? t("Забанить и откатить") : t("Забанить")}
             </Button>
         </div>
     );

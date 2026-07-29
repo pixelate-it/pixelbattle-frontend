@@ -1,6 +1,6 @@
 import { useState, useEffect } from "preact/hooks";
 import { useLocation } from "preact-iso/router";
-import { BanForm, Button, ConfirmDialog, RollbackForm } from "@components";
+import { BanForm, Button, ConfirmDialog } from "@components";
 import { useProfileStore, useModalStore } from "@stores";
 import { UserRole, type Ban, type ProfileInfo } from "@interfaces";
 import { useDocumentTitle, useTranslation } from "@hooks";
@@ -288,31 +288,10 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                     {t("Забанить")}
                                 </Button>
                             )}
-                        {/* Separate from the ban button, and offered whether
-                            or not they are already banned: a ban stops the
-                            next pixel, a rollback undoes the last few hours,
-                            and either can be wanted without the other. */}
-                        {user &&
-                            user.id !== resolvedProfile.id &&
-                            user.role >= UserRole.Moderator &&
-                            user.role > resolvedProfile.role && (
-                                <Button
-                                    onClick={() =>
-                                        open(
-                                            "Откат пикселей",
-                                            <RollbackForm
-                                                userId={resolvedProfile.id}
-                                                banned={Boolean(
-                                                    resolvedProfile.banned,
-                                                )}
-                                            />,
-                                        )
-                                    }
-                                    type="danger"
-                                >
-                                    {t("Откатить пиксели")}
-                                </Button>
-                            )}
+                        {/* Rolling pixels back lives inside the ban form
+                            rather than beside it - the two are one decision in
+                            practice, and a second destructive button here read
+                            as a separate, unrelated thing to try. */}
                         {user &&
                             resolvedProfile.banned &&
                             user.id !== resolvedProfile.id &&

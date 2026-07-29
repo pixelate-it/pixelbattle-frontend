@@ -24,3 +24,14 @@
         font-size: 16px;
     }
 }
+
+/* The pixel count sits directly above the submit button and has to read as a
+   warning, not as a status line - it is the only thing between a targeted
+   revert and erasing an afternoon of somebody else's art. */
+.preview {
+    padding: 8px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--danger);
+    background: color-mix(in srgb, var(--danger) 12%, transparent);
+    font-size: 0.9em;
+}
