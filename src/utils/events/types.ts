@@ -37,8 +37,12 @@ export type Events = {
     "socket:batch": { pixels: { id: number; color: number }[] };
     "socket:fill": FillArea;
 
-    // The store assigns the id and the lifetime when it raises the entry.
-    "ui:notify": Omit<NotificationInfo, "id" | "duration">;
+    /* The store assigns the id, and the lifetime too unless one is given
+     * here - `duration: 0` keeps the notice up until it is dismissed, which
+     * is what a connection that will not come back needs: there is nothing
+     * left to explain the dead tab once the toast has faded. */
+    "ui:notify": Omit<NotificationInfo, "id" | "duration"> &
+        Partial<Pick<NotificationInfo, "duration">>;
     "ui:profile_pick": Point;
 
     "place:key_up": PlaceKeyEvent;

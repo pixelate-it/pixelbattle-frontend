@@ -10,6 +10,7 @@ import { AppWebSocket } from "./AppWebSocket";
 import { AppFetch } from "./AppFetch";
 import { AppColor } from "./AppColor";
 import { WebSocketStatus, WebSocketError } from "@interfaces";
+import { ClientNotificationMap } from "@utils";
 import { bus } from "@utils/events";
 import { usePlaceStore } from "@stores";
 import { config } from "@config";
@@ -330,6 +331,25 @@ describe("AppWebSocket", () => {
 
         expect(errors).toEqual([WebSocketError.DUPLICATE]);
         expect(FakeWebSocket.instances).toHaveLength(1);
+    });
+
+    it("raises a notice that does not expire when another tab takes the session over", async () => {
+        const ws = new AppWebSocket();
+        const socket = await connectAndSolve(ws);
+        const notifications: { duration?: number }[] = [];
+        bus.on("ui:notify", (n) => notifications.push(n));
+
+        socket.close(SocketCloseCode.DUPLICATE_SESSION);
+        await vi.runOnlyPendingTimersAsync();
+
+        // This tab never reconnects, so a notice that faded out would leave
+        // nothing on screen to explain why the canvas stopped responding.
+        expect(notifications).toHaveLength(1);
+        expect(notifications[0]).toMatchObject({
+            ...ClientNotificationMap.DuplicateSession,
+            type: "error",
+            duration: 0,
+        });
     });
 
     it("reconnects (without surfacing a connection error) on a session-rotation (1012) close", async () => {

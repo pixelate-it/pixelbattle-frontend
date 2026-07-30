@@ -314,8 +314,19 @@ export class AppWebSocket {
 
         switch (event.code) {
             case SocketCloseCode.DUPLICATE_SESSION:
+                // One player, one socket: another tab or browser has taken
+                // this session over. Reconnecting would only take it back and
+                // leave the two fighting, so this tab stays down - which it
+                // used to do in complete silence, looking like the canvas had
+                // simply frozen. The notice has no expiry because nothing is
+                // coming to replace it; only a reload revives this tab.
                 bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.DUPLICATE);
+                bus.emit("ui:notify", {
+                    ...ClientNotificationMap.DuplicateSession,
+                    type: "error",
+                    duration: 0,
+                });
                 return;
             case 1001:
                 bus.emit("socket:status", WebSocketStatus.CLOSED);

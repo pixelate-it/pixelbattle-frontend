@@ -153,6 +153,11 @@ export const ClientNotificationMap: NotificationMap = {
         title: "Временная блокировка",
         message: "Слишком много запросов, подождите немного",
     },
+    DuplicateSession: {
+        title: "Игра открыта в другой вкладке",
+        message:
+            "Один игрок — одно подключение. Обновите страницу, чтобы играть здесь",
+    },
     SnapshotSuccess: {
         title: "Снимок холста",
         message: "Снимок сохранено в буфер обмена",

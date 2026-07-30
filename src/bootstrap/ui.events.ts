@@ -4,8 +4,11 @@ import { bus } from "@utils/events";
 import { AppFetch } from "@classes";
 import { ProfileView } from "@components";
 
-bus.on("ui:notify", ({ message, title, type }) => {
-    useNotificationsStore.getState().addNotification({ message, title, type });
+bus.on("ui:notify", ({ message, title, type, duration }) => {
+    // `undefined` falls through to addNotification's own default lifetime.
+    useNotificationsStore
+        .getState()
+        .addNotification({ message, title, type }, duration);
 });
 
 // preact-iso has no imperative navigate export usable outside a component -
