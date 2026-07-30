@@ -2,9 +2,39 @@ import { Point, type Size } from "pixi.js";
 import { create } from "zustand";
 import { usePlaceStore } from "./place";
 import { useNotificationsStore } from "./notifications";
-import { ClientNotificationMap } from "@utils";
+import { ClientNotificationMap, clampSnapshotScale } from "@utils";
+import type { NotificationsState } from "./notifications";
 import { AppFetch } from "@classes";
 import { useProfileStore } from "./profile";
+
+/**
+ * The multiplier a render may actually use, telling the user when it had to
+ * come down.
+ *
+ * The guard lives here, next to the allocation, rather than only in the field
+ * that sets the multiplier: the multiplier lasts for the life of the page
+ * while its ceiling is recomputed per selection, so a value that was legal for
+ * a small detail is still sitting there when the whole canvas is selected
+ * next. Unclamped that asks for a canvas no browser will allocate, and the
+ * snapshot comes out empty with nothing said about it.
+ */
+function safeScaleFor(
+    requested: number,
+    size: Size,
+    addNotification: NotificationsState["addNotification"]
+): number {
+    const safe = clampSnapshotScale(requested, size);
+
+    if (safe !== requested) {
+        useSnapshotStore.setState({ scale: safe });
+        addNotification({
+            ...ClientNotificationMap.SnapshotScaleClamped,
+            type: "error"
+        });
+    }
+
+    return safe;
+}
 
 export type SnapshotStep =
     | "disabled"
@@ -206,12 +236,12 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
     },
     async toClipboard() {
         const image = usePlaceStore.getState().image;
-        const { selection, scale } = get();
+        const { selection, scale: requested } = get();
         const { addNotification } = useNotificationsStore.getState();
 
-        if (scale <= 0) {
+        if (requested <= 0) {
             addNotification({
-                ...ClientNotificationMap.SnapshotWrongArgs,
+                ...ClientNotificationMap.SnapshotNegativeScale,
                 type: "error"
             });
             return;
@@ -220,6 +250,8 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
         const { pos: position, size } = selection;
 
         if (!image) return;
+
+        const scale = safeScaleFor(requested, size, addNotification);
 
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d")!;
@@ -259,21 +291,23 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
     },
     async toFile() {
         const image = usePlaceStore.getState().image;
-        const { selection, scale } = get();
+        const { selection, scale: requested } = get();
 
         const { pos: position, size } = selection;
 
         const { addNotification } = useNotificationsStore.getState();
 
-        if (scale <= 0) {
+        if (requested <= 0) {
             addNotification({
-                ...ClientNotificationMap.SnapshotWrongArgs,
+                ...ClientNotificationMap.SnapshotNegativeScale,
                 type: "error"
             });
             return;
         }
 
         if (!image) return;
+
+        const scale = safeScaleFor(requested, size, addNotification);
 
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d")!;

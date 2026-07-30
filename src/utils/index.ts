@@ -5,6 +5,7 @@ export * from "./notificationMap";
 export * from "./numericField";
 export * from "./relativeTime";
 export * from "./RttTracker";
+export * from "./snapshotScale";
 export * from "./tag";
 export * from "./username";
 export * from "./viewParams";

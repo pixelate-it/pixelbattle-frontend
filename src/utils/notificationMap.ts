@@ -170,6 +170,11 @@ export const ClientNotificationMap: NotificationMap = {
         title: "Снимок холста",
         message: "Указан множитель меньше нуля или равный нулю",
     },
+    SnapshotScaleClamped: {
+        title: "Множитель уменьшен",
+        message:
+            "Для выделенной области он был слишком большим — снимок сохранён с максимально возможным",
+    },
     SnapshotAvatarWrongShape: {
         title: "Аватар должен быть квадратом",
         message: "Ну а как иначе-то?",

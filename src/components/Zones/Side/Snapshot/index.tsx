@@ -1,10 +1,9 @@
 import { useModalStore, useSnapshotStore } from "@stores";
 import { WindowBox, Button, ConfirmDialog, TextField } from "@components";
 import { useTranslation } from "@hooks";
-import { draftValue, settleDraft } from "@utils";
+import { draftValue, safeSnapshotScale, settleDraft } from "@utils";
 import styles from "./index.module.css";
-import type { Size } from "pixi.js";
-import { useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 
 interface SnapshotProps {
     onToggle?: (opened: boolean) => void;
@@ -34,18 +33,6 @@ export const Snapshot = ({ onToggle }: SnapshotProps) => {
     //     return Math.max(maxWidth, maxHeight);
     // }
 
-    function getSafeScale(
-        sourceSize: Size,
-        maxBytes = 128 * 1024 * 1024
-    ): number {
-        const baseBytes = sourceSize.width * sourceSize.height * 4;
-
-        if (baseBytes === 0) return 0;
-
-        const maxScale = Math.sqrt(maxBytes / baseBytes);
-        return Math.floor(maxScale * 100) / 100;
-    }
-
     function size(step: string) {
         if (!["first_capture", "capturing"].includes(step)) return;
 
@@ -56,7 +43,7 @@ export const Snapshot = ({ onToggle }: SnapshotProps) => {
     }
 
     const safeScale = useMemo(() => {
-        const v = getSafeScale(snapshot.selection.size);
+        const v = safeSnapshotScale(snapshot.selection.size);
         if (v === 0) return 100;
         return v;
     }, [snapshot.selection]);
@@ -74,6 +61,18 @@ export const Snapshot = ({ onToggle }: SnapshotProps) => {
      * bounded value fed back into a field mid-edit leaves only the bounds
      * reachable (see @utils' numericField). */
     const [scaleDraft, setScaleDraft] = useState(String(snapshot.scale));
+
+    /* Selecting a larger region lowers the ceiling under a multiplier that was
+     * legal for the last one. The store clamps before it renders anything, so
+     * this is about the field agreeing with what will happen rather than about
+     * safety - a box still advertising x579 is a promise nothing will keep.
+     * Downwards only: a bigger ceiling is not a reason to touch what is set. */
+    useEffect(() => {
+        if (snapshot.scale <= scaleBounds.max) return;
+
+        snapshot.setScale(scaleBounds.max);
+        setScaleDraft(String(scaleBounds.max));
+    }, [scaleBounds.max]);
 
     return (
         <WindowBox title={t("Снимок холста")} onToggle={onToggle}>
