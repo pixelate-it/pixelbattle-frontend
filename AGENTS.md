@@ -132,6 +132,6 @@ The admin panel is Admin-only (it guards on `useProfileStore`) and covers game s
 
 ## Deployment
 
-Deploys are manual via GitHub Actions (`workflow_dispatch` on `.github/workflows/commit.yml`), choosing a `next` or `prod` Cloudflare Pages target. The workflow checks out submodules, runs `buf generate`, builds with `yarn build`, and deploys `dist/` with `wrangler`. `VITE_BACKEND` is hardcoded to `https://api.pixelbattle.fun` in that workflow — local `.env` values do not apply to deployed builds.
+Deploys are manual via GitHub Actions (`workflow_dispatch` on `.github/workflows/commit.yml`), choosing a `next` or `prod` Cloudflare Pages target. The workflow checks out submodules, runs `buf generate`, builds with `yarn build`, and deploys `dist/` with `wrangler`. `VITE_BACKEND` comes from the workflow's `backend` input (defaulting to `https://api.pixelbattle.fun`), so a tester build can be pointed at a staging API — local `.env` values do not apply to deployed builds. It is baked into the bundle at build time, which makes it a property of the build rather than of the Pages project it lands on. Whichever backend it names must carry a `FRONTEND_URL` equal to the origin the build is served from: the backend permits exactly one CORS origin and rejects a WebSocket upgrade from any other.
 
 Separately, `.github/workflows/test.yml` runs the vitest suite (see Testing above) on every PR and push to `next`/`main` — it is CI verification, not a deploy.

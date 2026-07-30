@@ -11,6 +11,11 @@ on:
         options:
           - next
           - prod
+      backend:
+        description: "Backend origin the build talks to, e.g. a staging API for testers"
+        required: true
+        default: "https://api.pixelbattle.fun"
+        type: string
 
 permissions:
   contents: read
@@ -19,7 +24,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      VITE_BACKEND: "https://api.pixelbattle.fun"
+      # Baked into the bundle at build time, so it is a property of the build
+      # rather than of the Pages project it lands on - a next deploy pointed
+      # at the prod API is indistinguishable from prod to the browser.
+      VITE_BACKEND: ${{ github.event.inputs.backend }}
       NODE_VERSION: "26.5"
     steps:
       - uses: actions/checkout@v7
