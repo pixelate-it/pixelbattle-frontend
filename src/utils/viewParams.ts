@@ -1,3 +1,5 @@
+import { round } from "es-toolkit";
+
 /**
  * The shareable camera position: `?x=6&y=6&zoom=12`.
  *
@@ -59,8 +61,9 @@ export function writeViewParams(view: ViewParams, search = ""): string {
     params.set("y", String(Math.round(view.y)));
 
     if (view.zoom !== undefined && view.zoom > 0) {
-        // Trailing zeroes back off via Number(): 12.00 -> "12", 12.30 -> "12.3"
-        params.set("zoom", String(Number(view.zoom.toFixed(ZOOM_PRECISION))));
+        // round() returns a number, so trailing zeroes never appear in the
+        // first place: 12.00 -> "12", 12.30 -> "12.3"
+        params.set("zoom", String(round(view.zoom, ZOOM_PRECISION)));
     } else {
         params.delete("zoom");
     }
