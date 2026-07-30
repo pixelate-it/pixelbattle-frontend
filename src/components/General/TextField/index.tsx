@@ -4,6 +4,12 @@ interface TextFieldProps {
     placeholder: string;
     value?: string;
     onInput: (value: string) => void;
+    /**
+     * Fires when editing ends. A bounded field needs this: enforcing the
+     * bounds on every keystroke makes the field impossible to type into (see
+     * `@utils`' numericField), so the correction belongs here instead.
+     */
+    onBlur?: (value: string) => void;
     min?: number;
     max?: number;
     type?: "text" | "number" | "datetime-local";
@@ -14,6 +20,7 @@ interface TextFieldProps {
 export const TextField = ({
     placeholder,
     onInput,
+    onBlur,
     min,
     max,
     type = "text",
@@ -34,6 +41,7 @@ export const TextField = ({
             value={value}
             placeholder={placeholder}
             onInput={(event) => onInput(event.currentTarget.value)}
+            onBlur={(event) => onBlur?.(event.currentTarget.value)}
             defaultValue={defaultValue}
             disabled={disabled}
             minLength={isText ? min : undefined}

@@ -7,8 +7,9 @@ import {
     useWebsocketStore
 } from "@stores";
 import { useIsTouchDevice, useTranslation } from "@hooks";
-import { SUPPORTED_LOCALES } from "@utils";
+import { SUPPORTED_LOCALES, draftValue, settleDraft } from "@utils";
 import { config } from "@config";
+import { useState } from "preact/hooks";
 import { KeyBindsModalBody } from "./KeyBindsModalBody";
 
 const LOCALE_NAMES = {
@@ -23,6 +24,19 @@ export function SettingsBody() {
     const settings = useSettingsStore();
     const isTouchDevice = useIsTouchDevice();
     const { t, locale, setLocale } = useTranslation();
+
+    /* The delay box is typed into, so it cannot render straight from the
+     * store: the store clamps to [minMs, maxMs], and feeding a clamped value
+     * back into a field being edited leaves only the two bounds reachable.
+     * The draft is what the user sees; the store gets a value once one is
+     * actually valid, and the bounds are applied when editing ends. */
+    const durationBounds = {
+        min: config.longPressPicker.minMs,
+        max: config.longPressPicker.maxMs,
+    };
+    const [durationDraft, setDurationDraft] = useState(
+        String(settings.longPressPicker.durationMs)
+    );
 
     return (
         <div className={styles.wrapper}>
@@ -53,15 +67,32 @@ export function SettingsBody() {
                             <TextField
                                 placeholder={t("мс")}
                                 type="number"
-                                min={config.longPressPicker.minMs}
-                                max={config.longPressPicker.maxMs}
-                                value={settings.longPressPicker.durationMs + ""}
+                                min={durationBounds.min}
+                                max={durationBounds.max}
+                                value={durationDraft}
                                 onInput={(value) => {
-                                    if (!isNaN(value as any)) {
+                                    setDurationDraft(value);
+
+                                    const valid = draftValue(
+                                        value,
+                                        durationBounds
+                                    );
+                                    if (valid !== null)
                                         settings.setLongPressPickerDuration(
-                                            Number(value)
+                                            valid
                                         );
-                                    }
+                                }}
+                                onBlur={(value) => {
+                                    const settled = settleDraft(
+                                        value,
+                                        settings.longPressPicker.durationMs,
+                                        durationBounds
+                                    );
+
+                                    settings.setLongPressPickerDuration(
+                                        settled
+                                    );
+                                    setDurationDraft(String(settled));
                                 }}
                             />
                         </div>
