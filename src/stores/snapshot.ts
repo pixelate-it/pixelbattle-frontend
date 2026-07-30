@@ -30,6 +30,7 @@ export interface SnapshotState {
 
     setStep: (step: SnapshotStep) => void;
     setEmpty: (isEmpty: boolean) => void;
+    setScale: (scale: number) => void;
     setSelectionPos: (pos: Point) => void;
     setSelectionSize: (size: Size) => void;
 
@@ -111,6 +112,12 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
     },
     setStep(currentStep) {
         set({ currentStep });
+    },
+    /* The scale used to be assigned straight onto the state object from the
+     * component. Reads through get() happened to see it, but no subscriber was
+     * ever notified, so nothing re-rendered on a change. */
+    setScale(scale) {
+        set({ scale });
     },
 
     setSelectionPos(pos) {

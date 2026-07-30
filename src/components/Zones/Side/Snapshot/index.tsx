@@ -1,9 +1,10 @@
 import { useModalStore, useSnapshotStore } from "@stores";
 import { WindowBox, Button, ConfirmDialog, TextField } from "@components";
 import { useTranslation } from "@hooks";
+import { draftValue, settleDraft } from "@utils";
 import styles from "./index.module.css";
 import type { Size } from "pixi.js";
-import { useMemo } from "preact/hooks";
+import { useMemo, useState } from "preact/hooks";
 
 interface SnapshotProps {
     onToggle?: (opened: boolean) => void;
@@ -59,6 +60,20 @@ export const Snapshot = ({ onToggle }: SnapshotProps) => {
         if (v === 0) return 100;
         return v;
     }, [snapshot.selection]);
+
+    /* What the box may settle on. The ceiling is floored because a whole
+     * multiplier is what the snapshot is actually rendered at, and kept at 1
+     * or more so a selection too large to upscale still leaves a usable
+     * field rather than a range no number satisfies. */
+    const scaleBounds = useMemo(
+        () => ({ min: 1, max: Math.max(1, Math.floor(safeScale)) }),
+        [safeScale]
+    );
+
+    /* Typed into, so it renders from a draft rather than from the store - a
+     * bounded value fed back into a field mid-edit leaves only the bounds
+     * reachable (see @utils' numericField). */
+    const [scaleDraft, setScaleDraft] = useState(String(snapshot.scale));
 
     return (
         <WindowBox title={t("Снимок холста")} onToggle={onToggle}>
@@ -117,19 +132,26 @@ export const Snapshot = ({ onToggle }: SnapshotProps) => {
                 <p class={styles.label}>{t("Множитель масштаба")}</p>
                 <TextField
                     placeholder={t("Кратно")}
-                    onInput={(ivo: string) => {
-                        if (!isNaN(ivo as any)) {
-                            const v = Number(ivo);
-                            const safe = Math.floor(
-                                getSafeScale(snapshot.selection.size)
-                            );
-                            snapshot.scale = v > safe ? safe : v;
-                        }
+                    onInput={(value: string) => {
+                        setScaleDraft(value);
+
+                        const valid = draftValue(value, scaleBounds);
+                        if (valid !== null) snapshot.setScale(valid);
+                    }}
+                    onBlur={(value: string) => {
+                        const settled = settleDraft(
+                            value,
+                            snapshot.scale,
+                            scaleBounds
+                        );
+
+                        snapshot.setScale(settled);
+                        setScaleDraft(String(settled));
                     }}
                     type="number"
-                    min={1}
-                    max={safeScale}
-                    value={snapshot.scale + ""}
+                    min={scaleBounds.min}
+                    max={scaleBounds.max}
+                    value={scaleDraft}
                 ></TextField>
             </div>
         </WindowBox>
