@@ -321,6 +321,15 @@ export class AppWebSocket {
                 bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.AWAY);
                 return;
+            // Server-side protocol rejections (unacceptable data, malformed
+            // payload, policy violation). Every one of these also costs a
+            // strike against our IP on the backend, so reconnecting straight
+            // into the same rejection is how a single bad frame turns into an
+            // escalating anti-bot lockout for the whole address - including
+            // any other tab or browser the user has open. Surface it and stop;
+            // the condition needs a reload, not a retry.
+            case 1003:
+            case 1007:
             case 1008:
                 bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.PROTOCOL);

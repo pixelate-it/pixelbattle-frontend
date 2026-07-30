@@ -363,6 +363,25 @@ describe("AppWebSocket", () => {
         expect(FakeWebSocket.instances).toHaveLength(1);
     });
 
+    it.each([1003, 1007, 1008])(
+        "does not reconnect into a server-side protocol rejection (%i)",
+        async (code) => {
+            const ws = new AppWebSocket();
+            const socket = await connectAndSolve(ws);
+            const errors: (WebSocketError | null)[] = [];
+            bus.on("socket:error", (e) => errors.push(e));
+
+            socket.close(code);
+            await vi.runOnlyPendingTimersAsync();
+
+            // Each of these closes costs the IP a strike on the backend, so a
+            // retry loop here is what turns one bad frame into an anti-bot
+            // lockout for every tab sharing the address.
+            expect(errors).toEqual([WebSocketError.PROTOCOL]);
+            expect(FakeWebSocket.instances).toHaveLength(1);
+        },
+    );
+
     it("reconnects with exponential backoff after a 4000 close", async () => {
         const ws = new AppWebSocket();
         await connectAndSolve(ws);
