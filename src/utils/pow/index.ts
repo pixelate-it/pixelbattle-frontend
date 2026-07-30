@@ -10,7 +10,9 @@ export function solvePoW(
         worker.postMessage({ challenge, difficulty });
 
         worker.onmessage = ({ data }) => {
-            resolve(data.nonce);
+            if (data.error) reject(new Error(data.error));
+            else resolve(data.nonce);
+
             worker.terminate();
         };
 
