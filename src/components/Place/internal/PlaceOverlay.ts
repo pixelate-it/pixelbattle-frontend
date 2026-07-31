@@ -1,6 +1,7 @@
 import { FederatedPointerEvent, Point, Sprite, Texture } from "pixi.js";
 import { OverlayViewMode, useOverlayStore, type OverlayState } from "@stores";
 import type { Viewport } from "pixi-viewport";
+import { applyViewportLock } from "./viewportLock";
 
 export class PlaceOverlay extends Sprite {
     id: number;
@@ -41,7 +42,8 @@ export class PlaceOverlay extends Sprite {
     private onDragEnd() {
         this.dragging = false;
         this.alpha = 1;
-        this.viewport.plugins.resume("drag");
+        // Not resume("drag"): that also releases the canvas lock, if it is on.
+        applyViewportLock(this.viewport);
         this.position.x = Math.round(this.x);
         this.position.y = Math.round(this.y);
 

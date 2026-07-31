@@ -9,6 +9,7 @@ import {
     type Size
 } from "pixi.js";
 import { Boundary, PlaceSnapshot } from ".";
+import { applyViewportLock } from "../viewportLock";
 import { config } from "@config";
 import { clamp } from "es-toolkit";
 
@@ -157,7 +158,8 @@ export class Snapshot extends Sprite {
 
     private onDragEnd(ev: FederatedPointerEvent) {
         this.dragging = false;
-        this.viewport.plugins.resume("drag");
+        // Not resume("drag"): that also releases the canvas lock, if it is on.
+        applyViewportLock(this.viewport);
         this.boundary = undefined;
         this.position.x = Math.round(this.x);
         this.position.y = Math.round(this.y);

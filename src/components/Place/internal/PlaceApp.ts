@@ -7,6 +7,7 @@ import type { AppImage } from "@classes";
 import { readViewParams, writeViewParams } from "@utils";
 import { bus } from "@utils/events";
 import { PlaceContainer } from "./PlaceContainer";
+import { applyViewportLock } from "./viewportLock";
 import { config } from "@config";
 
 /* Long enough that a drag or a decelerate settles into a single URL write,
@@ -19,6 +20,7 @@ export class PlaceApp {
     public container: PlaceContainer | null = null;
 
     private cameraSync?: DebouncedFunction<() => void>;
+    private unlisten: (() => void) | null = null;
 
     private readonly onReload = (image: AppImage) => {
         // The world *is* the canvas, so an expansion has to widen the
@@ -36,19 +38,14 @@ export class PlaceApp {
         this.app = app;
         this.viewport = viewport;
 
-        usePickerStore.subscribe((event, prev) => {
-            if (prev.isEnabled.lock !== event.isEnabled.lock) {
-                if (event.isEnabled.lock) {
-                    this.viewport.plugins.pause("drag");
-                    this.viewport.plugins.pause("wheel");
-                    this.viewport.plugins.pause("pinch");
-                }
-                if (!event.isEnabled.lock) {
-                    this.viewport.plugins.resume("drag");
-                    this.viewport.plugins.resume("wheel");
-                    this.viewport.plugins.resume("pinch");
-                }
-            }
+        /* Applied here and not only on change: the store outlives the canvas,
+         * so a viewport built after the lock was switched on - a remount, a
+         * reload - would otherwise come up moving under a lit button. */
+        applyViewportLock(this.viewport);
+
+        this.unlisten = usePickerStore.subscribe((event, prev) => {
+            if (prev.isEnabled.lock !== event.isEnabled.lock)
+                applyViewportLock(this.viewport);
         });
         usePickerStore.getState().subOnKeyboard();
         bus.on("place:reload", this.onReload);
@@ -210,6 +207,11 @@ export class PlaceApp {
     destroy() {
         window.removeEventListener("resize", this.onResize);
         bus.off("place:reload", this.onReload);
+
+        /* Left subscribed, this outlives the viewport it closes over and
+         * pauses plugins on a destroyed one after the next remount. */
+        this.unlisten?.();
+        this.unlisten = null;
 
         if (this.cameraSync) {
             this.cameraSync.cancel();
