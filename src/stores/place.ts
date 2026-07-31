@@ -4,6 +4,7 @@ import { AppFetch, AppImage } from "@classes";
 import { PlaceContainer } from "@place-internal";
 import { bus } from "@utils/events";
 import { config } from "@config";
+import { useTimeTravelStore } from "./timetravel";
 
 export interface PlaceState {
     image: AppImage | null;
@@ -46,8 +47,24 @@ async function doFetchImage(
     const { image } = get();
 
     if (image) {
+        /* A live snapshot must not land on a canvas showing the past. Every
+         * caller of this is a "the canvas may have changed" signal - the socket
+         * opening, an expansion, a season starting - and each one repaints. The
+         * socket's own open is the one that showed: it lands a second or two
+         * after a "?ts=" link has drawn its moment, so a shared view of the
+         * past appeared and then reverted to the present on its own.
+         *
+         * Guarded here rather than at the callers because the same check has to
+         * cover the race - a fetch already in flight when time travel starts
+         * resolves after it - and because the next caller added would not know
+         * to ask. close() clears `active` before it refetches, so returning to
+         * the present still works. */
+        if (useTimeTravelStore.getState().active) return;
+
         try {
             const next = await AppFetch.pixels();
+
+            if (useTimeTravelStore.getState().active) return;
 
             // AppImage sizes its backing canvas once, at construction, and
             // update() redraws within those bounds - so a canvas that grew
