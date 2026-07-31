@@ -63,6 +63,12 @@ export function SearchBody() {
                 onInput={setQuery}
                 max={20}
             />
+            {/* The threshold is silent otherwise: one character types into a
+                field that never answers, which reads as a broken search
+                rather than as a rule. */}
+            {query.length < 2 && (
+                <div className={styles.hint}>{t("Минимум 2 символа")}</div>
+            )}
             {loading && <div className={styles.hint}>{t("Поиск...")}</div>}
             {!loading && query.length >= 2 && results.length === 0 && (
                 <div className={styles.hint}>{t("Никого не найдено")}</div>
