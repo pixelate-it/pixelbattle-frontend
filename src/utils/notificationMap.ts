@@ -26,6 +26,19 @@ export const ServerNotificationDetailsMap: {
         now?: number,
     ) => NotificationCopy | null;
 } = {
+    /* The backend 404s every missing document through one error carrying the
+     * kind in `details.entity`, so the copy can name it. A tag is the one a
+     * player meets on their own: a disband leaves its rows on the leaderboard
+     * and its link in anyone's history. */
+    EntityNotFound(details) {
+        if (details.entity !== "tag") return null;
+
+        return {
+            title: "Тег не найден (С)",
+            message: "Скорее всего, он был распущен",
+        };
+    },
+
     /* "Wait a while" is not a thing anyone can act on, and the wait here is a
      * week - long enough that a player reads silence about the length as the
      * feature being broken and files it as a bug (which is exactly how this
@@ -60,6 +73,18 @@ export const ServerNotificationMap: NotificationMap = {
     NotAuthorized: {
         title: "Необходимо авторизоваться (С)",
         message: "Вероятно, ваш токен истёк",
+    },
+    /* Both of the backend's generic document errors. Without an entry the
+     * toast reads "Неизвестная ошибка" over the raw English message the API
+     * sent - which is how a disbanded tag came to announce itself as
+     * "Entity is not found". */
+    EntityNotFound: {
+        title: "Не найдено (С)",
+        message: "Похоже, этого больше не существует",
+    },
+    EntityInvalid: {
+        title: "Неверные данные (С)",
+        message: "Проверьте, что вы отправляете",
     },
     UsernameTaken: {
         title: "Никнейм занят (С)",

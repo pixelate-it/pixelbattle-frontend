@@ -45,3 +45,21 @@ describe("TagDisbandCooldown copy", () => {
         );
     });
 });
+
+describe("EntityNotFound copy", () => {
+    const notFound = ServerNotificationDetailsMap.EntityNotFound;
+
+    it("says what a missing tag most likely means", () => {
+        const copy = notFound({ entity: "tag" }, "ru", NOW);
+
+        expect(copy?.title).toBe("Тег не найден (С)");
+    });
+
+    /* Anything else falls through to the generic entry rather than claiming
+     * a disband for, say, a missing user. */
+    it("leaves other entities to the generic copy", () => {
+        expect(notFound({ entity: "user" }, "ru", NOW)).toBeNull();
+        expect(notFound({}, "ru", NOW)).toBeNull();
+        expect(ServerNotificationMap.EntityNotFound).toBeDefined();
+    });
+});
