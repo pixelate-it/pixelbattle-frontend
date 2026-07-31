@@ -20,10 +20,27 @@ export class SnapshotFilter extends Filter {
             }
         });
         this.antialias = "on";
-        this.resolution = window.devicePixelRatio;
+        /* Deliberately not set here: `SnapshotShadow` pins it to 1, and this
+         * assignment only ever looked like it governed the coordinate space
+         * the shader works in. It does not - it sizes the input texture, which
+         * the shader never samples. */
     }
 
-    updateUniforms = (viewport: Viewport) => {
+    /**
+     * @param resolution - The renderer's resolution, i.e. its device pixel
+     * ratio. The shader punches its hole by comparing `gl_FragCoord` against
+     * `uHole`, and this filter is the only one on the sprite, so Pixi draws it
+     * straight onto the screen render target rather than into an intermediate
+     * texture of its own - which makes `gl_FragCoord` a *device* pixel while
+     * everything the viewport hands out below is a CSS pixel. Leaving the two
+     * mixed is invisible on a desktop monitor (the ratio is 1) and pulls the
+     * hole down towards the bottom-left corner at a third of its size on a
+     * phone. Taken from the renderer rather than `window.devicePixelRatio`
+     * because `PlaceApp` fixes the resolution when it initialises and does not
+     * revisit it on resize, so the two part company on a window dragged
+     * between monitors.
+     */
+    updateUniforms = (viewport: Viewport, resolution: number) => {
         const state = useSnapshotStore.getState();
 
         let size: Size;
@@ -47,10 +64,10 @@ export class SnapshotFilter extends Filter {
         const glPoint = viewport.toGlobal(position);
 
         uniforms.uHole = [
-            glPoint.x,
-            viewport.screenHeight - glPoint.y - glSize[1],
-            glSize[0],
-            glSize[1]
+            glPoint.x * resolution,
+            (viewport.screenHeight - glPoint.y - glSize[1]) * resolution,
+            glSize[0] * resolution,
+            glSize[1] * resolution
         ];
     };
 }

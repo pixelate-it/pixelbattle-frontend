@@ -14,15 +14,16 @@ export class SnapshotShadow extends Sprite {
 
         this.shadowFilter = new SnapshotFilter(viewport);
 
-        this.shadowFilter.updateUniforms(viewport);
-
         this.shadowFilter.padding = 0;
         this.shadowFilter.resolution = 1;
 
         this.filters = [this.shadowFilter];
 
-        this.onRender = (_) => {
-            this.shadowFilter.updateUniforms(viewport);
+        /* Runs once per frame before the frame's instructions are executed -
+         * including on frames where this sprite is hidden - so there is no
+         * first frame drawn from uniforms nobody has filled in yet. */
+        this.onRender = (renderer) => {
+            this.shadowFilter.updateUniforms(viewport, renderer.resolution);
         };
     }
 }
