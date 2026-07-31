@@ -1,3 +1,5 @@
+@import "../../../../styles/media.css";
+
 .empty {
     color: var(--gray-text);
     text-align: center;
@@ -139,6 +141,22 @@
     margin-top: 10px;
     padding-top: 10px;
     border-top: 1px solid var(--window-background-2);
+
+    @media (--mobile) {
+        /* The panel body scrolls on a short screen (WindowBox's .container,
+           capped at 40dvh), and this is the last thing in it - so a full
+           standings list pushes the only way to create or join a tag out of
+           sight, behind a scrollbar nothing suggests is there. Pinned to the
+           bottom of the scrollport instead, opaque so the rows pass under it.
+
+           Scoped to the same breakpoint as that cap: on desktop the nearest
+           scrolling ancestor is the sidebar column, and sticking to *its*
+           bottom would float the footer up over the standings whenever the
+           panel's own tail is scrolled past. */
+        position: sticky;
+        bottom: 0;
+        background-color: var(--window-background-selected);
+    }
 }
 
 .hint {
