@@ -1,5 +1,17 @@
 @import "../../styles/media.css";
 
+/* The shell this sits in is built for the canvas: #app is 100dvh with
+   overflow: hidden, and body suppresses document scrolling outright so a
+   touch-drag cannot rubber-band the page out from under the Place gesture.
+   A panel is not a canvas - it is two thousand pixels of forms on a phone -
+   and with nothing between the two it was cut off at the fold, the whole
+   schedule section and every button under it unreachable.
+
+   So the page carries its own scrollport: flex: 1 to take the room left
+   under the header, min-height: 0 so it is allowed to be shorter than its
+   content (a flex item's floor is its content's height otherwise, which is
+   what pushed the overflow back out to the clipped shell), and the scrolling
+   on itself. */
 .page {
     display: flex;
     flex-direction: column;
@@ -7,6 +19,14 @@
     width: min(900px, 100%);
     margin: 0 auto;
     padding: 24px 16px 48px;
+
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    /* The shell sets overscroll-behavior: none for the canvas' sake; this
+       keeps a scroll that runs off the end of the panel from reaching it. */
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
 }
 
 .head {
