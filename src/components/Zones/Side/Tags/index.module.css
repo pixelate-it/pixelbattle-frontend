@@ -108,6 +108,19 @@
     text-decoration: underline;
 }
 
+/* A tag that no longer exists, still holding the canvas it painted. Not a
+   button - there is nothing to open - so it gets the row's text treatment
+   without the pointer or the hover underline. */
+.gone {
+    text-decoration: line-through;
+    opacity: 0.55;
+    cursor: default;
+}
+
+.gone:hover {
+    text-decoration: line-through;
+}
+
 .count {
     position: relative;
     display: flex;

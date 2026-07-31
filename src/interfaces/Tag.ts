@@ -62,6 +62,14 @@ export interface TagStanding {
     name: string | null;
     color: string | null;
     count: number;
+    /**
+     * Whether the tag has since been dissolved.
+     *
+     * Its pixels - and its name - stay on the board, and a disband frees the
+     * name immediately, so the same name can hold two rows at once. There is
+     * no page left to open for one of these.
+     */
+    disbanded: boolean;
 }
 
 export interface TagLeaderboard {

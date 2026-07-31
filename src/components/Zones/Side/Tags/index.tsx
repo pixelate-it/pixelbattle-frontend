@@ -156,14 +156,34 @@ export function Tags({ opened, onToggle }: TagsProps) {
                         >
                             <span className={styles.rank}>{index + 1}</span>
 
-                            <button
-                                type="button"
-                                className={styles.name}
-                                style={{ "--tag-color": tagColor(tag.color) }}
-                                onClick={() => navigate(`/tags/${tag.id}`)}
-                            >
-                                {tag.name ?? t("Без тега")}
-                            </button>
+                            {/* A disbanded tag keeps its pixels *and* its name
+                                while the name itself goes back on the market,
+                                so the board can carry it twice over. Struck
+                                through and inert: the two are otherwise
+                                indistinguishable, and opening this one only
+                                ever answered "Entity is not found". */}
+                            {tag.disbanded ? (
+                                <span
+                                    className={`${styles.name} ${styles.gone}`}
+                                    style={{
+                                        "--tag-color": tagColor(tag.color),
+                                    }}
+                                    title={t("Тег распущен")}
+                                >
+                                    {tag.name ?? t("Без тега")}
+                                </span>
+                            ) : (
+                                <button
+                                    type="button"
+                                    className={styles.name}
+                                    style={{
+                                        "--tag-color": tagColor(tag.color),
+                                    }}
+                                    onClick={() => navigate(`/tags/${tag.id}`)}
+                                >
+                                    {tag.name ?? t("Без тега")}
+                                </button>
+                            )}
 
                             {/* Share of attributed pixels, as a bar behind the
                                 count - reads at a glance without a legend. */}
