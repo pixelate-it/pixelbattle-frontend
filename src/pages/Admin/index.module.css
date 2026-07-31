@@ -19,6 +19,14 @@
     width: min(900px, 100%);
     margin: 0 auto;
     padding: 24px 16px 48px;
+    /* The app's reset is Meyer's, which predates border-box and does not set
+       it, so this width is the *content* box and the 16px of side padding is
+       added to it: 100% of the window plus 32px, clipped by a shell that does
+       not scroll sideways. Anything past the right edge - the "На холст"
+       button, the right column of every field row - was simply gone. Set per
+       element, as TextField already does for the same reason: making it
+       global would quietly resize every width in the app. */
+    box-sizing: border-box;
 
     flex: 1;
     min-height: 0;
