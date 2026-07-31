@@ -4,6 +4,7 @@ import { useTranslation } from "@hooks";
 import { useModalStore, useNotificationsStore, useProfileStore } from "@stores";
 import { AppFetch } from "@classes";
 import { TagJoinMode, type Tag } from "@interfaces";
+import { isValidTagName, TAG_NAME_MAX_LENGTH } from "@utils";
 import styles from "./index.module.css";
 
 interface SettingsProps {
@@ -119,6 +120,11 @@ export function Settings({ tag, onChange }: SettingsProps) {
 
     const dirty = name !== tag.name || color !== (tag.color ?? DEFAULT_COLOR);
 
+    /* The same check the create form runs, and for the same reason: without it
+     * the only way to learn the rule is a 400 from the server, which arrives as
+     * a validation error naming no rule at all. */
+    const validName = isValidTagName(name);
+
     return (
         <div className={styles.wrapper}>
             <label className={styles.field}>
@@ -128,9 +134,18 @@ export function Settings({ tag, onChange }: SettingsProps) {
                     value={name}
                     onInput={setName}
                     min={1}
-                    max={12}
+                    max={TAG_NAME_MAX_LENGTH}
                     disabled={busy}
                 />
+
+                {/* Same wording as the create form, shown on the same terms:
+                    only once the field holds something that would be refused,
+                    so opening the settings is not an accusation. */}
+                {name && !validName && (
+                    <p className={styles.error}>
+                        {t("Только латиница, цифры, _ и - (до 12 символов)")}
+                    </p>
+                )}
             </label>
 
             <div className={styles.field}>
@@ -176,7 +191,7 @@ export function Settings({ tag, onChange }: SettingsProps) {
                 )}
             </div>
 
-            <Button onClick={save} disabled={busy || !dirty}>
+            <Button onClick={save} disabled={busy || !dirty || !validName}>
                 {t("Сохранить")}
             </Button>
 

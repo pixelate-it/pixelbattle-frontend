@@ -79,3 +79,11 @@
     border-top: 1px solid var(--window-background-2);
     margin: 2px 0;
 }
+
+/* Matches the create form's own hint - one rule, said the same way in both
+   places someone can name a tag. */
+.error {
+    color: var(--danger);
+    font-size: 0.8em;
+    margin: 0;
+}
