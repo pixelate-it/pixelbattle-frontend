@@ -5,10 +5,30 @@ import {
     Point,
     Texture,
     FederatedPointerEvent,
+    type PointData,
     type Size
 } from "pixi.js";
 import { Boundary, PlaceSnapshot } from ".";
 import { config } from "@config";
+import { clamp } from "es-toolkit";
+
+/**
+ * Pulls a selection onto the canvas and gives it an area.
+ *
+ * A drag that stays within one row of pixels ends with a side of zero, and
+ * nothing downstream treats that as the mistake it is: the render allocates a
+ * `width * scale` by `height * scale` canvas, so one zero side is a canvas with
+ * no area, and what the user gets for their snapshot is nothing at all.
+ * Dragging along a single row is a reasonable thing to want, so the flat side
+ * is grown to the one pixel the user was pointing at rather than the whole
+ * selection being thrown away.
+ */
+function fitToPlace(position: PointData, size: Size, place: PointData): void {
+    size.width = clamp(size.width, 1, place.x);
+    size.height = clamp(size.height, 1, place.y);
+    position.x = clamp(position.x, 0, place.x - size.width);
+    position.y = clamp(position.y, 0, place.y - size.height);
+}
 
 export class Snapshot extends Sprite {
     private dragging = false;
@@ -90,11 +110,8 @@ export class Snapshot extends Sprite {
     ): [Point, Size] {
         const parentPos = ev.getLocalPosition(this.parent!);
 
-        const x = this.width - parentPos.x;
-        const y = this.height - parentPos.y;
-
-        const xdiff = this.width - this.startPosCM.x - x;
-        const ydiff = this.height - this.startPosCM.y - y;
+        const xdiff = parentPos.x - this.startPosCM.x;
+        const ydiff = parentPos.y - this.startPosCM.y;
 
         if (xdiff > 0) {
             position.x = Math.round(this.startPosCM.x);
@@ -114,20 +131,26 @@ export class Snapshot extends Sprite {
 
         const placeSize = usePlaceStore.getState().image!.size;
 
-        if (size.width < 0) {
-            size.width = Math.abs(size.width);
-            position.x -= size.width;
-        }
-        if (size.height < 0) {
-            size.height = Math.abs(size.height);
-            position.y -= size.height;
-        }
         if (position.x + size.width > placeSize.x) {
             size.width = placeSize.x - position.x;
         }
         if (position.y + size.height > placeSize.y) {
             size.height = placeSize.y - position.y;
         }
+
+        /* A drag that wanders off the canvas keeps the part that is still on
+         * it. Trimming here rather than only where the drag ends is what keeps
+         * the rectangle being drawn and the rectangle you get identical. */
+        if (position.x < 0) {
+            size.width += position.x;
+            position.x = 0;
+        }
+        if (position.y < 0) {
+            size.height += position.y;
+            position.y = 0;
+        }
+
+        fitToPlace(position, size, placeSize);
 
         return [position, size];
     }
@@ -143,72 +166,32 @@ export class Snapshot extends Sprite {
         const snapshot = useSnapshotStore.getState();
 
         if (this.isCaptureMode) {
-            const parentPos = ev.getLocalPosition(this.parent!);
+            const placeSize = usePlaceStore.getState().image!.size;
 
-            const x = this.width - parentPos.x;
-            const y = this.height - parentPos.y;
+            /* The same arithmetic the preview ran on every move, rather than a
+             * second copy of it: the two used to round the far corner
+             * differently, so the box you let go of was not always the box you
+             * got. */
+            const [position, size] = this.moveFirstCapture(ev, new Point(), {
+                width: 0,
+                height: 0
+            });
 
-            const xdiff = this.width - this.startPosCM.x - x;
-            const ydiff = this.height - this.startPosCM.y - y;
+            /* A tap, not a drag. Both sides have to be flat for that - a long
+             * thin selection is a selection, and this check used to read
+             * `width` twice, so a drag along a single row kept its zero side
+             * and rendered an empty image. */
+            if (size.width <= 2 && size.height <= 2) {
+                size.width = 10;
+                size.height = 10;
+                position.x -= 5;
+                position.y -= 5;
 
-            if (xdiff > 0) {
-                this.position.x = Math.round(this.startPosCM.x);
-                this.width = Math.round(xdiff);
-            } else {
-                this.position.x = Math.round(parentPos.x);
-                this.width = -Math.round(xdiff);
-            }
-            if (ydiff > 0) {
-                this.position.y = Math.round(this.startPosCM.y);
-                this.height = Math.round(ydiff);
-            } else {
-                this.position.y = Math.round(parentPos.y);
-                this.height = -Math.round(ydiff);
-            }
-
-            const size = usePlaceStore.getState().image!.size;
-
-            if (this.position.x < 0) {
-                this.width += this.position.x;
-                this.position.x = 0;
+                fitToPlace(position, size, placeSize);
             }
 
-            if (this.position.y < 0) {
-                this.height += this.position.y;
-                this.position.y = 0;
-            }
-
-            if (this.position.x + this.width > size.x)
-                this.width = size.x - this.position.x;
-
-            if (this.position.y + this.height > size.y)
-                this.height = size.y - this.position.y;
-
-            if (this.width < 0) {
-                this.position.x -= this.width;
-                this.width = Math.abs(this.width);
-            }
-            if (this.height < 0) {
-                this.position.y -= this.height;
-                this.height = Math.abs(this.height);
-            }
-
-            if (this.width <= 2 && this.width <= 2) {
-                this.width = 10;
-                this.height = 10;
-                this.position.x =
-                    this.position.x - 5 < 0 ? 0 : this.position.x - 5;
-                this.position.y =
-                    this.position.y - 5 < 0 ? 0 : this.position.y - 5;
-                this.position.x -=
-                    this.position.x + this.width > size.x
-                        ? this.position.x + this.width - size.x
-                        : 0;
-                this.position.y -=
-                    this.position.y + this.height > size.y
-                        ? this.position.y + this.height - size.y
-                        : 0;
-            }
+            this.position.copyFrom(position);
+            this.setSize(size);
         }
 
         /*if (this.width <= 2 || this.height <= 2) {
