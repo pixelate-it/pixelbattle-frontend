@@ -86,6 +86,15 @@ export const ServerNotificationMap: NotificationMap = {
         title: "Неверные данные (С)",
         message: "Проверьте, что вы отправляете",
     },
+    /* Every schema rejection arrives under this one code, carrying AJV's own
+     * account of which keyword failed - too technical to put in front of a
+     * player, and the form that sent it is the place to say what it wanted.
+     * Without an entry, though, this was "Неизвестная ошибка" over the word
+     * "Validation error". */
+    Validation: {
+        title: "Проверьте введённые данные (С)",
+        message: "Что-то заполнено не так",
+    },
     UsernameTaken: {
         title: "Никнейм занят (С)",
         message: "Придумайте другой",

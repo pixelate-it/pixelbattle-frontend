@@ -179,6 +179,8 @@
     "Похоже, этого больше не существует": "This doesn't seem to exist anymore",
     "Неверные данные (С)": "Invalid data (S)",
     "Проверьте, что вы отправляете": "Check what you're sending",
+    "Проверьте введённые данные (С)": "Check what you entered (S)",
+    "Что-то заполнено не так": "Something is filled in incorrectly",
     "Неподходящее состояние игры (С)": "Wrong game state (S)",
     "Это действие сейчас недоступно": "This action is unavailable right now",
     "Холст можно только расширять (С)": "The canvas can only grow (S)",
