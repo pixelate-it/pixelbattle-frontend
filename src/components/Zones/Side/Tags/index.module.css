@@ -21,6 +21,10 @@
     min-width: 220px;
 }
 
+/* The row itself is the control, not the name inside it: a tag name is a
+   short word, and a phone-sized tap at the end of a row that looks clickable
+   should not miss. A dissolved tag renders the same box as a <div>, which is
+   what keeps it inert while looking like part of the list. */
 .row {
     display: grid;
     /* Rank is fixed-width so the names line up however many digits it takes;
@@ -30,6 +34,18 @@
     gap: 8px;
     padding: 4px 6px;
     border-radius: 4px;
+
+    appearance: none;
+    width: 100%;
+    background: none;
+    border: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+}
+
+button.row {
+    cursor: pointer;
 }
 
 /* A search result is not a standing, so it has no rank column - dropping it
@@ -44,8 +60,12 @@
     font-variant-numeric: tabular-nums;
 }
 
-.row:hover {
+button.row:hover {
     background-color: var(--window-background-2);
+}
+
+button.row:hover .name {
+    text-decoration: underline;
 }
 
 /* The viewer's own tag, so it is findable without reading every row. */
@@ -62,36 +82,28 @@
 
 /* Top three read as a podium. Deliberately a gradient on the text rather than
    a medal glyph - it survives at the small size this panel renders at. */
-.row:nth-child(1) .rank,
-.row:nth-child(2) .rank,
-.row:nth-child(3) .rank {
+.list > li:nth-child(1) .rank,
+.list > li:nth-child(2) .rank,
+.list > li:nth-child(3) .rank {
     font-weight: bold;
     background-clip: text;
     -webkit-background-clip: text;
     color: transparent;
 }
 
-.row:nth-child(1) .rank {
+.list > li:nth-child(1) .rank {
     background-image: linear-gradient(180deg, #ffe259, #d4a017);
 }
 
-.row:nth-child(2) .rank {
+.list > li:nth-child(2) .rank {
     background-image: linear-gradient(180deg, #e8e8e8, #9a9a9a);
 }
 
-.row:nth-child(3) .rank {
+.list > li:nth-child(3) .rank {
     background-image: linear-gradient(180deg, #e0a172, #a05a2c);
 }
 
 .name {
-    /* A button, but it has to read as part of the row, not as a control. */
-    appearance: none;
-    background: none;
-    border: none;
-    padding: 0;
-    font: inherit;
-    cursor: pointer;
-    text-align: left;
     color: var(--tag-color, var(--white));
     overflow: hidden;
     text-overflow: ellipsis;
@@ -104,21 +116,11 @@
     margin-right: 1px;
 }
 
-.name:hover {
-    text-decoration: underline;
-}
-
-/* A tag that no longer exists, still holding the canvas it painted. Not a
-   button - there is nothing to open - so it gets the row's text treatment
-   without the pointer or the hover underline. */
+/* A tag that no longer exists, still holding the canvas it painted. Its row is
+   not a button, so it neither highlights nor underlines on hover. */
 .gone {
     text-decoration: line-through;
     opacity: 0.55;
-    cursor: default;
-}
-
-.gone:hover {
-    text-decoration: line-through;
 }
 
 .count {

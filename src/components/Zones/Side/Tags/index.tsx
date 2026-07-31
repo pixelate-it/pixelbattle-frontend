@@ -112,29 +112,35 @@ export function Tags({ opened, onToggle }: TagsProps) {
                 ) : (
                     <ul className={styles.list}>
                         {results.map((tag) => (
-                            <li
-                                key={tag.id}
-                                className={`${styles.row} ${styles.found} ${
-                                    ownTag?.id === tag.id ? styles.own : ""
-                                }`}
-                            >
+                            <li key={tag.id}>
+                                {/* The whole row is the control, not the name
+                                    inside it - a twelve-character word is a
+                                    small target on a phone, and the rest of
+                                    the row looked clickable anyway. */}
                                 <button
                                     type="button"
-                                    className={styles.name}
-                                    style={{
-                                        "--tag-color": tagColor(tag.color),
-                                    }}
+                                    className={`${styles.row} ${styles.found} ${
+                                        ownTag?.id === tag.id ? styles.own : ""
+                                    }`}
                                     onClick={() => navigate(`/tags/${tag.id}`)}
                                 >
-                                    {tag.name}
-                                </button>
+                                    <span
+                                        className={styles.name}
+                                        style={{
+                                            "--tag-color": tagColor(tag.color),
+                                        }}
+                                    >
+                                        {tag.name}
+                                    </span>
 
-                                {/* Members, not pixels: a tag found by name
-                                    may hold no canvas at all, which is the
-                                    whole reason the search exists. */}
-                                <span className={styles.members}>
-                                    {tag.memberCount.toLocaleString()}
-                                </span>
+                                    {/* Members, not pixels: a tag found by
+                                        name may hold no canvas at all, which
+                                        is the whole reason the search
+                                        exists. */}
+                                    <span className={styles.members}>
+                                        {tag.memberCount.toLocaleString()}
+                                    </span>
+                                </button>
                             </li>
                         ))}
                     </ul>
@@ -147,61 +153,75 @@ export function Tags({ opened, onToggle }: TagsProps) {
                 <p className={styles.empty}>{t("Пока никто не закрасил")}</p>
             ) : (
                 <ol className={styles.list}>
-                    {rows.map((tag, index) => (
-                        <li
-                            key={tag.id}
-                            className={`${styles.row} ${
-                                ownTag?.id === tag.id ? styles.own : ""
-                            }`}
-                        >
-                            <span className={styles.rank}>{index + 1}</span>
+                    {rows.map((tag, index) => {
+                        const className = `${styles.row} ${
+                            ownTag?.id === tag.id ? styles.own : ""
+                        }`;
 
-                            {/* A disbanded tag keeps its pixels *and* its name
-                                while the name itself goes back on the market,
-                                so the board can carry it twice over. Struck
-                                through and inert: the two are otherwise
-                                indistinguishable, and opening this one only
-                                ever answered "Entity is not found". */}
-                            {tag.disbanded ? (
+                        const content = (
+                            <>
+                                <span className={styles.rank}>{index + 1}</span>
+
                                 <span
-                                    className={`${styles.name} ${styles.gone}`}
+                                    className={`${styles.name} ${
+                                        tag.disbanded ? styles.gone : ""
+                                    }`}
                                     style={{
                                         "--tag-color": tagColor(tag.color),
                                     }}
-                                    title={t("Тег распущен")}
                                 >
                                     {tag.name ?? t("Без тега")}
                                 </span>
-                            ) : (
-                                <button
-                                    type="button"
-                                    className={styles.name}
-                                    style={{
-                                        "--tag-color": tagColor(tag.color),
-                                    }}
-                                    onClick={() => navigate(`/tags/${tag.id}`)}
-                                >
-                                    {tag.name ?? t("Без тега")}
-                                </button>
-                            )}
 
-                            {/* Share of attributed pixels, as a bar behind the
-                                count - reads at a glance without a legend. */}
-                            <span className={styles.count}>
-                                <span
-                                    className={styles.bar}
-                                    style={{
-                                        width: total
-                                            ? `${(tag.count / total) * 100}%`
-                                            : "0%",
-                                    }}
-                                />
-                                <span className={styles.value}>
-                                    {tag.count.toLocaleString()}
+                                {/* Share of attributed pixels, as a bar behind
+                                    the count - reads at a glance without a
+                                    legend. */}
+                                <span className={styles.count}>
+                                    <span
+                                        className={styles.bar}
+                                        style={{
+                                            width: total
+                                                ? `${(tag.count / total) * 100}%`
+                                                : "0%",
+                                        }}
+                                    />
+                                    <span className={styles.value}>
+                                        {tag.count.toLocaleString()}
+                                    </span>
                                 </span>
-                            </span>
-                        </li>
-                    ))}
+                            </>
+                        );
+
+                        return (
+                            <li key={tag.id}>
+                                {/* A disbanded tag keeps its pixels *and* its
+                                    name while the name itself goes back on the
+                                    market, so the board can carry it twice
+                                    over. Struck through and inert: the two are
+                                    otherwise indistinguishable, and opening
+                                    this one only ever answered "Entity is not
+                                    found". */}
+                                {tag.disbanded ? (
+                                    <div
+                                        className={className}
+                                        title={t("Тег распущен")}
+                                    >
+                                        {content}
+                                    </div>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        className={className}
+                                        onClick={() =>
+                                            navigate(`/tags/${tag.id}`)
+                                        }
+                                    >
+                                        {content}
+                                    </button>
+                                )}
+                            </li>
+                        );
+                    })}
                 </ol>
             )}
 
