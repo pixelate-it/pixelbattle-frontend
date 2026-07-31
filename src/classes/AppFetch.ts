@@ -21,8 +21,12 @@ import type {
     TagRequest,
     UserStats,
 } from "@interfaces";
-import { useNotificationsStore, useProfileStore } from "@stores";
-import { ServerNotificationMap } from "@utils";
+import {
+    useLocaleStore,
+    useNotificationsStore,
+    useProfileStore,
+} from "@stores";
+import { ServerNotificationDetailsMap, ServerNotificationMap } from "@utils";
 import { config } from "@config";
 
 declare global {
@@ -416,7 +420,15 @@ export class AppFetch {
     }
 
     private static processError(error: ErrorResponse) {
-        let notification = ServerNotificationMap[error.code];
+        /* Copy written from the response's own details wins, so a refusal that
+         * came with a deadline or a limit says what it was. It declines when
+         * the field it needs is missing, which is what falls through to the
+         * static entry below. */
+        let notification =
+            ServerNotificationDetailsMap[error.code]?.(
+                error.details ?? {},
+                useLocaleStore.getState().locale,
+            ) ?? ServerNotificationMap[error.code];
 
         if (!notification) {
             notification = {

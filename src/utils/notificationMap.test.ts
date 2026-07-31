@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import {
+    ServerNotificationDetailsMap,
+    ServerNotificationMap,
+} from "./notificationMap";
+
+const NOW = new Date("2026-07-26T18:00:00.000Z").getTime();
+const DAY = 24 * 60 * 60 * 1000;
+
+const disbandCooldown = ServerNotificationDetailsMap.TagDisbandCooldown;
+
+describe("TagDisbandCooldown copy", () => {
+    it("names the wait rather than calling it 'a while'", () => {
+        const copy = disbandCooldown(
+            { until: NOW + 7 * DAY - 60_000 },
+            "ru",
+            NOW,
+        );
+
+        expect(copy?.message).toBe("Создать новый можно будет {{time}}");
+        expect(copy?.vars).toEqual({ time: "через 7 дней" });
+    });
+
+    it("counts in the language the player is reading", () => {
+        const copy = disbandCooldown({ until: NOW + 3 * DAY }, "en", NOW);
+
+        expect(copy?.vars).toEqual({ time: "in 3 days" });
+    });
+
+    /* The static entry is the fallback for both of these, so it has to keep
+     * saying something sensible on its own. */
+    it("declines a response that carries no deadline", () => {
+        expect(disbandCooldown({}, "ru", NOW)).toBeNull();
+        expect(disbandCooldown({ until: "soon" }, "ru", NOW)).toBeNull();
+    });
+
+    it("declines a deadline that has already passed", () => {
+        // A client clock running ahead of the server's.
+        expect(disbandCooldown({ until: NOW - 1000 }, "ru", NOW)).toBeNull();
+    });
+
+    it("has a static entry to fall back to", () => {
+        expect(ServerNotificationMap.TagDisbandCooldown.message).not.toContain(
+            "{{",
+        );
+    });
+});

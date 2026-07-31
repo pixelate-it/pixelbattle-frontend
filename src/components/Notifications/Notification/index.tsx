@@ -65,7 +65,9 @@ export const Notification = ({
                 <p className={styles.title}>{t(notification.title)}</p>
                 {/* Always rendered. This used to be revealed on :hover, which
                     left the actual explanation unreachable on touch. */}
-                <p className={styles.message}>{t(notification.message)}</p>
+                <p className={styles.message}>
+                    {t(notification.message, notification.vars)}
+                </p>
             </div>
 
             <button

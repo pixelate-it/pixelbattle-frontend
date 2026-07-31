@@ -1,10 +1,47 @@
 import type { NotificationInfo } from "@stores";
 import { ErrorCode } from "@proto";
+import { formatTimeUntil } from "./relativeTime";
+import type { Locale } from "./i18n";
+
+// Just the copy - the caller supplies the type, and the store fills in the
+// id and lifetime when the entry is raised.
+type NotificationCopy = Omit<NotificationInfo, "id" | "type" | "duration">;
 
 type NotificationMap = {
-    // Just the copy - the caller supplies the type, and the store fills in the
-    // id and lifetime when the entry is raised.
-    [key: string]: Omit<NotificationInfo, "id" | "type" | "duration">;
+    [key: string]: NotificationCopy;
+};
+
+/**
+ * Copy that can only be written once the failing response is in hand.
+ *
+ * Separate from the static map rather than folded into it because these have to
+ * be able to decline: a response whose `details` did not arrive - an older
+ * backend, a proxy that rewrote the body - must fall back to the vague wording
+ * rather than show a player "{{time}}".
+ */
+export const ServerNotificationDetailsMap: {
+    [code: string]: (
+        details: Record<string, unknown>,
+        locale: Locale,
+        now?: number,
+    ) => NotificationCopy | null;
+} = {
+    /* "Wait a while" is not a thing anyone can act on, and the wait here is a
+     * week - long enough that a player reads silence about the length as the
+     * feature being broken and files it as a bug (which is exactly how this
+     * got reported). The deadline is on the error already: the backend's
+     * TagDisbandCooldownError carries `until`. */
+    TagDisbandCooldown(details, locale, now = Date.now()) {
+        const { until } = details;
+
+        if (typeof until !== "number" || until <= now) return null;
+
+        return {
+            title: "Недавно распущен тег (С)",
+            message: "Создать новый можно будет {{time}}",
+            vars: { time: formatTimeUntil(until, locale, now) },
+        };
+    },
 };
 
 export const ServerNotificationMap: NotificationMap = {

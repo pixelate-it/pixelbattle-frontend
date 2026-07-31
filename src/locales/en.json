@@ -194,6 +194,9 @@
     "Кто-то успел раньше": "Someone got there first",
     "Нельзя передать тег (С)": "Cannot transfer the tag (S)",
     "Передать тег можно только участнику": "A tag can only be transferred to a member",
+    "Недавно распущен тег (С)": "You disbanded a tag recently (S)",
+    "Создать новый можно будет через некоторое время": "You'll be able to found another one later",
+    "Создать новый можно будет {{time}}": "You'll be able to found another one {{time}}",
     "Неверная дата": "Invalid date",
     "Проверьте даты начала и конца": "Check the start and end dates",
 

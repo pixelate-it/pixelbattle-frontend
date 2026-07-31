@@ -87,6 +87,38 @@ export function formatDate(
 const JUST_NOW_MS = 1000;
 
 /**
+ * Renders a future timestamp as "через 3 часа" / "in 3 hours".
+ *
+ * The counterpart of `formatRelativeTime` for deadlines the server hands back
+ * with a refusal - "wait a while" is not something a player can plan around,
+ * and a week-long cooldown reads as broken rather than deliberate without the
+ * number attached. Rounds *up*, unlike the past-facing direction: the deadline
+ * has not passed until it has, and "через 6 дней" on something 6 days and 20
+ * hours away invites a second attempt that gets refused again.
+ *
+ * @param now injectable so tests need no fake clock.
+ */
+export function formatTimeUntil(
+    timestamp: number,
+    locale: Locale,
+    now = Date.now(),
+): string {
+    const rtf = formatter(locale);
+
+    let delta = Math.max(0, timestamp - now) / 1000;
+
+    if (delta < JUST_NOW_MS / 1000) return rtf.format(0, "second");
+
+    for (const { amount, unit } of DIVISIONS) {
+        if (delta < amount) return rtf.format(Math.ceil(delta), unit);
+
+        delta /= amount;
+    }
+
+    return rtf.format(Math.ceil(delta), "year");
+}
+
+/**
  * Renders a past timestamp as "3 часа назад" / "3 hours ago".
  *
  * `Intl.RelativeTimeFormat` rather than a hand-rolled string because Russian

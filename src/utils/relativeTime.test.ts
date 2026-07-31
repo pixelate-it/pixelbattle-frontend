@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { dateLocale, formatDate, formatRelativeTime } from "./relativeTime";
+import {
+    dateLocale,
+    formatDate,
+    formatRelativeTime,
+    formatTimeUntil,
+} from "./relativeTime";
 
 const NOW = new Date("2026-07-26T18:00:00.000Z").getTime();
 
 const ago = (ms: number) => NOW - ms;
+const ahead = (ms: number) => NOW + ms;
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -96,5 +102,43 @@ describe("formatRelativeTime", () => {
         // Server-stamped placement time vs a client clock that runs slow.
         expect(formatRelativeTime(NOW + 3 * SECOND, "en", NOW)).toBe("now");
         expect(formatRelativeTime(NOW + HOUR, "ru", NOW)).toBe("сейчас");
+    });
+});
+
+describe("formatTimeUntil", () => {
+    it("counts forwards, in both languages", () => {
+        expect(formatTimeUntil(ahead(3 * HOUR), "ru", NOW)).toBe(
+            "через 3 часа",
+        );
+        expect(formatTimeUntil(ahead(3 * HOUR), "en", NOW)).toBe("in 3 hours");
+        expect(formatTimeUntil(ahead(5 * HOUR), "ru", NOW)).toBe(
+            "через 5 часов",
+        );
+    });
+
+    it("rounds up, so the deadline it names has really passed", () => {
+        /* A tag disband cooldown is a whole number of days that starts ticking
+         * the moment it is set, so every read of it is a fraction under. Down
+         * would advertise a moment that still refuses the player. */
+        expect(formatTimeUntil(ahead(7 * DAY - MINUTE), "en", NOW)).toBe(
+            "in 7 days",
+        );
+        expect(formatTimeUntil(ahead(7 * DAY - MINUTE), "ru", NOW)).toBe(
+            "через 7 дней",
+        );
+        expect(formatTimeUntil(ahead(90 * MINUTE), "en", NOW)).toBe(
+            "in 2 hours",
+        );
+    });
+
+    it("prefers the idiomatic wording for a count of one", () => {
+        expect(formatTimeUntil(ahead(DAY), "en", NOW)).toBe("tomorrow");
+        expect(formatTimeUntil(ahead(DAY), "ru", NOW)).toBe("завтра");
+    });
+
+    it("says 'now' for a deadline that has already passed", () => {
+        // A clock a few seconds ahead of the server's, not a real wait.
+        expect(formatTimeUntil(ago(HOUR), "en", NOW)).toBe("now");
+        expect(formatTimeUntil(NOW, "ru", NOW)).toBe("сейчас");
     });
 });

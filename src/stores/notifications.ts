@@ -8,6 +8,15 @@ export interface NotificationInfo {
     id: string;
     /** How long to stay up, in ms. 0 or less means "until dismissed". */
     duration: number;
+    /**
+     * Substituted into `message`'s `{{placeholders}}` when the card renders.
+     *
+     * Kept apart from the text rather than spliced into it, so the message
+     * stays a translation key: a value baked in here would be a string no
+     * dictionary has an entry for, and the card would fall back to the Russian
+     * source for everyone reading in another language.
+     */
+    vars?: Record<string, string | number>;
 }
 
 export interface NotificationsState {
