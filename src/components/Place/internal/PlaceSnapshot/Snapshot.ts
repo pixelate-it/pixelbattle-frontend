@@ -289,180 +289,64 @@ export class Snapshot extends Sprite {
             const dx = parentPos.x - this.startPos.x;
             const dy = parentPos.y - this.startPos.y;
 
-            switch (this.boundary) {
-                case Boundary.RightBottom:
-                    this.width = Math.round(
-                        Math.max(
-                            this.minSide,
-                            Math.min(dx, size.x - this.startPos.x)
-                        )
-                    );
-                    this.height = Math.round(
-                        Math.max(
-                            this.minSide,
-                            Math.min(dy, size.y - this.startPos.y)
-                        )
-                    );
-                    break;
+            /* Worked as four edges, not as a corner each: whichever of them
+             * the grip moves is clamped both to the canvas and to minSide, and
+             * the other three stay exactly where the drag started.
+             *
+             * It used to compute width and height directly and place the box
+             * afterwards, with the top and left edges guarded by "only while
+             * the pointer is still on the canvas" - which is not a bound at
+             * all. Dragging the top-right grip past the top edge carried the
+             * whole selection off the canvas with it, and the guards elsewhere
+             * left an edge frozen mid-drag rather than resting against the
+             * border. */
+            const right = this.startPos.x + this.startSize.x;
+            const bottom = this.startPos.y + this.startSize.y;
 
-                case Boundary.RightTop:
-                    this.width = Math.round(
-                        Math.max(
-                            this.minSide,
-                            Math.min(dx, size.x - this.startPos.x)
-                        )
-                    );
-                    this.height = Math.round(
-                        Math.max(
-                            this.minSide,
-                            Math.min(
-                                this.startSize.y - dy,
-                                this.startPos.y + this.startSize.y
-                            )
-                        )
-                    );
-                    this.y = Math.round(
-                        Math.min(
-                            this.startPos.y +
-                                this.startSize.y -
-                                this.minSide,
-                            this.startPos.y + dy
-                        )
-                    );
-                    break;
+            const movesLeft =
+                this.boundary === Boundary.Left ||
+                this.boundary === Boundary.LeftTop ||
+                this.boundary === Boundary.LeftBottom;
+            const movesRight =
+                this.boundary === Boundary.Right ||
+                this.boundary === Boundary.RightTop ||
+                this.boundary === Boundary.RightBottom;
+            const movesTop =
+                this.boundary === Boundary.Top ||
+                this.boundary === Boundary.LeftTop ||
+                this.boundary === Boundary.RightTop;
+            const movesBottom =
+                this.boundary === Boundary.Bottom ||
+                this.boundary === Boundary.LeftBottom ||
+                this.boundary === Boundary.RightBottom;
 
-                case Boundary.LeftBottom:
-                    this.width = Math.round(
-                        Math.max(
-                            this.minSide,
-                            Math.min(
-                                this.startSize.x - dx,
-                                this.startPos.x + this.startSize.x
-                            )
-                        )
-                    );
-                    this.height = Math.round(
-                        Math.max(
-                            this.minSide,
-                            Math.min(dy, size.y - this.startPos.y)
-                        )
-                    );
+            let x = this.startPos.x;
+            let y = this.startPos.y;
+            let width = this.startSize.x;
+            let height = this.startSize.y;
 
-                    if (parentPos.x >= 0)
-                        this.x = Math.round(
-                            Math.min(
-                                this.startPos.x +
-                                    this.startSize.x -
-                                    this.minSide,
-                                this.startPos.x + dx
-                            )
-                        );
-                    break;
-
-                case Boundary.LeftTop:
-                    this.width = Math.round(
-                        Math.max(
-                            this.minSide,
-                            Math.min(
-                                this.startSize.x - dx,
-                                this.startPos.x + this.startSize.x
-                            )
-                        )
-                    );
-
-                    this.height = Math.round(
-                        Math.max(
-                            this.minSide,
-                            Math.min(
-                                this.startSize.y - dy,
-                                this.startPos.y + this.startSize.y
-                            )
-                        )
-                    );
-
-                    if (parentPos.y >= 0)
-                        this.y = Math.round(
-                            Math.min(
-                                this.startPos.y +
-                                    this.startSize.y -
-                                    this.minSide,
-                                this.startPos.y + dy
-                            )
-                        );
-
-                    if (parentPos.x >= 0)
-                        this.x = Math.round(
-                            Math.min(
-                                this.startPos.x +
-                                    this.startSize.x -
-                                    this.minSide,
-                                this.startPos.x + dx
-                            )
-                        );
-                    break;
-
-                case Boundary.Bottom:
-                    this.height = Math.round(
-                        Math.max(
-                            this.minSide,
-                            Math.min(dy, size.y - this.startPos.y)
-                        )
-                    );
-
-                    break;
-
-                case Boundary.Top:
-                    this.height = Math.round(
-                        Math.max(
-                            this.minSide,
-                            Math.min(
-                                this.startSize.y - dy,
-                                this.startPos.y + this.startSize.y
-                            )
-                        )
-                    );
-
-                    if (parentPos.y >= 0)
-                        this.y = Math.round(
-                            Math.min(
-                                this.startPos.y +
-                                    this.startSize.y -
-                                    this.minSide,
-                                this.startPos.y + dy
-                            )
-                        );
-                    break;
-
-                case Boundary.Left:
-                    this.width = Math.round(
-                        Math.max(
-                            this.minSide,
-                            Math.min(
-                                this.startSize.x - dx,
-                                this.startPos.x + this.startSize.x
-                            )
-                        )
-                    );
-
-                    if (parentPos.x >= 0)
-                        this.x = Math.round(
-                            Math.min(
-                                this.startPos.x +
-                                    this.startSize.x -
-                                    this.minSide,
-                                this.startPos.x + dx
-                            )
-                        );
-                    break;
-
-                case Boundary.Right:
-                    this.width = Math.round(
-                        Math.max(
-                            this.minSide,
-                            Math.min(dx, size.x - this.startPos.x)
-                        )
-                    );
+            if (movesLeft) {
+                x = clamp(this.startPos.x + dx, 0, right - this.minSide);
+                width = right - x;
             }
+
+            if (movesRight) {
+                width = clamp(dx, this.minSide, size.x - this.startPos.x);
+            }
+
+            if (movesTop) {
+                y = clamp(this.startPos.y + dy, 0, bottom - this.minSide);
+                height = bottom - y;
+            }
+
+            if (movesBottom) {
+                height = clamp(dy, this.minSide, size.y - this.startPos.y);
+            }
+
+            this.x = Math.round(x);
+            this.y = Math.round(y);
+            this.width = Math.round(width);
+            this.height = Math.round(height);
 
             useSnapshotStore.getState().setSelectionSize(this.getSize());
 
