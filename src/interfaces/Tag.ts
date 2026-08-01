@@ -27,7 +27,13 @@ export interface Tag extends BaseResponse {
     joinMode: TagJoinMode;
     color: string | null;
     memberCount: number;
-    /** Epoch ms. */
+    /**
+     * Epoch ms. Sent by the server but *not* a stored column - the backend
+     * derives it from `id`, which is a snowflake carrying the millisecond it
+     * was minted. It therefore can never disagree with `id`, and anything here
+     * that needs an age without a `Tag` in hand can decode one the same way
+     * (`Snowflake` is in `@shared`) rather than fetching the tag for it.
+     */
     createdAt: number;
     /** Only sent to the owner, so a non-owner never sees a queue size. */
     pendingRequests?: number;
@@ -50,7 +56,7 @@ export enum TagRequestStatus {
 export interface TagRequest extends BaseResponse {
     tag: string;
     status: TagRequestStatus;
-    /** Epoch ms. */
+    /** Epoch ms, derived from `id` the same way `Tag.createdAt` is. */
     createdAt: number;
     user: (BaseResponse & { username: string }) | null;
 }
