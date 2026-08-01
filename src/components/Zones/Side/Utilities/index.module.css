@@ -52,10 +52,56 @@
     margin-left: 4px;
 }
 
+/* The slider and its two steppers read as one control, so they share a row. */
+.scrubber {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
 .slider {
     width: 100%;
     accent-color: var(--primary);
     cursor: pointer;
+}
+
+.step {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background-color: var(--window-background-2);
+    color: inherit;
+    cursor: pointer;
+}
+
+.step:hover {
+    background-color: var(--window-background-selected);
+}
+
+/* One arrow icon, turned around for the other direction. */
+.forward {
+    transform: rotate(180deg);
+}
+
+/* A moment typed in full, for the minute the slider cannot address. */
+.moment {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 4px 6px;
+    border: 1px solid var(--window-background-2);
+    border-radius: 4px;
+    background-color: var(--window-background);
+    color: inherit;
+    font: inherit;
+    font-size: 0.85em;
+    font-variant-numeric: tabular-nums;
+    color-scheme: dark;
 }
 
 .ends {

@@ -9,7 +9,12 @@ import {
     usePickerStore,
     useTimeTravelStore,
 } from "@stores";
-import { dateLocale, readHistoryParam } from "@utils";
+import {
+    dateLocale,
+    fromDateTimeInput,
+    readHistoryParam,
+    toDateTimeInput,
+} from "@utils";
 import styles from "./index.module.css";
 
 interface UtilitiesProps {
@@ -19,6 +24,15 @@ interface UtilitiesProps {
 
 /** How many steps the slider offers across the season. */
 const STEPS = 1000;
+
+/* A slider a couple of hundred pixels wide cannot address a minute of a
+ * multi-day season, so the minute is offered directly: as a step either way,
+ * as a wheel notch over the slider, and as a moment typed in full. */
+const STEP_MS = 60_000;
+
+/** Hold-to-repeat on the steppers, in the shape every list scroller uses. */
+const REPEAT_DELAY_MS = 400;
+const REPEAT_EVERY_MS = 100;
 
 /**
  * Everything that changes how the canvas is *viewed* rather than what is
@@ -91,6 +105,59 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
         ? Math.round(((travel.at - from) / span) * STEPS)
         : STEPS;
 
+    /* Every control here comes through this: the slider, the steppers, the
+     * wheel and the typed moment all mean "show me this instant". */
+    const seekTo = (at: number) => {
+        /* The end of the timeline is the present, which is the live canvas
+         * rather than a rendered frame - the same rule the slider's last step
+         * has always followed. */
+        if (at >= to) {
+            void travel.close();
+            return;
+        }
+
+        if (!travel.active) travel.open(from, to);
+        travel.seek(clamp(at, from, to));
+    };
+
+    /* Read from the store rather than from `travel.at` in scope: a repeating
+     * step would otherwise walk away from the value it captured on the press
+     * and every repeat would land on the same minute. */
+    const step = (delta: number) => {
+        const state = useTimeTravelStore.getState();
+
+        seekTo((state.active ? state.at : to) + delta);
+    };
+
+    const repeat = useRef<{
+        delay?: ReturnType<typeof setTimeout>;
+        every?: ReturnType<typeof setInterval>;
+    }>({});
+
+    const stopRepeat = () => {
+        clearTimeout(repeat.current.delay);
+        clearInterval(repeat.current.every);
+        repeat.current = {};
+    };
+
+    const startRepeat = (delta: number) => {
+        stopRepeat();
+        step(delta);
+
+        // One step, a pause, then a run - a click stays a click, and holding
+        // winds the timeline the way holding a scrollbar arrow does.
+        repeat.current.delay = setTimeout(() => {
+            repeat.current.every = setInterval(
+                () => step(delta),
+                REPEAT_EVERY_MS,
+            );
+        }, REPEAT_DELAY_MS);
+    };
+
+    // A hold that ends with the panel closing, or the pointer leaving the
+    // button, must not leave the timeline winding on by itself.
+    useEffect(() => stopRepeat, []);
+
     const stamp = (value: number) =>
         new Date(value).toLocaleString(dateLocale(locale), {
             day: "numeric",
@@ -161,29 +228,62 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
                             )}
                         </output>
 
-                        <input
-                            type="range"
-                            className={styles.slider}
-                            min={0}
-                            max={STEPS}
-                            value={position}
-                            aria-label={t("История")}
-                            onInput={(event) => {
-                                const step = Number(event.currentTarget.value);
-                                const at = from + (span * step) / STEPS;
+                        {/* The steppers flank the slider rather than sitting
+                            under it: they are the same axis, one coarse and
+                            one exact. */}
+                        <div className={styles.scrubber}>
+                            <button
+                                type="button"
+                                className={styles.step}
+                                aria-label={t("На минуту назад")}
+                                title={t("На минуту назад")}
+                                onPointerDown={() => startRepeat(-STEP_MS)}
+                                onPointerUp={stopRepeat}
+                                onPointerLeave={stopRepeat}
+                                onPointerCancel={stopRepeat}
+                            >
+                                <Icon icon="left" />
+                            </button>
 
-                                /* Dragging to the very end means "the
-                                 * present", which is the live canvas rather
-                                 * than a rendered frame. */
-                                if (step >= STEPS) {
-                                    void travel.close();
-                                    return;
-                                }
+                            <input
+                                type="range"
+                                className={styles.slider}
+                                min={0}
+                                max={STEPS}
+                                value={position}
+                                aria-label={t("История")}
+                                /* A notch is a minute, which is the resolution
+                                 * a season-wide slider cannot offer by drag. */
+                                onWheel={(event) => {
+                                    event.preventDefault();
+                                    step(event.deltaY < 0 ? STEP_MS : -STEP_MS);
+                                }}
+                                onInput={(event) => {
+                                    const value = Number(
+                                        event.currentTarget.value,
+                                    );
 
-                                if (!travel.active) travel.open(from, to);
-                                travel.seek(at);
-                            }}
-                        />
+                                    seekTo(
+                                        value >= STEPS
+                                            ? to
+                                            : from + (span * value) / STEPS,
+                                    );
+                                }}
+                            />
+
+                            <button
+                                type="button"
+                                className={styles.step}
+                                aria-label={t("На минуту вперёд")}
+                                title={t("На минуту вперёд")}
+                                onPointerDown={() => startRepeat(STEP_MS)}
+                                onPointerUp={stopRepeat}
+                                onPointerLeave={stopRepeat}
+                                onPointerCancel={stopRepeat}
+                            >
+                                <Icon icon="left" className={styles.forward} />
+                            </button>
+                        </div>
 
                         <div className={styles.ends}>
                             <span>{stamp(from)}</span>
@@ -191,6 +291,27 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
                                 {travel.active ? stamp(to) : t("Сейчас")}
                             </span>
                         </div>
+
+                        {/* To the minute, typed or picked. The slider spans a
+                            whole season in a couple of hundred pixels, so a
+                            named moment is not something it can address. */}
+                        <input
+                            type="datetime-local"
+                            className={styles.moment}
+                            aria-label={t("Точное время")}
+                            min={toDateTimeInput(from)}
+                            max={toDateTimeInput(to)}
+                            value={toDateTimeInput(
+                                travel.active ? travel.at : to,
+                            )}
+                            onChange={(event) => {
+                                const at = fromDateTimeInput(
+                                    event.currentTarget.value,
+                                );
+
+                                if (at !== null) seekTo(at);
+                            }}
+                        />
 
                         {travel.error && (
                             <p className={styles.error}>
