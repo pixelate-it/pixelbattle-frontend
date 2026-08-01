@@ -101,6 +101,21 @@ export class Snapshot extends Sprite {
         super.destroy(options);
     }
 
+    /**
+     * How wide the resize grip along each edge is, in world units.
+     *
+     * `edgeSize` is a world constant - one canvas pixel on a desktop - so
+     * zoomed out it is a strip thinner than a screen pixel and the edges
+     * cannot be caught at all, while zoomed in it is a fiftieth of what the
+     * cursor sees. A fixed distance on screen, converted back to world units
+     * at the current zoom, behaves the same at every zoom; capped at a third
+     * of the box so a small selection keeps a middle to drag it by.
+     */
+    private get grabSize() {
+        const world = config.snapshot.grabSize / this.viewport.scale.x;
+
+        return Math.min(world, this.width / 3, this.height / 3);
+    }
     private onDragStart(ev: FederatedPointerEvent) {
         const pos = ev.getLocalPosition(this.parent!);
         this.dragging = true;
@@ -455,10 +470,12 @@ export class Snapshot extends Sprite {
         const lx = local.x * this.width;
         const ly = local.y * this.height;
 
-        const nearLeft = lx <= this.edgeSize;
-        const nearRight = lx >= this.width - this.edgeSize;
-        const nearTop = ly <= this.edgeSize;
-        const nearBottom = ly >= this.height - this.edgeSize;
+        const grab = this.grabSize;
+
+        const nearLeft = lx <= grab;
+        const nearRight = lx >= this.width - grab;
+        const nearTop = ly <= grab;
+        const nearBottom = ly >= this.height - grab;
 
         if (nearLeft && nearTop) {
             this.cursor = "nwse-resize";

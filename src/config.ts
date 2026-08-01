@@ -105,7 +105,13 @@ export const config = {
         amount: 100,
     },
     snapshot: {
+        // Canvas pixels: how big the corner markers are drawn, and the
+        // smallest side a selection may be resized to.
         cornerSize: window.innerWidth <= 768 ? 3 : 1,
+        // Screen pixels: how close to an edge counts as grabbing it rather
+        // than dragging the whole selection. Sized for a fingertip, since
+        // it is a constant on screen at any zoom.
+        grabSize: 14,
     },
     overlay: {
         defaultOpacity: 60,
