@@ -6,7 +6,21 @@ export class AppImage {
     public readonly canvas = document.createElement("canvas");
     private readonly ctx: CanvasRenderingContext2D;
     private _imageData: ImageData | null = null;
-    private dirty = false;
+    /**
+     * The region written since the last commit, as inclusive bounds, or null
+     * when there is nothing to publish.
+     *
+     * Kept as a rectangle rather than a flag because `putImageData` copies
+     * whatever region it is given: without one it re-copies the entire buffer
+     * to publish a single pixel, which on a 1000x1000 canvas is 4 MB of memcpy
+     * per repaint - and on a busy canvas that is once per frame.
+     */
+    private pending: {
+        minX: number;
+        minY: number;
+        maxX: number;
+        maxY: number;
+    } | null = null;
 
     private constructor(
         image: ImageBitmap | HTMLImageElement,
@@ -48,6 +62,10 @@ export class AppImage {
     public update(image: HTMLImageElement): AppImage {
         this.ctx.clearRect(0, 0, this.size.x, this.size.y);
         this._imageData = null;
+        // Whatever was waiting to be published is in the snapshot being drawn
+        // here, or superseded by it - either way it no longer names a region
+        // worth copying back out of a buffer that has been thrown away.
+        this.pending = null;
         this.ctx.drawImage(image, 0, 0);
         this.canvas.dispatchEvent(
             new Event("update", { bubbles: false, cancelable: false })
@@ -165,7 +183,54 @@ export class AppImage {
         );
     }
 
-    public setPixel(point: Point, color: AppColor): void {
+    /** Grows the region waiting to be published. Bounds are inclusive. */
+    private markPending(
+        minX: number,
+        minY: number,
+        maxX: number = minX,
+        maxY: number = minY
+    ): void {
+        // Clamped, since putImageData is given these directly and a caller
+        // that walked off the canvas would otherwise publish a region that
+        // isn't there.
+        const x0 = Math.max(0, Math.min(minX, this.size.x - 1));
+        const y0 = Math.max(0, Math.min(minY, this.size.y - 1));
+        const x1 = Math.max(x0, Math.min(maxX, this.size.x - 1));
+        const y1 = Math.max(y0, Math.min(maxY, this.size.y - 1));
+
+        if (!this.pending) {
+            this.pending = { minX: x0, minY: y0, maxX: x1, maxY: y1 };
+            return;
+        }
+
+        this.pending.minX = Math.min(this.pending.minX, x0);
+        this.pending.minY = Math.min(this.pending.minY, y0);
+        this.pending.maxX = Math.max(this.pending.maxX, x1);
+        this.pending.maxY = Math.max(this.pending.maxY, y1);
+    }
+
+    /** Publishes the pending region to the canvas and announces the repaint. */
+    private commit(): void {
+        if (!this.pending) return;
+
+        const { minX, minY, maxX, maxY } = this.pending;
+
+        this.ctx.putImageData(
+            this.cachedImageData,
+            0,
+            0,
+            minX,
+            minY,
+            maxX - minX + 1,
+            maxY - minY + 1
+        );
+        this.canvas.dispatchEvent(
+            new Event("update", { bubbles: false, cancelable: false })
+        );
+        this.pending = null;
+    }
+
+    private writePixel(point: Point, color: AppColor): void {
         const data = this.buffer;
         const [r, g, b] = color.toUint8RgbArray();
         const index = (point.x + point.y * this.size.x) * 4;
@@ -175,39 +240,25 @@ export class AppImage {
         data[index + 2] = b;
         data[index + 3] = color.alpha * 255;
 
-        this.ctx.putImageData(this.cachedImageData, 0, 0);
-        this.canvas.dispatchEvent(
-            new Event("update", { bubbles: false, cancelable: false })
-        );
-        // putImageData above also commits the shared buffer, so any pixel
-        // written via setPixelPending() but not yet flushed goes out too.
-        this.dirty = false;
+        this.markPending(point.x, point.y);
+    }
+
+    public setPixel(point: Point, color: AppColor): void {
+        this.writePixel(point, color);
+        // Commits anything written via setPixelPending() and not yet flushed
+        // along with it - they share the one pending region.
+        this.commit();
     }
 
     // Writes into the shared buffer without touching the canvas - use this
     // for high-frequency writes (e.g. a burst of incoming socket pixels) and
     // pair it with flushPending() to coalesce many writes into one repaint.
     public setPixelPending(point: Point, color: AppColor): void {
-        const data = this.buffer;
-        const [r, g, b] = color.toUint8RgbArray();
-        const index = (point.x + point.y * this.size.x) * 4;
-
-        data[index] = r;
-        data[index + 1] = g;
-        data[index + 2] = b;
-        data[index + 3] = color.alpha * 255;
-
-        this.dirty = true;
+        this.writePixel(point, color);
     }
 
     public flushPending(): void {
-        if (!this.dirty) return;
-
-        this.ctx.putImageData(this.cachedImageData, 0, 0);
-        this.canvas.dispatchEvent(
-            new Event("update", { bubbles: false, cancelable: false })
-        );
-        this.dirty = false;
+        this.commit();
     }
 
     public fillRect(start: Point, end: Point, color: AppColor): void {
@@ -231,13 +282,10 @@ export class AppImage {
             }
         }
 
-        // One putImageData for the whole region instead of routing through
-        // setPixel per-cell, which would repaint the entire canvas once per
-        // pixel - prohibitively slow for a large filled area.
-        this.ctx.putImageData(this.cachedImageData, 0, 0);
-        this.canvas.dispatchEvent(
-            new Event("update", { bubbles: false, cancelable: false })
-        );
-        this.dirty = false;
+        // One commit for the whole region instead of routing through setPixel
+        // per cell, which would repaint once per pixel - prohibitively slow
+        // for a large filled area.
+        this.markPending(minX, minY, maxX, maxY);
+        this.commit();
     }
 }
