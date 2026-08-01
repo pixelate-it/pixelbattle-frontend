@@ -29,7 +29,11 @@ export class SnapshotCorner extends Container {
         let pulseTime = 0;
         this.onRender = (_renderer) => {
             const current = performance.now();
-            const timeFix = (time - current) / (1000 / 60);
+            // Elapsed since the previous frame, counted in 60fps frames. It
+            // used to read previous-minus-now, i.e. negative, and ran the
+            // pulse backwards - a sine does not care, but nothing else here
+            // counts time that way.
+            const timeFix = (current - time) / (1000 / 60);
             time = current;
 
             pulseTime += 0.1 * timeFix;
