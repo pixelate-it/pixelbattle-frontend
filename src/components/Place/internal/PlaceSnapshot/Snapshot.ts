@@ -5,6 +5,7 @@ import {
     Point,
     Texture,
     FederatedPointerEvent,
+    type DestroyOptions,
     type PointData,
     type Size
 } from "pixi.js";
@@ -42,6 +43,7 @@ export class Snapshot extends Sprite {
     private isCaptureMode = false;
     private startPosCM = new Point();
     private firstClick = false;
+    private unsubscribe: (() => void) | null = null;
 
     constructor(viewport: Viewport) {
         super(Texture.WHITE);
@@ -79,13 +81,26 @@ export class Snapshot extends Sprite {
                 this.visible = true;
             }
         };
-        useSnapshotStore.subscribe(update);
+        this.unsubscribe = useSnapshotStore.subscribe(update);
         update(useSnapshotStore.getState());
 
         this.onRender = () => {
             if (this.parent) (this.parent! as PlaceSnapshot).followCorners();
         };
     }
+
+    /**
+     * The store outlives the canvas, so a subscription left behind holds this
+     * sprite - and everything it closes over - for the life of the page, and
+     * goes on writing to a destroyed one on every snapshot state change.
+     */
+    public override destroy(options?: DestroyOptions) {
+        this.unsubscribe?.();
+        this.unsubscribe = null;
+
+        super.destroy(options);
+    }
+
     private onDragStart(ev: FederatedPointerEvent) {
         const pos = ev.getLocalPosition(this.parent!);
         this.dragging = true;
