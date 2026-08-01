@@ -21,6 +21,13 @@
     gap: 8px;
 }
 
+/* A toggle whose box is disabled: the label has to look it too, or the control
+   reads as simply unresponsive. */
+.unavailable {
+    color: var(--gray-text);
+    cursor: not-allowed;
+}
+
 .divider {
     border: none;
     border-top: 1px solid var(--window-background-2);

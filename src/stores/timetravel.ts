@@ -3,6 +3,7 @@ import { debounce } from "es-toolkit";
 import { AppFetch, AppImage } from "@classes";
 import { bus } from "@utils/events";
 import { writeHistoryParam } from "@utils/viewParams";
+import { useHeatmapStore } from "./heatmap";
 import { usePlaceStore } from "./place";
 
 export interface TimeTravelState {
@@ -74,6 +75,14 @@ export const useTimeTravelStore = create<TimeTravelState>((set) => ({
     error: null,
 
     open: (from, to) => {
+        /* The heatmap is a *view* of the canvas that replaces it, and the only
+         * one the server keeps is the live one - counted from every placement
+         * of the season so far, with no way to ask what it looked like an hour
+         * ago. Left on, it went on showing the whole season's heat over a
+         * canvas from the middle of it: the frame changed underneath and the
+         * colors did not, which reads as history simply not working here. */
+        useHeatmapStore.getState().hide();
+
         set({ active: true, from, to, at: to, error: null });
     },
 

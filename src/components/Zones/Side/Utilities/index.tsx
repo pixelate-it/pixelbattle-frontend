@@ -110,12 +110,26 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
             defaultOpen={shared !== null}
         >
             <div className={styles.wrapper}>
+                {/* Off limits while the canvas is showing the past: the heat
+                    the server renders is the season's total, and there is no
+                    asking it for the heat as of an hour ago. Disabled rather
+                    than silently ignored, so the pairing is visible. */}
                 <Checkbox
                     name="utility-heatmap"
                     syncValue={heatmap.visible}
+                    disabled={travel.active}
                     onChange={() => heatmap.toggle()}
                 >
-                    <span className={styles.toggle}>
+                    <span
+                        className={`${styles.toggle} ${
+                            travel.active ? styles.unavailable : ""
+                        }`}
+                        title={
+                            travel.active
+                                ? t("Недоступно при просмотре истории")
+                                : undefined
+                        }
+                    >
                         <Icon icon="heat" />
                         {t("Тепловая карта")}
                     </span>

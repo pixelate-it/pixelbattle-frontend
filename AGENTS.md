@@ -82,6 +82,10 @@ This split exists because Pixi's imperative scene graph doesn't map well to Prea
 
 **Canvas resizing.** An admin can grow the canvas mid-game, and the backend announces it as a `GameState` with new `canvas` dimensions. `AppImage` fixes its backing canvas size at construction, so `usePlaceStore.fetchImage()` builds a _new_ `AppImage` when the snapshot's dimensions changed instead of redrawing into the old (cropping) one. Everything downstream keys off the `place:reload` event that follows: `PlaceView` rebinds both its texture and its `"update"` listener to the new canvas (leaving the listener on the old one would silently stop repaints), and `PlaceApp` widens `viewport.worldWidth/Height` (otherwise drag/clamp keeps the user inside the old bounds). Anything else holding an `AppImage` reference must subscribe to `place:reload` rather than caching it.
 
+**Time travel** (`useTimeTravelStore`, driven by the Utilities panel) renders past moments through `GET /pixels/history.png`, and mirrors the moment into `?ts=`. A shared `ts` **at or after the end of the timeline is ignored**, not clamped onto it: clamping showed the live canvas dressed as history, with a timestamp where "Сейчас" belongs and a button offering to return to a present the viewer never left.
+
+It is also **mutually exclusive with the heatmap**, enforced both in `open()` (which hides it) and in the panel (which disables its checkbox while `travel.active`). The server only ever renders the heat of the season *so far* — there is no asking it for the heat as of an hour ago — so leaving it on painted whole-season heat over a canvas from the middle of it, which reads as history simply not working.
+
 ### State (`src/stores`, Zustand)
 
 Each concern gets its own store module, re-exported from `src/stores/index.ts` (`@stores`): `place` (canvas/pixel state, `fetchImage`), `info`, `profile`, `websocket`, `cooldown`, `coordinates`, `keyboard`, `locale`, `modal`, `notifications`, `overlays`, `palette`, `picker`, `settings`, `snapshot`. Cross-cutting reads/writes (e.g. `AppWebSocket` calling `usePlaceStore.getState()`) go directly through the Zustand store rather than through props.
