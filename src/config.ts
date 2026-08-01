@@ -79,6 +79,13 @@ export const config = {
         // How long a reconnect waits on the token refresh before opening the
         // socket anyway.
         refreshTimeout: 5000,
+        /* Shortest gap between two attempts to recover an unauthenticated
+         * socket (see AppWebSocket's CLIENT_REAUTH path). One attempt per
+         * connection is the first bound; this is the one that matters when the
+         * refresh keeps succeeding and the socket keeps coming up
+         * unauthenticated anyway, where without it every click would buy
+         * another reconnect. */
+        reauthCooldown: 30000,
     },
     cooldown: {
         buffer: 50,

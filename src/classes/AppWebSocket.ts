@@ -11,7 +11,7 @@ import {
 import { bus } from "@utils/events";
 import { solvePoW } from "@utils/pow";
 import { config } from "@config";
-import { usePlaceStore, useCooldownStore } from "@stores";
+import { usePlaceStore, useCooldownStore, useProfileStore } from "@stores";
 import { SocketCloseCode } from "@protocol";
 
 interface PendingAck {
@@ -83,6 +83,17 @@ export class AppWebSocket {
      * anyway, so the only thing they achieve is a second copy of the toast.
      */
     private lockedUntil = 0;
+    /** Whether this connection has already spent its one re-auth attempt. */
+    private reauthorized = false;
+    /**
+     * When the last re-auth was started, across connections.
+     *
+     * The per-connection flag alone bounds nothing if the refresh keeps
+     * succeeding and the new socket keeps coming up unauthenticated: each
+     * fresh connection would arrive with a fresh attempt, and every click
+     * would buy a reconnect.
+     */
+    private lastReauth = 0;
 
     constructor() {
         /* A socket that dropped while the tab was in the background - or
@@ -123,8 +134,71 @@ export class AppWebSocket {
         if (document.visibilityState === "visible") this.wake();
     };
 
+    /**
+     * Whether an unauthenticated refusal is worth trying to recover from.
+     *
+     * Only when the page holds a session: a visitor who genuinely is not
+     * signed in should be told so, and there is nothing to refresh for them.
+     */
+    private canReauthorize() {
+        if (this.reauthorized) return false;
+        if (Date.now() - this.lastReauth < config.ws.reauthCooldown)
+            return false;
+
+        return Boolean(useProfileStore.getState().user);
+    }
+
+    /**
+     * Refreshes the access token and reconnects to present it.
+     *
+     * A connection's identity is fixed at the upgrade, so a socket that opened
+     * with an expired cookie stays unauthenticated however fresh the cookie
+     * becomes afterwards - only a new connection can pick the session back up.
+     * This is how the page gets there on its own: the token expires while the
+     * tab is open, a rotation or a wake-up reconnects, and the refresh that
+     * reconnect races (`refreshTimeout`) loses. The socket then looks perfectly
+     * healthy and refuses every placement.
+     *
+     * Refreshing *before* the close is the point - the reconnect runs its own
+     * refresh, but racing it is what put us here.
+     */
+    private async reauthorize() {
+        this.reauthorized = true;
+        this.lastReauth = Date.now();
+
+        /* The socket that was refused, never its successor: a rotation or a
+         * dropped connection during the refresh leaves `this.connection`
+         * pointing at a fresh socket, which opened with the refreshed cookie
+         * and has no reason to be closed. */
+        const socket = this.connection;
+
+        /* The placement provably never happened, so the optimistic cooldown
+         * the click started should not outlive it. */
+        useCooldownStore.getState().cancel();
+
+        try {
+            await AppFetch.refreshToken();
+        } catch {
+            /* The session really is gone - refreshToken() has already cleared
+             * the profile, so the UI now agrees with the server. Say it once,
+             * where the suppressed toast would have been. */
+            bus.emit("ui:notify", {
+                ...ConnectionNotificationMap[ErrorCode.USER_NOT_FOUND],
+                type: "error",
+            });
+
+            return;
+        }
+
+        // Nothing to reconnect if it has since gone on its own; whatever
+        // replaced it opened with the refreshed cookie anyway.
+        if (socket.readyState === WebSocket.OPEN)
+            socket.close(SocketCloseCode.CLIENT_REAUTH);
+    }
+
     public connect() {
         this.isSolved = false;
+        this.reauthorized = false;
         this.rtt.reset();
         /* Timers belong to the connection that armed them. Left running, the
          * previous socket's ping loop and pong deadline both fire against
@@ -397,6 +471,16 @@ export class AppWebSocket {
         if (payload.case === "error") {
             const code = payload.value.code;
 
+            /* An unauthenticated socket under a signed-in page: recoverable,
+             * and worth recovering silently rather than telling a player who is
+             * demonstrably logged in that they are not. */
+            if (code === ErrorCode.USER_NOT_FOUND && this.canReauthorize()) {
+                this.settlePending(envelope.correlationId, payload.value);
+                void this.reauthorize();
+
+                return;
+            }
+
             /* Falls back rather than staying silent: a code this build has no
              * copy for is either a newer server's or the generic one it sends
              * when a handler failed outright, and both end with the pixel
@@ -508,6 +592,14 @@ export class AppWebSocket {
             case SocketCloseCode.CLIENT_ACK_TIMEOUT:
                 bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.CONNECTION);
+                this.reconnect();
+                return;
+            case SocketCloseCode.CLIENT_REAUTH:
+                /* This client closing to present a refreshed token (see
+                 * reauthorize). Nothing went wrong, so no connection error -
+                 * the same treatment as the server's own rotation. */
+                bus.emit("socket:status", WebSocketStatus.CLOSED);
+                bus.emit("socket:error", WebSocketError.NORMALLY);
                 this.reconnect();
                 return;
             case SocketCloseCode.CLIENT_POW_FAILED:

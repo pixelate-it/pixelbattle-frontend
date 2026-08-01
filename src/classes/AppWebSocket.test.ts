@@ -12,7 +12,8 @@ import { AppColor } from "./AppColor";
 import { WebSocketStatus, WebSocketError } from "@interfaces";
 import { ClientNotificationMap, ConnectionNotificationMap } from "@utils";
 import { bus } from "@utils/events";
-import { usePlaceStore } from "@stores";
+import { usePlaceStore, useProfileStore } from "@stores";
+import type { ProfileInfo } from "@interfaces";
 import { config } from "@config";
 import { SocketCloseCode } from "@protocol";
 
@@ -84,9 +85,8 @@ function wakeTab(ws: AppWebSocket) {
     (ws as unknown as { onVisible: () => void }).onVisible();
 }
 
-async function connectAndSolve(ws: AppWebSocket) {
-    ws.connect();
-    const socket = latestSocket();
+/** Takes one already-created socket through the handshake. */
+async function solve(socket: FakeWebSocket) {
     socket.open();
 
     vi.mocked(solvePoW).mockResolvedValueOnce("deadbeef");
@@ -96,6 +96,12 @@ async function connectAndSolve(ws: AppWebSocket) {
     await Promise.resolve();
 
     return socket;
+}
+
+async function connectAndSolve(ws: AppWebSocket) {
+    ws.connect();
+
+    return solve(latestSocket());
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -322,6 +328,116 @@ describe("AppWebSocket", () => {
         );
 
         expect(notifications).toHaveLength(1);
+    });
+
+    /* A connection's identity is fixed at the upgrade, so a socket that opened
+     * with an expired cookie refuses every placement for the rest of its life -
+     * however fresh the cookie becomes afterwards. Only a new connection picks
+     * the session back up. */
+    describe("unauthenticated refusal under a signed-in page", () => {
+        const sendUnauthenticated = (socket: FakeWebSocket) =>
+            socket.receive(
+                toBinary(
+                    EnvelopeSchema,
+                    create(EnvelopeSchema, {
+                        id: 1,
+                        timestamp: BigInt(0),
+                        payload: {
+                            case: "error",
+                            value: create(ErrorSchema, {
+                                code: ErrorCode.USER_NOT_FOUND
+                            })
+                        }
+                    })
+                )
+            );
+
+        it("refreshes the token and reconnects, saying nothing", async () => {
+            useProfileStore.setState({
+                user: {} as unknown as ProfileInfo
+            });
+
+            const ws = new AppWebSocket();
+            const socket = await connectAndSolve(ws);
+            const notifications: unknown[] = [];
+            bus.on("ui:notify", (n) => notifications.push(n));
+
+            sendUnauthenticated(socket);
+            await vi.runOnlyPendingTimersAsync();
+
+            expect(AppFetch.refreshToken).toHaveBeenCalled();
+            expect(FakeWebSocket.instances.length).toBeGreaterThan(1);
+            // Telling a player who is demonstrably signed in that they are not
+            // is worse than saying nothing while it is being fixed.
+            expect(notifications).toEqual([]);
+        });
+
+        it("says so instead when the refresh fails", async () => {
+            useProfileStore.setState({
+                user: {} as unknown as ProfileInfo
+            });
+            vi.mocked(AppFetch.refreshToken).mockRejectedValueOnce(
+                new Error("Session expired")
+            );
+
+            const ws = new AppWebSocket();
+            const socket = await connectAndSolve(ws);
+            const notifications: { title?: string }[] = [];
+            bus.on("ui:notify", (n) => notifications.push(n));
+
+            sendUnauthenticated(socket);
+            await vi.runOnlyPendingTimersAsync();
+
+            expect(notifications).toEqual([
+                {
+                    ...ConnectionNotificationMap[ErrorCode.USER_NOT_FOUND],
+                    type: "error"
+                }
+            ]);
+            expect(FakeWebSocket.instances).toHaveLength(1);
+        });
+
+        it("leaves a signed-out visitor with the plain notice", async () => {
+            useProfileStore.setState({ user: null });
+
+            const ws = new AppWebSocket();
+            const socket = await connectAndSolve(ws);
+            const notifications: unknown[] = [];
+            bus.on("ui:notify", (n) => notifications.push(n));
+
+            sendUnauthenticated(socket);
+            await vi.runOnlyPendingTimersAsync();
+
+            // Nothing to refresh, and the notice is simply true.
+            expect(AppFetch.refreshToken).not.toHaveBeenCalled();
+            expect(notifications).toHaveLength(1);
+        });
+
+        /* One attempt per connection is not a bound on its own: if the refresh
+         * keeps succeeding and the new socket keeps coming up unauthenticated,
+         * every click would buy another reconnect. */
+        it("does not retry again inside the cooldown", async () => {
+            useProfileStore.setState({
+                user: {} as unknown as ProfileInfo
+            });
+
+            const ws = new AppWebSocket();
+            sendUnauthenticated(await connectAndSolve(ws));
+            await vi.runOnlyPendingTimersAsync();
+
+            const notifications: unknown[] = [];
+            bus.on("ui:notify", (n) => notifications.push(n));
+
+            // The reconnected socket comes up and is refused the same way.
+            await solve(latestSocket());
+            const before = FakeWebSocket.instances.length;
+
+            sendUnauthenticated(latestSocket());
+            await vi.runOnlyPendingTimersAsync();
+
+            expect(FakeWebSocket.instances).toHaveLength(before);
+            expect(notifications).toHaveLength(1);
+        });
     });
 
     /* The server answers a handler that failed outright with UNSPECIFIED, and a
