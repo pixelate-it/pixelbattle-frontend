@@ -11,6 +11,22 @@ import { useNotificationsStore } from "./notifications";
 
 export type KeyboardMode = "bind-select" | "disabled" | "enabled";
 
+/**
+ * Codes currently held down, so a key that is already down cannot act again
+ * until it has been released.
+ *
+ * `event.repeat` says the same thing and is checked too, but only the browser
+ * can be relied on for it - and this is the difference between one press being
+ * one pixel and a held key placing one every cooldown for as long as the
+ * player leans on it, which is an autoclicker the game is handing out. Held
+ * state, not app state, so it lives here rather than in the store.
+ */
+const held = new Set<string>();
+
+/* A window that loses focus mid-press never delivers the keyup - the key would
+ * stay "held" forever and stop working. Alt-tabbing away is a release. */
+const releaseAll = () => held.clear();
+
 export interface KeyboardStore {
     mode: KeyboardMode;
     bindSelectKey: KeyEventType | null;
@@ -65,15 +81,22 @@ export const useKeyboardStore = create<KeyboardStore>()(
                 const { mode, bindSelectKey, keyAliases } = get();
                 const { code, type } = event;
 
-                /* A held key repeats about thirty times a second, and every
-                 * repeat used to be a placement: past the server's twenty
-                 * messages a second the socket is closed as a rate-limit
-                 * breach, which this client (rightly) does not reconnect on -
-                 * so holding the place key cost the player the rest of their
-                 * session, with nothing to do but reload. Nothing here wants
-                 * auto-repeat: one press is one action, and a binding is a key
-                 * you chose, not one you held down. */
-                if (event.repeat) return;
+                /* One press is one action. A held key repeats about thirty
+                 * times a second, and every repeat used to be a placement:
+                 * fast enough to place on every cooldown for as long as the
+                 * key is leaned on - an autoclicker the game hands out - and
+                 * fast enough to pass the server's twenty messages a second,
+                 * which closes the socket as a rate-limit breach and takes the
+                 * rest of the session with it.
+                 *
+                 * Both the browser's own flag and our record of what is down:
+                 * the flag is the browser's to set, and this must not depend
+                 * on it. */
+                if (type === "keyup") held.delete(code);
+                else {
+                    if (event.repeat || held.has(code)) return;
+                    held.add(code);
+                }
 
                 if (mode === "bind-select" && bindSelectKey != null) {
                     /* Only the press. The release was being captured too, and
@@ -171,11 +194,14 @@ export const useKeyboardStore = create<KeyboardStore>()(
                 const { onEvent } = get();
                 document.addEventListener("keydown", onEvent);
                 document.addEventListener("keyup", onEvent);
+                window.addEventListener("blur", releaseAll);
             },
             removeEventListeners() {
                 const { onEvent } = get();
                 document.removeEventListener("keydown", onEvent);
                 document.removeEventListener("keyup", onEvent);
+                window.removeEventListener("blur", releaseAll);
+                releaseAll();
             },
             addIntegrations() {
                 bus.on("place:key_down", get().onSelfEvent);

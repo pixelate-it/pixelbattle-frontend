@@ -45,6 +45,10 @@ describe("useKeyboardStore bind picker", () => {
             keyAliases: { ...config.defaults.keyBinds.map },
         });
         useNotificationsStore.setState({ notifications: [] });
+        /* Tearing the input layer down releases every key it thinks is held -
+         * a press in one test is never released, and the store (rightly)
+         * ignores a second press of a key that is already down. */
+        useKeyboardStore.getState().removeEventListeners();
     });
 
     it("binds the key that was pressed", () => {
@@ -109,6 +113,8 @@ describe("useKeyboardStore dispatch", () => {
                 [KeyEventType.PUT_PIXEL]: "KeyQ",
             },
         });
+        // See above: releases whatever the previous test left held down.
+        useKeyboardStore.getState().removeEventListeners();
     });
 
     afterEach(() => bus.all.clear());
@@ -140,5 +146,24 @@ describe("useKeyboardStore dispatch", () => {
         press("KeyQ", "keydown", true);
 
         expect(fired).toEqual([]);
+    });
+
+    /* And without trusting the browser to set that flag: leaning on the key is
+     * otherwise a placement every cooldown for as long as it is held, which is
+     * an autoclicker the game hands out. */
+    it("ignores a press of a key that is already down", () => {
+        press("KeyQ");
+        press("KeyQ");
+        press("KeyQ");
+
+        expect(fired).toHaveLength(1);
+    });
+
+    it("acts again once the key has been released", () => {
+        press("KeyQ");
+        press("KeyQ", "keyup");
+        press("KeyQ");
+
+        expect(fired).toHaveLength(2);
     });
 });
