@@ -1,9 +1,20 @@
 import { useLocation } from "preact-iso/router";
 import { Dropdown, Icon, Parameter, type IconProps } from "@components";
+import { GameStatus } from "@interfaces";
 import { useInfoStore, usePlaceStore } from "@stores";
 import { useTranslation } from "@hooks";
 import { config } from "@config";
 import styles from "./index.module.css";
+
+/* The icon only says "being played" or "not being played" - the statuses
+ * that are neither Running nor Ended differ in the tooltip alone, which is
+ * where the distinction is actually worth reading. */
+const STATUS_LABELS: Record<GameStatus, string> = {
+    [GameStatus.Scheduled]: "Сезон ещё не начался",
+    [GameStatus.Running]: "Сезон идёт",
+    [GameStatus.Ended]: "Сезон завершён",
+    [GameStatus.Cancelled]: "Сезон отменён",
+};
 
 export function UniversalName() {
     const { path } = useLocation();
@@ -19,10 +30,30 @@ export function UniversalName() {
         info.info &&
         place.image;
 
+    const isRunning = info.isRunning();
+    /* "Not running" is what the flag stands for, so an unknown status - a
+     * backend newer than this build - reads as that rather than as nothing. */
+    const statusLabel =
+        STATUS_LABELS[info.info?.status as GameStatus] ??
+        STATUS_LABELS[GameStatus.Ended];
+
     return (
         <Dropdown
             name={
                 <div className={styles.name_wrapper} title={t("Об игре")}>
+                    {isActive && (
+                        <div
+                            title={t(statusLabel)}
+                            className={`${styles.status} ${
+                                isRunning ? styles.status_running : ""
+                            }`}
+                        >
+                            <Icon
+                                icon={isRunning ? "lightning-charge" : "flag"}
+                                size={16}
+                            />
+                        </div>
+                    )}
                     <h1 className={styles.name}>
                         {isActive ? info.info!.name : "Pixel Battle"}
                     </h1>

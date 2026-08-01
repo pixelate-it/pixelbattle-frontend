@@ -10,6 +10,22 @@
     font-weight: 600;
 }
 
+/* The season's own state, reading in front of its name: a bolt while it is
+   being played, a finish flag once it is over. The glyphs come from an
+   external <use> sprite carrying its own white fill, so a running season is
+   marked by weight rather than by color - the flag sits back at partial
+   opacity, the bolt at full. */
+.status {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    opacity: 0.55;
+}
+
+.status_running {
+    opacity: 1;
+}
+
 .online {
     display: flex;
     flex-direction: row;

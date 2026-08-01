@@ -308,6 +308,9 @@
     "активный игрок": "active player",
 
     "История": "History",
+    "Сезон идёт": "The season is running",
+    "Сезон завершён": "The season is over",
+    "Сезон отменён": "The season was cancelled",
     "Сейчас": "Now",
     "Сезон ещё не начался": "The season hasn't started yet",
     "Новые пиксели не показываются": "New pixels aren't shown while viewing history",
