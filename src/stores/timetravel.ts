@@ -54,6 +54,17 @@ function syncUrl(at: number | null) {
     );
 }
 
+/**
+ * Drops `?ts=` from the address bar, leaving every other param alone.
+ *
+ * For a link that named a moment we are not going to show - one stamped at or
+ * after the present, which is the live canvas and not a frame - so the URL
+ * stops advertising a view the page is not in.
+ */
+export function clearHistoryUrl() {
+    syncUrl(null);
+}
+
 export const useTimeTravelStore = create<TimeTravelState>((set) => ({
     active: false,
     from: 0,

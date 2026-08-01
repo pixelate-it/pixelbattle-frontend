@@ -3,6 +3,7 @@ import { clamp } from "es-toolkit";
 import { Button, Checkbox, Icon, WindowBox } from "@components";
 import { useTranslation } from "@hooks";
 import {
+    clearHistoryUrl,
     useHeatmapStore,
     useInfoStore,
     usePickerStore,
@@ -56,6 +57,17 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
         if (shared === null || restored.current || !from) return;
 
         restored.current = true;
+
+        /* A moment at or after the end of the timeline is the present, and the
+         * present is the live canvas rather than a rendered frame. Clamping it
+         * onto the timeline instead - which is what used to happen - showed
+         * exactly what the player was already looking at, but dressed as
+         * history: a timestamp where "Сейчас" belongs, and a button offering to
+         * take them back to the present they had never left. */
+        if (shared >= to) {
+            clearHistoryUrl();
+            return;
+        }
 
         travel.open(from, to);
         // A link from another season would otherwise scrub off the timeline.
