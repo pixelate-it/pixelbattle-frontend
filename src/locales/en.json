@@ -239,7 +239,7 @@
     "Новый никнейм": "New username",
     "Это текущий никнейм": "That's the current username",
     "Минимум 3 символа": "At least 3 characters",
-    "Максимум 32 символа": "At most 32 characters",
+    "Максимум 16 символов": "At most 16 characters",
     "Только латиница, цифры, точка, дефис и подчёркивание": "Latin letters, digits, dot, dash and underscore only",
     "Сохранить": "Save",
     "Сохранение...": "Saving...",
