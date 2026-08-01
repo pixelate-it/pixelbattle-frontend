@@ -37,7 +37,9 @@ class FakeWebSocket {
     onopen: (() => void) | null = null;
     onmessage: ((event: { data: unknown; target: unknown }) => void) | null =
         null;
-    onclose: ((event: { code: number; target: unknown }) => void) | null = null;
+    onclose:
+        | ((event: { code: number; reason: string; target: unknown }) => void)
+        | null = null;
     onerror: ((event: unknown) => void) | null = null;
 
     constructor(url: string | URL) {
@@ -49,12 +51,12 @@ class FakeWebSocket {
         this.sent.push(data);
     }
 
-    close(code = 1000) {
+    close(code = 1000, reason = "") {
         if (this.readyState === FakeWebSocket.CLOSED) return;
         this.readyState = FakeWebSocket.CLOSED;
         // `target` and not just the payload: the client checks it to tell a
         // live connection's events from those of one it has already replaced.
-        this.onclose?.({ code, target: this });
+        this.onclose?.({ code, reason, target: this });
     }
 
     // test helpers, not part of the real WebSocket API
@@ -70,6 +72,16 @@ class FakeWebSocket {
 
 function latestSocket() {
     return FakeWebSocket.instances[FakeWebSocket.instances.length - 1];
+}
+
+/* Wakes one instance the way returning to the tab does.
+ *
+ * Deliberately not `document.dispatchEvent`: every AppWebSocket ever built in
+ * this file is still subscribed to the document (only `close()` unsubscribes),
+ * so a dispatched event wakes all of them, and any socket they open lands in
+ * the instance count the assertion is reading. */
+function wakeTab(ws: AppWebSocket) {
+    (ws as unknown as { onVisible: () => void }).onVisible();
 }
 
 async function connectAndSolve(ws: AppWebSocket) {
@@ -385,6 +397,52 @@ describe("AppWebSocket", () => {
         expect(notifications).toHaveLength(1);
         expect(FakeWebSocket.instances).toHaveLength(1);
     });
+
+    it("comes back on its own once the lockout it was told about expires", async () => {
+        const ws = new AppWebSocket();
+        const socket = await connectAndSolve(ws);
+        const notifications: { message?: string }[] = [];
+        bus.on("ui:notify", (n) => notifications.push(n));
+
+        // The backend puts the lockout's remaining time in the close reason.
+        socket.close(SocketCloseCode.LOCKED_OUT, "5000");
+
+        expect(notifications).toHaveLength(1);
+        expect(notifications[0].message).toContain("5 сек");
+
+        // Still down while it is being served - and a tab switch in the middle
+        // must not spend an attempt (or a second toast) on a socket the server
+        // is going to refuse anyway.
+        await vi.advanceTimersByTimeAsync(4000);
+        wakeTab(ws);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(FakeWebSocket.instances).toHaveLength(1);
+        expect(notifications).toHaveLength(1);
+
+        await vi.advanceTimersByTimeAsync(2000);
+        expect(FakeWebSocket.instances).toHaveLength(2);
+    });
+
+    it.each([1003, 1007])(
+        "does not retry a strike-costing rejection (%i) when the tab comes back",
+        async (code) => {
+            const ws = new AppWebSocket();
+            await connectAndSolve(ws);
+
+            latestSocket().close(code);
+            await vi.advanceTimersByTimeAsync(config.ws.reconnectMaxDelay);
+
+            /* The condition behind these closes belongs to what this client
+             * sends, so returning to the tab reproduces it exactly - and each
+             * reproduction is another strike towards locking the whole address
+             * out. Alt-tabbing was how three of them got collected without the
+             * player doing anything at all. */
+            wakeTab(ws);
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(FakeWebSocket.instances).toHaveLength(1);
+        }
+    );
 
     it.each([1003, 1007, 1008])(
         "does not reconnect into a server-side protocol rejection (%i)",

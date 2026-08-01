@@ -20,6 +20,33 @@ interface PendingAck {
     timeout: ReturnType<typeof setTimeout>;
 }
 
+/* Closes that must not be retried just because the tab came back into focus.
+ *
+ * Every one of these costs the address an anti-bot strike on the backend, and
+ * the condition behind them is a property of what this client sends, not of
+ * the moment it sent it - so a wake-up retry lands in the identical rejection
+ * and buys another strike. Three of those lock the whole IP out of the game,
+ * every tab and browser on it included, for an escalating stretch of minutes.
+ * A tab switch is not a reason to spend one.
+ *
+ * 1008 is deliberately absent: the server spends it mostly on a proof-of-work
+ * the frozen tab never got to answer in time, which is exactly the close worth
+ * retrying on wake and is not a strike. */
+const NO_RETRY_ON_WAKE = new Set<number>([
+    SocketCloseCode.DUPLICATE_SESSION,
+    SocketCloseCode.CLIENT_POW_FAILED,
+    1003,
+    1007,
+]);
+
+/** Renders a lockout's remaining time the way the toast should read it. */
+function humanizeDuration(ms: number): string {
+    const seconds = Math.ceil(ms / 1000);
+    if (seconds < 60) return `${seconds} сек`;
+
+    return `${Math.ceil(seconds / 60)} мин`;
+}
+
 // Instance-based (not static) so tests can construct isolated instances
 // instead of sharing one static class's global state across the suite.
 // The app itself only ever needs one connection, so `appWebSocket` below
@@ -50,6 +77,12 @@ export class AppWebSocket {
      * staying down is not to take the session back from the tab that has it.
      */
     private declined: number | null = null;
+    /**
+     * When the backend's IP lockout is expected to expire, or 0 when this
+     * client is not serving one. Retries before then are refused by the server
+     * anyway, so the only thing they achieve is a second copy of the toast.
+     */
+    private lockedUntil = 0;
 
     constructor() {
         /* A socket that dropped while the tab was in the background - or
@@ -66,7 +99,11 @@ export class AppWebSocket {
 
     private wake = () => {
         if (!this.connection || !this.closed) return;
-        if (this.declined === SocketCloseCode.DUPLICATE_SESSION) return;
+        if (this.declined !== null && NO_RETRY_ON_WAKE.has(this.declined))
+            return;
+        // Serving a lockout: the retry that ends it is already scheduled for
+        // the moment it expires.
+        if (Date.now() < this.lockedUntil) return;
 
         /* A retry already waiting is re-armed rather than left alone: its
          * delay was chosen for conditions that have just changed, and up to
@@ -468,19 +505,40 @@ export class AppWebSocket {
                 bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.PROTOCOL);
                 return;
-            case SocketCloseCode.LOCKED_OUT:
-                // Escalating anti-abuse IP lockout (backend). A reconnect
-                // would just be rejected with this same code until the
-                // lockout expires (up to ~30min), so don't auto-reconnect on
-                // the seconds-scale backoff - surface a distinct "temporarily
-                // blocked" toast instead of a misleading "no connection".
+            case SocketCloseCode.LOCKED_OUT: {
+                /* Escalating anti-abuse IP lockout (backend). A reconnect is
+                 * rejected with this same code until it expires, so the
+                 * seconds-scale backoff has nothing to offer - but the server
+                 * puts the remaining milliseconds in the close reason, and one
+                 * retry timed to that is the difference between the game coming
+                 * back on its own and a tab that stays dead until the player
+                 * happens to reload. Retries made while locked out are ignored
+                 * by the backend's strike counter, so being a moment early
+                 * costs nothing. */
+                const remaining = Number(event.reason);
+                const known = Number.isFinite(remaining) && remaining > 0;
+
                 bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.RATELIMITED);
                 bus.emit("ui:notify", {
                     ...ClientNotificationMap.RateLimited,
+                    ...(known && {
+                        message: `Подключение будет восстановлено через ${humanizeDuration(remaining)}`,
+                    }),
                     type: "error",
                 });
+
+                if (known) {
+                    this.lockedUntil = Date.now() + remaining;
+                    // Not counted against the backoff: this delay was dictated
+                    // by the server, and the attempt after it is the first real
+                    // one this client gets to make.
+                    this.attempts = 0;
+                    this.reconnect(remaining + 1000);
+                }
+
                 return;
+            }
             default:
                 bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.CONNECTION);
