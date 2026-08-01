@@ -231,6 +231,15 @@ export class AppImage {
     }
 
     private writePixel(point: Point, color: AppColor): void {
+        /* A coordinate that is not a real number can only be a bug upstream,
+         * and it must not be allowed this far: Math.min/Math.max carry NaN
+         * straight through the clamps in markPending, so a single bad write
+         * poisons the pending rectangle and every commit from then on throws
+         * out of putImageData - "Argument 4 is not a finite value" - which
+         * stops the canvas repainting at all until the image is replaced. One
+         * dropped pixel is the cheaper failure. */
+        if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
+
         const data = this.buffer;
         const [r, g, b] = color.toUint8RgbArray();
         const index = (point.x + point.y * this.size.x) * 4;
@@ -262,6 +271,16 @@ export class AppImage {
     }
 
     public fillRect(start: Point, end: Point, color: AppColor): void {
+        // Same reasoning as writePixel: a non-finite bound survives the clamps
+        // below and takes the canvas with it.
+        if (
+            !Number.isFinite(start.x) ||
+            !Number.isFinite(start.y) ||
+            !Number.isFinite(end.x) ||
+            !Number.isFinite(end.y)
+        )
+            return;
+
         const data = this.buffer;
         const [r, g, b] = color.toUint8RgbArray();
         const a = color.alpha * 255;

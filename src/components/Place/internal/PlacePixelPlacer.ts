@@ -32,6 +32,21 @@ export function placePixel(view: PlaceView, point: Point): Reason | undefined {
 
     if (!info || !image) return;
 
+    /* Nothing downstream survives a coordinate that is not a real number: the
+     * canvas write poisons its dirty rectangle and stops repainting, and the
+     * id sent to the server - x + y * width - is not a pixel anyone pointed
+     * at. It reaches here from a pointer position that has gone NaN, which is
+     * rare and not the player's doing either way. */
+    if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
+
+    if (
+        point.x < 0 ||
+        point.y < 0 ||
+        point.x >= image.size.x ||
+        point.y >= image.size.y
+    )
+        return;
+
     if (!infoStore.isRunning()) {
         return "Game ended";
     }

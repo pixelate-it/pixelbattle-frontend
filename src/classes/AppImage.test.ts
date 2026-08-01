@@ -264,4 +264,36 @@ describe("AppImage", () => {
 
         expect(handler).toHaveBeenCalledTimes(1);
     });
+
+    /* Math.min and Math.max carry NaN straight through the clamps on the
+     * pending region, so one bad coordinate poisoned the dirty rectangle and
+     * every commit after it threw out of putImageData ("Argument 4 is not a
+     * finite value") - the canvas stopped repainting at all until the image
+     * was replaced. */
+    it.each([
+        ["NaN", NaN],
+        ["Infinity", Infinity]
+    ])("drops a write at a %s coordinate", (_name, value) => {
+        const image = AppImage.fromImage(fakeImageSource(4, 4));
+
+        image.setPixel(new Point(value, 1), new AppColor("#ff0000"));
+        // The write after it still publishes, which is what a poisoned region
+        // used to prevent for the rest of the image's life.
+        image.setPixel(new Point(2, 2), new AppColor("#00ff00"));
+
+        expect(published(image, 2, 2)).toEqual([0, 255, 0, 255]);
+    });
+
+    it("drops a fill with a non-finite corner", () => {
+        const image = AppImage.fromImage(fakeImageSource(4, 4));
+
+        image.fillRect(
+            new Point(0, 0),
+            new Point(NaN, 2),
+            new AppColor("#ff0000")
+        );
+        image.setPixel(new Point(1, 1), new AppColor("#00ff00"));
+
+        expect(published(image, 1, 1)).toEqual([0, 255, 0, 255]);
+    });
 });
