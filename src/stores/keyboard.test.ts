@@ -1,31 +1,40 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 /* Through the barrel, not "./keyboard": config.ts imports @utils, which
  * reaches @classes and from there @stores, so entering that cycle at a single
  * store leaves the barrel evaluating a *second* copy of its siblings while
  * config is still mid-initialisation - and the first one to read
  * config.defaults at module scope throws. */
 import { useKeyboardStore, useNotificationsStore } from "@stores";
-import { KeyEventType } from "@utils";
+import { KeyEventType, type PlaceKeyEvent } from "@utils";
+import { bus } from "@utils/events";
 import { config } from "@config";
 
 const bound = (type: KeyEventType) =>
     useKeyboardStore.getState().keyAliases[type];
 
-/** A key event as the document hands it over, with a spy on preventDefault. */
-function press(code: string, type: "keydown" | "keyup" = "keydown") {
-    let prevented = false;
+/** A key event as the document hands it over, with spies on what it cancels. */
+function press(
+    code: string,
+    type: "keydown" | "keyup" = "keydown",
+    repeat = false,
+) {
+    const cancelled = { default: false, propagation: false };
 
     const event = {
         code,
         type,
+        repeat,
         preventDefault: () => {
-            prevented = true;
+            cancelled.default = true;
+        },
+        stopPropagation: () => {
+            cancelled.propagation = true;
         },
     } as KeyboardEvent;
 
     useKeyboardStore.getState().onEvent(event);
 
-    return () => prevented;
+    return cancelled;
 }
 
 describe("useKeyboardStore bind picker", () => {
@@ -39,14 +48,14 @@ describe("useKeyboardStore bind picker", () => {
     });
 
     it("binds the key that was pressed", () => {
-        const prevented = press("KeyQ");
+        const cancelled = press("KeyQ");
 
         expect(bound(KeyEventType.COLOR_PICK)).toBe("KeyQ");
         expect(useKeyboardStore.getState().mode).toBe("enabled");
         /* The activation behaviour of a focused button is the default action of
          * this keydown - left alone, binding Enter re-clicks the button that
          * opened the picker and drops straight back into bind-select. */
-        expect(prevented()).toBe(true);
+        expect(cancelled.default).toBe(true);
     });
 
     /* Reaching a bind button by keyboard and activating it with Enter fires
@@ -61,10 +70,13 @@ describe("useKeyboardStore bind picker", () => {
     });
 
     it("cancels on Escape rather than binding it", () => {
-        press("Escape");
+        const cancelled = press("Escape");
 
         expect(bound(KeyEventType.COLOR_PICK)).toBe("");
         expect(useKeyboardStore.getState().mode).toBe("enabled");
+        /* And the settings modal around the picker does not also close on it -
+         * backing out of a binding used to take the whole panel with it. */
+        expect(cancelled.propagation).toBe(true);
     });
 
     it("refuses a key another action already holds", () => {
@@ -80,5 +92,53 @@ describe("useKeyboardStore bind picker", () => {
         expect(bound(KeyEventType.COLOR_PICK)).toBe("");
         expect(useKeyboardStore.getState().mode).toBe("enabled");
         expect(useNotificationsStore.getState().notifications).toHaveLength(1);
+    });
+});
+
+describe("useKeyboardStore dispatch", () => {
+    const fired: PlaceKeyEvent[] = [];
+
+    beforeEach(() => {
+        fired.length = 0;
+        bus.on("place:key_down", (event) => fired.push(event));
+
+        useKeyboardStore.setState({
+            mode: "enabled",
+            keyAliases: {
+                ...config.defaults.keyBinds.map,
+                [KeyEventType.PUT_PIXEL]: "KeyQ",
+            },
+        });
+    });
+
+    afterEach(() => bus.all.clear());
+
+    /* The resolution used to walk the alias back through KeyEventNames and
+     * KeyEventValues, which a numeric enum cannot survive - Object.keys on one
+     * returns its numbers *and* its names, so the lookup landed in the reverse
+     * half of the table and emitted the string "PUT_PIXEL" where every listener
+     * compares against the number. No keybind did anything at all. */
+    it("emits the action the key is bound to", () => {
+        press("KeyQ");
+
+        expect(fired).toEqual([
+            { shiftKey: false, key: KeyEventType.PUT_PIXEL },
+        ]);
+    });
+
+    it("ignores a key bound to nothing", () => {
+        press("KeyZ");
+
+        expect(fired).toEqual([]);
+    });
+
+    /* A held key repeats about thirty times a second. Every repeat was a
+     * placement, and past the server's twenty messages a second the socket is
+     * closed as a rate-limit breach - which this client does not reconnect on,
+     * so holding the place key cost the rest of the session. */
+    it("ignores auto-repeat", () => {
+        press("KeyQ", "keydown", true);
+
+        expect(fired).toEqual([]);
     });
 });

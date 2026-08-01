@@ -4,9 +4,7 @@ import { persist } from "zustand/middleware";
 import { bus } from "@utils/events";
 import {
     ClientNotificationMap,
-    KeyEventNames,
     KeyEventType,
-    KeyEventValues,
     type PlaceKeyEvent
 } from "@utils";
 import { useNotificationsStore } from "./notifications";
@@ -67,6 +65,16 @@ export const useKeyboardStore = create<KeyboardStore>()(
                 const { mode, bindSelectKey, keyAliases } = get();
                 const { code, type } = event;
 
+                /* A held key repeats about thirty times a second, and every
+                 * repeat used to be a placement: past the server's twenty
+                 * messages a second the socket is closed as a rate-limit
+                 * breach, which this client (rightly) does not reconnect on -
+                 * so holding the place key cost the player the rest of their
+                 * session, with nothing to do but reload. Nothing here wants
+                 * auto-repeat: one press is one action, and a binding is a key
+                 * you chose, not one you held down. */
+                if (event.repeat) return;
+
                 if (mode === "bind-select" && bindSelectKey != null) {
                     /* Only the press. The release was being captured too, and
                      * the release that ends the keypress which *opened* this
@@ -81,6 +89,14 @@ export const useKeyboardStore = create<KeyboardStore>()(
                      * player who hits it to cancel would instead be left with
                      * a binding they cannot cancel out of. */
                     if (code === "Escape") {
+                        /* And it goes no further. The settings this picker
+                         * lives in are inside a modal, which closes on Escape
+                         * from its own listener on `window` - so backing out of
+                         * a binding took the whole panel with it. This listener
+                         * is on `document`, which bubbles first. */
+                        event.stopPropagation();
+                        event.preventDefault();
+
                         set({ mode: "enabled" });
                         return;
                     }
@@ -116,29 +132,32 @@ export const useKeyboardStore = create<KeyboardStore>()(
                         mode: "enabled"
                     });
                 } else if (mode === "enabled") {
-                    const aliasValues = Object.values(keyAliases);
-                    const aliasKeys = Object.keys(keyAliases);
+                    /* An alias is stored under the numeric KeyEventType, so the
+                     * action a code is bound to is the entry's own key.
+                     *
+                     * This used to walk the alias values into KeyEventNames and
+                     * back out through KeyEventValues, which is a round trip a
+                     * numeric enum cannot survive: Object.keys on one returns
+                     * its numeric keys *and* its names, so the lookup landed in
+                     * the reverse half of the table and produced the name
+                     * "PUT_PIXEL" where every listener compares against the
+                     * number 1. Nothing matched, and no keybind did anything. */
+                    const bound = Object.entries(keyAliases).find(
+                        ([, alias]) => alias === code
+                    );
+                    if (!bound) return;
 
-                    const answer = aliasValues
-                        .filter((key) => key === code)
-                        .map((value) => aliasKeys[aliasValues.indexOf(value)])
-                        .map(
-                            (keyEventTypeName) =>
-                                KeyEventValues[
-                                    KeyEventNames.indexOf(keyEventTypeName)
-                                ]
-                        );
-                    if (answer[0] === undefined) return;
+                    const key = Number(bound[0]) as KeyEventType;
 
                     if (type === "keydown")
                         bus.emit("place:key_down", {
                             shiftKey: false,
-                            key: answer[0] as KeyEventType
+                            key
                         });
                     else
                         bus.emit("place:key_up", {
                             shiftKey: false,
-                            key: answer[0] as KeyEventType
+                            key
                         });
                 }
             },

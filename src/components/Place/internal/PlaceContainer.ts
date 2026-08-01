@@ -45,6 +45,8 @@ export class PlaceContainer extends Container {
 
     private longPressPicker: PlaceLongPress;
     private pixelInfoTracker: PixelInfoTracker;
+    /** The pixel under the cursor, or null while it is off the canvas. */
+    private hovered: Point | null = null;
 
     constructor(
         private viewport: Viewport,
@@ -112,27 +114,21 @@ export class PlaceContainer extends Container {
     }
 
     private onKeyDown = ({ key }: PlaceKeyEvent) => {
+        /* The pixel the mouse is over, as the canvas last reported it - not
+         * `pointer.position`, which is where the cursor *sprite* has got to.
+         * Under the smooth cursor that is still travelling towards the pixel,
+         * and during a refusal shake it is a jittered offset from it, so a
+         * keybind pressed at the wrong moment acted on a neighbour. */
+        const position = this.hovered;
+        if (!position) return;
+
         if (key === KeyEventType.COLOR_PICK) {
-            const color = pickColorAt(
-                new Point(
-                    Math.floor(this.pointer.position.x),
-                    Math.floor(this.pointer.position.y),
-                ),
-            );
-            applyColorPick(this.pointer, color);
+            applyColorPick(this.pointer, pickColorAt(position));
         }
         if (key === KeyEventType.PROFILE_PICK) {
-            const position = new Point(
-                Math.floor(this.pointer.position.x),
-                Math.floor(this.pointer.position.y),
-            );
             openProfilePicker(position);
         }
         if (key === KeyEventType.PUT_PIXEL) {
-            const position = new Point(
-                Math.floor(this.pointer.position.x),
-                Math.floor(this.pointer.position.y),
-            );
             this.onWillPlace(position);
         }
     };
@@ -216,10 +212,12 @@ export class PlaceContainer extends Container {
     }
 
     public onHover(point: Point) {
+        this.hovered = point;
         this.pixelInfoTracker.onHover(point);
     }
 
     public onOut() {
+        this.hovered = null;
         this.pixelInfoTracker.onOut();
     }
 }
