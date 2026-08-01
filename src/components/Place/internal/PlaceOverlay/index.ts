@@ -1,4 +1,4 @@
-import { FederatedPointerEvent, Point, Sprite, Texture } from "pixi.js";
+import { FederatedPointerEvent, Point, Sprite } from "pixi.js";
 import { OverlayViewMode, useOverlayStore, type OverlayState } from "@stores";
 import type { Viewport } from "pixi-viewport";
 import { applyViewportLock } from "../viewportLock";
@@ -15,7 +15,6 @@ export class PlaceOverlay extends Sprite {
     private viewport: Viewport;
     private isCurrent = false;
     private unsubscribe: (() => void) | null = null;
-    private retry: ReturnType<typeof setTimeout> | null = null;
     private editMode = false;
     private editModeSprite: OverlayDragAvatar | undefined;
     private pressTimeout: NodeJS.Timeout | undefined;
