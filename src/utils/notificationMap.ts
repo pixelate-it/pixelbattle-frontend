@@ -206,6 +206,15 @@ export const ServerNotificationMap: NotificationMap = {
 };
 
 export const ConnectionNotificationMap: NotificationMap = {
+    /* The fallback, and the code the server sends when an operation failed for
+     * a reason it has no name for. Reached for whenever a code has no entry
+     * here, because the alternative is what used to happen to an unmapped one:
+     * the pixel quietly reverts and nothing is said, which looks like the
+     * click never registered. */
+    [ErrorCode.UNSPECIFIED]: {
+        title: "Не удалось поставить пиксель (С)",
+        message: "Попробуйте ещё раз",
+    },
     [ErrorCode.USER_COOLDOWN]: {
         title: "Кулдаун активен (С)",
         message: "Подождите пару секунд",

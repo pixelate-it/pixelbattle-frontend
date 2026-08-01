@@ -1,7 +1,7 @@
 import { create, toBinary, fromBinary } from "@bufbuild/protobuf";
 import { WebSocketError, WebSocketStatus } from "@interfaces";
 import { AppColor, AppFetch } from "@classes";
-import { EnvelopeSchema, ClientMessageSchema } from "@proto";
+import { EnvelopeSchema, ClientMessageSchema, ErrorCode } from "@proto";
 import {
     ClientNotificationMap,
     ConnectionNotificationMap,
@@ -397,9 +397,18 @@ export class AppWebSocket {
         if (payload.case === "error") {
             const code = payload.value.code;
 
-            if (ConnectionNotificationMap[code])
+            /* Falls back rather than staying silent: a code this build has no
+             * copy for is either a newer server's or the generic one it sends
+             * when a handler failed outright, and both end with the pixel
+             * reverting on screen. Without a word for it that reads as the
+             * click never having registered. */
+            const copy =
+                ConnectionNotificationMap[code] ??
+                ConnectionNotificationMap[ErrorCode.UNSPECIFIED];
+
+            if (copy)
                 bus.emit("ui:notify", {
-                    ...ConnectionNotificationMap[code],
+                    ...copy,
                     type: "error",
                 });
 

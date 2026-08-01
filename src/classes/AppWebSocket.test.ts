@@ -10,7 +10,7 @@ import { AppWebSocket } from "./AppWebSocket";
 import { AppFetch } from "./AppFetch";
 import { AppColor } from "./AppColor";
 import { WebSocketStatus, WebSocketError } from "@interfaces";
-import { ClientNotificationMap } from "@utils";
+import { ClientNotificationMap, ConnectionNotificationMap } from "@utils";
 import { bus } from "@utils/events";
 import { usePlaceStore } from "@stores";
 import { config } from "@config";
@@ -322,6 +322,41 @@ describe("AppWebSocket", () => {
         );
 
         expect(notifications).toHaveLength(1);
+    });
+
+    /* The server answers a handler that failed outright with UNSPECIFIED, and a
+     * newer one may send a code this build has never heard of. Both revert the
+     * pixel on screen, so saying nothing reads as the click not registering. */
+    it("falls back to generic copy for a code it has no entry for", async () => {
+        const ws = new AppWebSocket();
+        const socket = await connectAndSolve(ws);
+        const notifications: { title?: string }[] = [];
+        bus.on("ui:notify", (n) => notifications.push(n));
+
+        socket.receive(
+            toBinary(
+                EnvelopeSchema,
+                create(EnvelopeSchema, {
+                    id: 1,
+                    timestamp: BigInt(0),
+                    payload: {
+                        case: "error",
+                        // Cast because that is the point: a code no
+                        // generated enum in this build knows about.
+                        value: create(ErrorSchema, {
+                            code: 999 as ErrorCode
+                        })
+                    }
+                })
+            )
+        );
+
+        expect(notifications).toEqual([
+            {
+                ...ConnectionNotificationMap[ErrorCode.UNSPECIFIED],
+                type: "error"
+            }
+        ]);
     });
 
     it("reports NoConnection-equivalent state via `closed` once CLOSED", async () => {
