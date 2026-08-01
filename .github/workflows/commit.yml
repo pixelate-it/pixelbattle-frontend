@@ -14,7 +14,7 @@ on:
       backend:
         description: "Backend origin the build talks to, e.g. a staging API for testers"
         required: true
-        default: "https://api.pixelbattle.fun"
+        default: "https://next-api.pixelbattle.fun"
         type: string
 
 permissions:
