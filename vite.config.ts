@@ -3,7 +3,6 @@ import { defineConfig } from "vitest/config";
 import alias from "@rollup/plugin-alias";
 import preact from "@preact/preset-vite";
 
-import glsl from "vite-plugin-glsl";
 import { preload } from "./vite";
 
 import browserslist from "browserslist";
@@ -17,14 +16,6 @@ export default defineConfig(({ mode }) => {
 
     return {
         plugins: [
-            glsl({
-                warnDuplicatedImports: true,
-                defaultExtension: "glsl",
-                include: ["**/*.frag", "**/*.glsl", "**/*.vert"],
-                watch: true,
-                root: "/",
-                minify: process.env.NODE_ENV !== "development"
-            }),
             alias({
                 entries: [
                     { find: "react", replacement: "preact/compat" },

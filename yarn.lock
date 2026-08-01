@@ -1507,11 +1507,6 @@ update-browserslist-db@^1.2.3:
     escalade "^3.2.0"
     picocolors "^1.1.1"
 
-vite-plugin-glsl@^1.6.0:
-  version "1.6.0"
-  resolved "https://registry.yarnpkg.com/vite-plugin-glsl/-/vite-plugin-glsl-1.6.0.tgz#9e25d49349d3414ea77f544051c3ae3e4c9be781"
-  integrity sha512-3i3ZvIVb13LhTcAXEHGTOW+cNG2jbJ++XsDFyCWUpnoFN1NPXvdtC4j66pig+i0QjDnmusOK/YCpiDWizxBY0A==
-
 vite-prerender-plugin@^0.5.8:
   version "0.5.13"
   resolved "https://registry.yarnpkg.com/vite-prerender-plugin/-/vite-prerender-plugin-0.5.13.tgz#7409a13b393cc186a7472efb82b67df6e42dabd2"

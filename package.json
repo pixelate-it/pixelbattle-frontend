@@ -29,7 +29,6 @@
         "preact": "^10.29.7",
         "preact-iso": "^2.12.0",
         "react-colorful": "^5.8.0",
-        "vite-plugin-glsl": "^1.6.0",
         "zustand": "^5.0.14"
     },
     "devDependencies": {

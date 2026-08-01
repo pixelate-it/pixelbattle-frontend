@@ -32,7 +32,7 @@ export class PlaceSnapshot extends Container {
     constructor(viewport: Viewport) {
         super();
 
-        this.shadow = new SnapshotShadow(viewport);
+        this.shadow = new SnapshotShadow();
 
         this.snapshot = new Snapshot(viewport);
 

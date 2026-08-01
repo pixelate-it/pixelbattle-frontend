@@ -73,6 +73,12 @@ export class PlaceApp {
             height: rect.height,
             resolution: window.devicePixelRatio,
             backgroundColor: config.defaults.colors.background,
+            // Pixi's own order is webgl, webgpu, canvas, so this asks for
+            // nothing it would not already pick. Spelled out because it is a
+            // decision rather than an accident: nothing here is draw-call
+            // bound - the scene is a handful of sprites - and what it does
+            // cost is the canvas the pixels live on being re-uploaded whole,
+            // which is the same work under either backend.
             preference: "webgl",
             autoDensity: false,
             // Deliberately off. Pixi draws a sprite as two triangles, and on
