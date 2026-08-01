@@ -119,6 +119,10 @@ export const config = {
          * under a finger says nothing about how small a region is worth
          * snapshotting. */
         minSize: 4,
+        /* Canvas pixels: the smallest square the avatar cropper accepts.
+         * Mirrors the backend's own check (users/routes/patch.route.ts) so the
+         * refusal arrives before the upload rather than as a 400. */
+        avatarMinSize: 8,
         // Screen pixels: how close to an edge counts as grabbing it rather
         // than dragging the whole selection. Sized for a fingertip, since
         // it is a constant on screen at any zoom.

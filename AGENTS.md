@@ -98,6 +98,8 @@ Each concern gets its own store module, re-exported from `src/stores/index.ts` (
 
 Both the title and the message are always visible. The message used to be `max-height: 0` and revealed on `:hover`, which made it unreachable on touch. On mobile the stack is `position: fixed` under the header (`--header-height`) rather than sitting in the sidebar's flow, because that flow turns into a horizontal panel carousel there and pushed notifications to mid-screen.
 
+Copy for a failed API call comes from `ServerNotificationMap` (`src/utils/notificationMap.ts`), keyed by the backend's error code — its class name minus the `Error` suffix. **A code with no entry falls back to "Неизвестная ошибка" over the API's raw English sentence**, which is how a player came to be told "Avatar region too small" under "Unknown error". Adding a backend error means adding it here, and `notificationMap.test.ts` further requires an English entry in `src/locales/en.json` for every string in these maps.
+
 ### Internationalization (i18n)
 
 The app is written in Russian; English is a generated translation layer, not a second source of truth:

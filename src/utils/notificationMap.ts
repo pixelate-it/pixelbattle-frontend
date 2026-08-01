@@ -99,6 +99,23 @@ export const ServerNotificationMap: NotificationMap = {
         title: "Никнейм занят (С)",
         message: "Придумайте другой",
     },
+    /* Avatar cropping. The client checks the same three things before it
+     * uploads, so these are the backstop for a stale tab or a request built by
+     * hand - but without them the toast read "Неизвестная ошибка" over the
+     * API's own English sentence, which is exactly how "Avatar region too
+     * small" reached a player. */
+    AvatarRegion: {
+        title: "Неверная область (С)",
+        message: "Выделите участок холста заново",
+    },
+    AvatarShape: {
+        title: "Аватар должен быть квадратом (С)",
+        message: "Ширина и высота выделения должны совпадать",
+    },
+    AvatarSize: {
+        title: "Слишком маленькая область (С)",
+        message: "Для аватара выделите участок побольше",
+    },
     NotEnoughPrivileges: {
         title: "Недостаточно прав (С)",
         message: "Это действие вам недоступно",
@@ -249,6 +266,10 @@ export const ClientNotificationMap: NotificationMap = {
     SnapshotAvatarWrongShape: {
         title: "Аватар должен быть квадратом",
         message: "Ну а как иначе-то?",
+    },
+    SnapshotAvatarTooSmall: {
+        title: "Слишком маленькая область",
+        message: "Для аватара нужно хотя бы {{size}}×{{size}} пикселей",
     },
     SnapshotAvatarSuccess: {
         title: "Снимок холста",

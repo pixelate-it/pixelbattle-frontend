@@ -5,6 +5,7 @@ import { useNotificationsStore } from "./notifications";
 import { ClientNotificationMap, clampSnapshotScale } from "@utils";
 import type { NotificationsState } from "./notifications";
 import { AppFetch } from "@classes";
+import { config } from "@config";
 import { useProfileStore } from "./profile";
 
 /**
@@ -343,6 +344,17 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
         if (size.width !== size.height) {
             return addNotification({
                 ...ClientNotificationMap.SnapshotAvatarWrongShape,
+                type: "error"
+            });
+        }
+
+        /* Checked here as well as by the backend, which answers a too-small
+         * crop with a 400 the player can do nothing with - and one whose copy
+         * they only ever saw as "Unknown error" over an English sentence. */
+        if (size.width < config.snapshot.avatarMinSize) {
+            return addNotification({
+                ...ClientNotificationMap.SnapshotAvatarTooSmall,
+                vars: { size: config.snapshot.avatarMinSize },
                 type: "error"
             });
         }
