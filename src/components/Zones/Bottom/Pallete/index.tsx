@@ -5,8 +5,6 @@ import {
     ColorPick,
     ProfilePick,
     ColorSelect,
-    HeatPick,
-    LockPick,
 } from "./Color";
 import { PaletteGroup } from "./Group";
 import { usePaletteStore } from "@stores";
@@ -52,8 +50,6 @@ export const Palette = () => {
                     <>
                         <ColorPick />
                         <ProfilePick />
-                        <LockPick />
-                        <HeatPick />
                         <ColorDelete />
                     </>
                 )}

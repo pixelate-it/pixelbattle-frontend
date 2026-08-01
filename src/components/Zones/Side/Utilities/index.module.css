@@ -5,6 +5,26 @@
     min-width: 220px;
 }
 
+/* A view toggle's label: its own icon, so the control is still recognisable
+   to anyone who used to reach for it in the palette bar. */
+.toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.divider {
+    border: none;
+    border-top: 1px solid var(--window-background-2);
+    margin: 2px 0;
+    width: 100%;
+}
+
+.section {
+    color: var(--gray-text);
+    font-size: 0.85em;
+}
+
 /* The moment currently on screen - the primary readout, so it leads. */
 .readout {
     font-variant-numeric: tabular-nums;

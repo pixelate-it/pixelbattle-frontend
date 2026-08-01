@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 import { Overlays } from "./Overlays";
 import { Snapshot } from "./Snapshot";
 import { TagsPanel } from "./Tags";
-import { History } from "./History";
+import { Utilities } from "./Utilities";
 import { Notifications } from "@components";
 import styles from "./index.module.css";
 
@@ -34,9 +34,9 @@ export function SideBar() {
                     opened={openPanels.has("tags")}
                     onToggle={handleToggle("tags")}
                 />
-                <History
-                    opened={openPanels.has("history")}
-                    onToggle={handleToggle("history")}
+                <Utilities
+                    opened={openPanels.has("utilities")}
+                    onToggle={handleToggle("utilities")}
                 />
                 <Overlays onToggle={handleToggle("overlays")} />
                 <Snapshot onToggle={handleToggle("snapshot")} />
