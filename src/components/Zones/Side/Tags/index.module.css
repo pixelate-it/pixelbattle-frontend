@@ -37,6 +37,13 @@
 
     appearance: none;
     width: 100%;
+    /* Explicit because the two row elements disagree by default: a <button> is
+       border-box in every UA stylesheet, a <div> is content-box, and with
+       `width: 100%` and 6px of side padding that made every dissolved tag's row
+       12px wider than a live one - so its bar and count sat a step to the right
+       of the rows above and below, and the column stopped being comparable at a
+       glance. The reset this project uses (Meyer) sets no box-sizing at all. */
+    box-sizing: border-box;
     background: none;
     border: none;
     font: inherit;
