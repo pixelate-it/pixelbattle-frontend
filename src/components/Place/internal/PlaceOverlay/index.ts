@@ -36,7 +36,12 @@ export class PlaceOverlay extends Sprite {
         this.on("pointerdown", this.onDragStart, this);
         this.on("pointerup", this.onDragEnd, this);
         this.on("pointerupoutside", this.onDragEnd, this);
-        this.on("pointermove", this.onPointerMove, this);
+        /* Global, not the sprite's own: "pointermove" only fires while the
+         * cursor is over the sprite, so a drag that moved faster than the
+         * stencil could follow - or simply aimed past its edge - stopped dead
+         * the moment the pointer left it, and the stencil sat there mid-drag.
+         * The snapshot selection is dragged the same way for the same reason. */
+        this.on("globalpointermove", this.onPointerMove, this);
     }
 
     private onDragStart(ev: FederatedPointerEvent) {
@@ -45,11 +50,14 @@ export class PlaceOverlay extends Sprite {
         this.dragOffset.set(pos.x - this.x, pos.y - this.y);
         if (this.editMode) this.alpha = 0.7;
         this.viewport.plugins.pause("drag");
-        if (!this.editMode) {
+        /* Hold to pick the stencil up. Only the one being shown, and only when
+         * it is not already being moved - a press on any of the others used to
+         * arm this too, and toggling the mode from a stencil that is not the
+         * current one leaves the arrows and buttons on a different stencil
+         * than the one that answers the drag. */
+        if (!this.editMode && this.isCurrent) {
             this.pressTimeout = setTimeout(() => {
-                const state = useOverlayStore.getState();
-                state.toggleDraggingMode();
-                console.log("Yay?");
+                useOverlayStore.getState().toggleDraggingMode();
             }, config.time.overlayPress);
         }
     }
@@ -135,6 +143,15 @@ export class PlaceOverlay extends Sprite {
     public override destroy(options?: Parameters<Sprite["destroy"]>[0]) {
         this.unsubscribe?.();
         this.unsubscribe = null;
+
+        /* A press that was still counting towards a pick-up would otherwise
+         * fire against a destroyed sprite - and toggle the drag mode on for a
+         * stencil that no longer exists. */
+        if (this.pressTimeout) {
+            clearTimeout(this.pressTimeout);
+            this.pressTimeout = undefined;
+        }
+
         this.sprite.destroy(options);
     }
 }

@@ -1,4 +1,4 @@
-import { Assets, Sprite, Texture } from "pixi.js";
+import { Assets, Sprite, Texture, type FederatedPointerEvent } from "pixi.js";
 
 export class OverlayButton extends Sprite {
     constructor(src: string, xOffset: number, onClick: () => void) {
@@ -8,7 +8,19 @@ export class OverlayButton extends Sprite {
         this.setup(src);
 
         this.position.set(xOffset, -6);
-        this.on("pointerup", onClick, this);
+
+        /* Both ends of the press are swallowed so the stencil underneath does
+         * not also take it as a grab - it pauses the viewport's drag plugin on
+         * the way down and writes a position on the way up, which is why the
+         * button's own answer used to be deferred behind a 50ms timer to land
+         * after all that. It can be immediate now. */
+        this.on("pointerdown", (event: FederatedPointerEvent) =>
+            event.stopPropagation(),
+        );
+        this.on("pointerup", (event: FederatedPointerEvent) => {
+            event.stopPropagation();
+            onClick();
+        });
 
         this.alpha = 1;
     }

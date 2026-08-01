@@ -4,6 +4,9 @@ import { Sprite, Texture } from "pixi.js";
 export class OverlaySprite extends Sprite {
     private retry: ReturnType<typeof setTimeout> | null = null;
     private id = 0;
+    /** The canvas the current texture was built from, so show() can tell a
+     * real change from the store simply having been written to again. */
+    private bound: HTMLCanvasElement | null = null;
 
     constructor(id: number) {
         super();
@@ -41,15 +44,26 @@ export class OverlaySprite extends Sprite {
 
     show() {
         this.visible = true;
-        const state = useOverlayStore.getState();
-        if (
-            state.overlays[this.id] !== undefined &&
-            state.overlays[this.id].image
-        ) {
-            this.texture = Texture.from({
-                resource: state.overlays[this.id].image.canvas,
-                scaleMode: "nearest",
-            });
-        }
+
+        const image = useOverlayStore.getState().overlays[this.id]?.image;
+        if (!image) return;
+
+        /* Only when the canvas behind it actually changed. This is called from
+         * a store subscription, which fires on every write - including each
+         * frame of a drag, and each opacity step - and a Texture built per call
+         * meant the sprite spent those swapping its texture out from under the
+         * renderer, and leaking the one it replaced. Which is what a stencil
+         * that vanishes mid-drag and comes back when you let go looks like. */
+        if (this.bound === image.canvas) return;
+
+        const previous = this.texture;
+
+        this.bound = image.canvas;
+        this.texture = Texture.from({
+            resource: image.canvas,
+            scaleMode: "nearest",
+        });
+
+        if (previous && previous !== Texture.WHITE) previous.destroy(true);
     }
 }
