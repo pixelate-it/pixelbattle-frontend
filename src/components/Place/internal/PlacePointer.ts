@@ -1,4 +1,11 @@
-import { Container, Sprite, Point, Texture, Ticker } from "pixi.js";
+import {
+    Container,
+    Sprite,
+    Point,
+    Texture,
+    Ticker,
+    type DestroyOptions
+} from "pixi.js";
 import { usePlaceStore, usePaletteStore, useSettingsStore } from "@stores";
 import { config } from "@config";
 
@@ -12,6 +19,9 @@ export class PlacePointer extends Container {
     private isShaking: boolean = false;
     private ticker: Ticker = new Ticker();
     private targetPosition: Point = new Point();
+    /** Where the shake returns to, and when it stops. */
+    private shakeOrigin: Point = new Point();
+    private shakeUntil = 0;
 
     constructor() {
         super();
@@ -21,6 +31,8 @@ export class PlacePointer extends Container {
 
         this.setup();
         this.ticker.add((ticker) => {
+            this.advanceShake();
+
             const { cursorMode } = useSettingsStore.getState();
             if (cursorMode === "visible") this.visible = true;
             if (cursorMode === "hidden") this.visible = false;
@@ -40,32 +52,54 @@ export class PlacePointer extends Container {
         this.ticker.start();
     }
 
+    /**
+     * The ticker this container already runs drives the shake, rather than a
+     * requestAnimationFrame loop of its own.
+     *
+     * Two of those loops could be in the air at once - a second refused
+     * placement while the first was still shaking - and then the earlier one
+     * to expire would put the pointer back and clear `isShaking` out from
+     * under the later one, which went on jittering a pointer that had been
+     * declared still.
+     */
+    private advanceShake() {
+        if (!this.isShaking) return;
+
+        if (Date.now() > this.shakeUntil) {
+            this.targetPosition.copyFrom(this.shakeOrigin);
+            this.isShaking = false;
+            return;
+        }
+
+        this.targetPosition.set(
+            this.shakeOrigin.x +
+                getRandomArbitrary(-config.shakeAmount, config.shakeAmount),
+            this.shakeOrigin.y +
+                getRandomArbitrary(-config.shakeAmount, config.shakeAmount)
+        );
+    }
+
     public startShake() {
-        const originalPosition = this.position.clone();
-        const startTime = Date.now();
+        /* Only a shake that isn't already running takes its origin: taken
+         * again mid-shake it would be a jittered position, and the pointer
+         * would end up wherever the jitter had reached. From the target
+         * rather than from `position`, which under the smooth cursor is
+         * still on its way there. */
+        if (!this.isShaking) this.shakeOrigin.copyFrom(this.targetPosition);
 
-        const shake = (_time: number) => {
-            this.targetPosition.x =
-                originalPosition.x +
-                getRandomArbitrary(-config.shakeAmount, config.shakeAmount);
-            this.targetPosition.y =
-                originalPosition.y +
-                getRandomArbitrary(-config.shakeAmount, config.shakeAmount);
+        this.isShaking = true;
+        this.shakeUntil = Date.now() + config.time.shake;
+    }
 
-            this.isShaking = true;
+    /**
+     * Pixi's teardown walks the display list, and this ticker is not on it -
+     * left running it goes on ticking against a destroyed container for the
+     * life of the page, one leak per remount.
+     */
+    public override destroy(options?: DestroyOptions) {
+        this.ticker.destroy();
 
-            if (Date.now() - startTime > config.time.shake) {
-                this.targetPosition.x = originalPosition.x;
-                this.targetPosition.y = originalPosition.y;
-
-                this.isShaking = false;
-                return;
-            }
-
-            requestAnimationFrame(shake);
-        };
-
-        shake(0);
+        super.destroy(options);
     }
 
     public setup() {
