@@ -10,6 +10,7 @@
        which is painted outside the box and so gets cut off, leaving the top
        control looking like it is tucked under the panel's title. */
     padding-top: 4px;
+    padding-left: 4px;
 }
 
 /* A view toggle's label: its own icon, so the control is still recognisable
