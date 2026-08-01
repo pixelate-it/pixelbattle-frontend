@@ -75,7 +75,20 @@ export class PlaceApp {
             backgroundColor: config.defaults.colors.background,
             preference: "webgl",
             autoDensity: false,
-            antialias: true,
+            // Deliberately off. Pixi draws a sprite as two triangles, and on
+            // some GPUs the MSAA resolve along the diagonal they share leaves
+            // that row of pixels only partially covered - whatever is beneath
+            // bleeds through at roughly a quarter, as a hairline one screen
+            // pixel wide at any zoom, running corner to corner. It goes
+            // unnoticed on the canvas sprite (its backdrop is the
+            // near-identical page background) and is glaring on the heatmap,
+            // which is an opaque sheet laid directly over the artwork.
+            //
+            // Nothing here wants smoothing anyway: every texture is
+            // nearest-filtered pixel art, roundPixels already snaps geometry
+            // to the pixel grid, and the note's text is baked into a
+            // supersampled texture rather than drawn as geometry.
+            antialias: false,
             roundPixels: true,
         });
 
