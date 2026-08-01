@@ -22,11 +22,14 @@ export function UniversalName() {
     const place = usePlaceStore();
     const { t } = useTranslation();
 
-    // "/users/:id" is also served by Home (it overlays a profile modal on
-    // top of the same canvas), so it counts as active too - otherwise the
-    // header falls back to "Pixel Battle" while viewing a profile.
+    // "/users/:id" and "/tags/:id" are also served by Home (each overlays a
+    // modal on top of the same canvas), so they count as active too -
+    // otherwise the header falls back to "Pixel Battle", and drops the season
+    // status and the online count with it, for as long as one is open.
     const isActive =
-        (path === "/" || path.startsWith("/users/")) &&
+        (path === "/" ||
+            path.startsWith("/users/") ||
+            path.startsWith("/tags/")) &&
         info.info &&
         place.image;
 
