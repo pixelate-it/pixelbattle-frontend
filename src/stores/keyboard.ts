@@ -68,13 +68,32 @@ export const useKeyboardStore = create<KeyboardStore>()(
                 const { code, type } = event;
 
                 if (mode === "bind-select" && bindSelectKey != null) {
-                    const aliasValues = Object.values(keyAliases);
-                    const aliasKeys = Object.keys(keyAliases);
+                    /* Only the press. The release was being captured too, and
+                     * the release that ends the keypress which *opened* this
+                     * mode belongs to the button, not to the binding: reaching
+                     * a bind button by keyboard and activating it with Enter
+                     * therefore bound Enter, every time, before the player had
+                     * pressed anything they meant. */
+                    if (type !== "keydown") return;
 
-                    const answer = aliasValues
-                        .filter((key) => key == code)
-                        .map((key) => aliasValues[aliasKeys.indexOf(key)]);
-                    if (answer.length !== 0) {
+                    /* Escape backs out. Binding it would be a one-way door -
+                     * it is the key every other dialog here closes on, so a
+                     * player who hits it to cancel would instead be left with
+                     * a binding they cannot cancel out of. */
+                    if (code === "Escape") {
+                        set({ mode: "enabled" });
+                        return;
+                    }
+
+                    /* A focused button's activation behaviour is the default
+                     * action of this very keydown, so without this, binding
+                     * Enter (or Space) immediately re-clicked the button that
+                     * opened the picker and dropped us straight back into
+                     * bind-select - which is what then read the *new* binding
+                     * as a duplicate and blamed the player for it. */
+                    event.preventDefault();
+
+                    if (Object.values(keyAliases).includes(code)) {
                         const { addNotification } =
                             useNotificationsStore.getState();
 
