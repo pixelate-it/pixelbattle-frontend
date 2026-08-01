@@ -3,6 +3,13 @@
     flex-direction: column;
     gap: 10px;
     min-width: 220px;
+    /* WindowBox's content box has no padding of its own at the top and clips
+       what overflows it, so its first child starts exactly on the clipping
+       edge. Text does not mind - the panels that came before this one all
+       start with some - but a checkbox draws its border as an `outline`,
+       which is painted outside the box and so gets cut off, leaving the top
+       control looking like it is tucked under the panel's title. */
+    padding-top: 4px;
 }
 
 /* A view toggle's label: its own icon, so the control is still recognisable
