@@ -28,20 +28,85 @@ export class AppWebSocket {
     private connection!: WebSocket;
     private interval!: NodeJS.Timeout;
     private pong: NodeJS.Timeout | null = null;
+    private retry: ReturnType<typeof setTimeout> | null = null;
     private attempts = 0;
     private isSolved = false;
     private rtt = new RttTracker();
     private resp: Map<number, number> = new Map();
     private pending: Map<number, PendingAck> = new Map();
     private _nextId = 1;
+    /** Whether the "you are offline" notice has already been shown. */
+    private warned = false;
+    /**
+     * The code of a close this client deliberately did not retry, or null
+     * when the last close is being retried.
+     *
+     * Set for every close and cleared by whichever branch decides to retry.
+     * What it guards is the wake-ups below: coming back to the tab is worth a
+     * fresh attempt at almost any of these - a socket rejected while the tab
+     * was frozen (the handshake cannot be solved inside the server's window
+     * when the main thread runs once a minute) is dead for no reason that
+     * still holds. A duplicate session is the exception, since the point of
+     * staying down is not to take the session back from the tab that has it.
+     */
+    private declined: number | null = null;
+
+    constructor() {
+        /* A socket that dropped while the tab was in the background - or
+         * while the machine was asleep or off the network - is the case the
+         * backoff loop is worst at: it can burn every attempt against a
+         * network that isn't there yet and then sit dead until a reload. Both
+         * of these say "conditions just changed", so treat them as a free
+         * attempt rather than waiting out the current delay. */
+        if (typeof window !== "undefined") {
+            window.addEventListener("online", this.wake);
+            document.addEventListener("visibilitychange", this.onVisible);
+        }
+    }
+
+    private wake = () => {
+        if (!this.connection || !this.closed) return;
+        if (this.declined === SocketCloseCode.DUPLICATE_SESSION) return;
+
+        /* A retry already waiting is re-armed rather than left alone: its
+         * delay was chosen for conditions that have just changed, and up to
+         * reconnectMaxDelay of it can still be ahead. */
+        if (this.retry) {
+            clearTimeout(this.retry);
+            this.retry = null;
+        }
+
+        // A fresh chance, not a continuation: reset the backoff so this is an
+        // immediate retry.
+        this.attempts = 0;
+        this.reconnect(0);
+    };
+
+    private onVisible = () => {
+        if (document.visibilityState === "visible") this.wake();
+    };
 
     public connect() {
         this.isSolved = false;
         this.rtt.reset();
+        /* Timers belong to the connection that armed them. Left running, the
+         * previous socket's ping loop and pong deadline both fire against
+         * `this.connection` - which by then is this new socket - and the
+         * deadline closes it a few seconds in, which reads exactly like the
+         * server dropping every reconnect. */
+        this.clearTimers();
 
         bus.emit("socket:status", WebSocketStatus.CONNECTING);
         this.createWebSocket();
         this.setupEventListeners();
+    }
+
+    /** Drops every timer armed for the current connection. */
+    private clearTimers() {
+        if (this.interval) clearInterval(this.interval);
+        if (this.pong) clearTimeout(this.pong);
+
+        this.pong = null;
     }
 
     private startPingInterval() {
@@ -57,9 +122,23 @@ export class AppWebSocket {
             const id = this.nextId;
             this.resp.set(id, time);
 
-            this.pong = setTimeout(() => {
-                this.connection.close(SocketCloseCode.CLIENT_ACK_TIMEOUT);
-            }, 5000);
+            /* One deadline outstanding at a time, and the ping that armed it
+             * is not allowed to postpone it: only a pong clears it. Rearming
+             * on every tick would push it back forever, since the interval and
+             * the deadline are the same 5s and the interval - created first -
+             * always fires first. Nor is it left to pile up: a second timer
+             * outlives the socket it was armed for and closes whatever has
+             * replaced it by the time it fires, which is a reconnect loop that
+             * kills every connection it establishes. */
+            if (!this.pong) {
+                const socket = this.connection;
+
+                this.pong = setTimeout(() => {
+                    this.pong = null;
+                    // The socket this ping went out on, never its successor.
+                    socket.close(SocketCloseCode.CLIENT_ACK_TIMEOUT);
+                }, 5000);
+            }
 
             this.connection.send(
                 toBinary(
@@ -173,6 +252,10 @@ export class AppWebSocket {
     }
 
     private async onMessage(event: MessageEvent) {
+        // A socket that has already been replaced can still deliver a queued
+        // frame; acting on it would drive the live connection's state.
+        if (event.target !== this.connection) return;
+
         if (!this.isSolved) {
             try {
                 const data =
@@ -186,6 +269,12 @@ export class AppWebSocket {
                 this.connection.send(JSON.stringify({ nonce }));
 
                 this.isSolved = true;
+                /* Cleared here rather than in onOpen: a socket that opens and
+                 * then dies during the handshake has not recovered anything,
+                 * and counting it as a success turns a bounded backoff into an
+                 * endless fast loop. */
+                this.attempts = 0;
+                this.warned = false;
                 this.startPingInterval();
             } catch (err) {
                 this.connection.close(SocketCloseCode.CLIENT_POW_FAILED);
@@ -291,12 +380,13 @@ export class AppWebSocket {
     }
 
     private onOpen() {
-        this.attempts = 0;
         bus.emit("socket:status", WebSocketStatus.ACTIVE);
         usePlaceStore.getState().fetchImage();
     }
 
-    private onError(_: Event) {
+    private onError(event: Event) {
+        if (event.target !== this.connection) return;
+
         bus.emit("socket:error", WebSocketError.CONNECTION);
         bus.emit("socket:status", WebSocketStatus.CLOSED);
     }
@@ -310,7 +400,18 @@ export class AppWebSocket {
     }
 
     private onClose(event: CloseEvent) {
+        // The close of a socket already superseded by a newer one - its
+        // reconnect has happened. Reacting again would schedule a second,
+        // parallel connection attempt.
+        if (event.target !== this.connection) return;
+
         this.rejectAllPending();
+        /* Nothing armed by the connection that just died may outlive it - the
+         * pong deadline in particular, which would otherwise close the socket
+         * that replaces it. */
+        this.clearTimers();
+        this.isSolved = false;
+        this.declined = event.code;
 
         switch (event.code) {
             case SocketCloseCode.DUPLICATE_SESSION:
@@ -395,8 +496,14 @@ export class AppWebSocket {
     }
 
     public close() {
-        if (this.interval) clearInterval(this.interval);
-        if (this.pong) clearTimeout(this.pong);
+        if (typeof window !== "undefined") {
+            window.removeEventListener("online", this.wake);
+            document.removeEventListener("visibilitychange", this.onVisible);
+        }
+
+        this.clearTimers();
+        if (this.retry) clearTimeout(this.retry);
+        this.retry = null;
         this.rejectAllPending();
         if (this.connection) {
             this.connection.onclose = null;
@@ -404,26 +511,64 @@ export class AppWebSocket {
         }
     }
 
-    private reconnect() {
+    private reconnect(delayOverride?: number) {
         if (!this.closed) return;
+        // Already waiting on one. Without this, a wake-up landing on top of a
+        // scheduled retry opens two sockets, and the server closes the older
+        // of the two as a duplicate session - which this client treats as
+        // final.
+        if (this.retry) return;
 
+        this.declined = null;
         this._nextId = 1;
         this.attempts++;
-        if (this.attempts > config.ws.reconnectAttempts) return;
+
+        /* Exponential backoff so a real outage doesn't hammer the server at a
+         * constant rate - doubles each retry, capped at reconnectMaxDelay.
+         *
+         * Past reconnectAttempts it keeps going at that cap rather than
+         * stopping: giving up left the tab with a dead socket and no way back
+         * short of a reload, and the outage it was protecting against is
+         * exactly when a page reload isn't going to help either. Only the
+         * pace is bounded, not the number of tries. */
+        const exhausted = this.attempts > config.ws.reconnectAttempts;
+        const delay =
+            delayOverride ??
+            Math.min(
+                exhausted
+                    ? config.ws.reconnectMaxDelay
+                    : config.ws.reconnect * 2 ** (this.attempts - 1),
+                config.ws.reconnectMaxDelay,
+            );
 
         bus.emit("socket:reconnect_attempt", this.attempts);
 
-        // Exponential backoff so a real outage doesn't hammer the server at
-        // a constant rate for all 10 attempts - doubles each retry, capped
-        // at reconnectMaxDelay.
-        const delay = Math.min(
-            config.ws.reconnect * 2 ** (this.attempts - 1),
-            config.ws.reconnectMaxDelay,
-        );
+        /* Said once per outage, at the point where the quick retries are
+         * spent: by then this is no longer a blip, and the canvas going quiet
+         * with the toolbar still lit is otherwise unexplained. */
+        if (exhausted && !this.warned) {
+            this.warned = true;
+            bus.emit("ui:notify", {
+                ...ClientNotificationMap.NoConnection,
+                type: "error",
+            });
+        }
 
-        setTimeout(async () => {
+        this.retry = setTimeout(async () => {
+            this.retry = null;
+
             try {
-                await AppFetch.refreshToken();
+                /* Bounded: this runs before every attempt, and a request that
+                 * hangs (a captive portal, a proxy holding the socket open)
+                 * would strand the reconnect with nothing scheduled behind
+                 * it. A stale token only costs an unauthenticated socket, so
+                 * connecting anyway beats not connecting. */
+                await Promise.race([
+                    AppFetch.refreshToken(),
+                    new Promise((resolve) =>
+                        setTimeout(resolve, config.ws.refreshTimeout),
+                    ),
+                ]);
             } catch {}
 
             this.connect();

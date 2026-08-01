@@ -35,8 +35,9 @@ class FakeWebSocket {
     sent: unknown[] = [];
 
     onopen: (() => void) | null = null;
-    onmessage: ((event: { data: unknown }) => void) | null = null;
-    onclose: ((event: { code: number }) => void) | null = null;
+    onmessage: ((event: { data: unknown; target: unknown }) => void) | null =
+        null;
+    onclose: ((event: { code: number; target: unknown }) => void) | null = null;
     onerror: ((event: unknown) => void) | null = null;
 
     constructor(url: string | URL) {
@@ -51,7 +52,9 @@ class FakeWebSocket {
     close(code = 1000) {
         if (this.readyState === FakeWebSocket.CLOSED) return;
         this.readyState = FakeWebSocket.CLOSED;
-        this.onclose?.({ code });
+        // `target` and not just the payload: the client checks it to tell a
+        // live connection's events from those of one it has already replaced.
+        this.onclose?.({ code, target: this });
     }
 
     // test helpers, not part of the real WebSocket API
@@ -61,7 +64,7 @@ class FakeWebSocket {
     }
 
     receive(data: unknown) {
-        this.onmessage?.({ data });
+        this.onmessage?.({ data, target: this });
     }
 }
 
@@ -451,8 +454,11 @@ describe("AppWebSocket", () => {
         expect(FakeWebSocket.instances).toHaveLength(countBefore + 1);
     });
 
-    it("stops reconnecting once reconnectAttempts is exceeded", async () => {
+    it("keeps retrying at the capped delay past reconnectAttempts", async () => {
         const ws = new AppWebSocket();
+        const notices: string[] = [];
+        bus.on("ui:notify", (notification) => notices.push(notification.title));
+
         await connectAndSolve(ws);
 
         for (let i = 0; i < config.ws.reconnectAttempts; i++) {
@@ -460,11 +466,79 @@ describe("AppWebSocket", () => {
             await vi.runOnlyPendingTimersAsync();
         }
 
+        // Giving up here left the tab holding a dead socket with no way back
+        // short of a reload - and the outage this guards against is exactly
+        // when reloading is no help either. Only the pace stays bounded.
         const countBefore = FakeWebSocket.instances.length;
         latestSocket().close(SocketCloseCode.CLIENT_ACK_TIMEOUT);
-        await vi.runOnlyPendingTimersAsync();
-
+        await vi.advanceTimersByTimeAsync(config.ws.reconnectMaxDelay - 1);
         expect(FakeWebSocket.instances).toHaveLength(countBefore);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(FakeWebSocket.instances).toHaveLength(countBefore + 1);
+
+        // ...but the player is told once, rather than left watching a canvas
+        // that has quietly stopped updating.
+        expect(notices).toEqual([ClientNotificationMap.NoConnection.title]);
+    });
+
+    it("retries on returning to the tab after a close it won't retry on its own", async () => {
+        const ws = new AppWebSocket();
+        await connectAndSolve(ws);
+
+        /* A 1008 collected while the tab was frozen is a handshake the main
+         * thread never got to answer inside the server's window, not a client
+         * doing anything wrong - and the loop deliberately does not retry that
+         * code, which is how a backgrounded tab comes back to a socket that is
+         * dead for a reason no longer true. */
+        latestSocket().close(1008);
+        await vi.advanceTimersByTimeAsync(config.ws.reconnectMaxDelay);
+
+        const before = FakeWebSocket.instances.length;
+
+        document.dispatchEvent(new Event("visibilitychange"));
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(FakeWebSocket.instances.length).toBeGreaterThan(before);
+    });
+
+    it("closes a connection whose pongs stop arriving", async () => {
+        const ws = new AppWebSocket();
+        const socket = await connectAndSolve(ws);
+
+        // The deadline armed by the first ping has to survive the next tick of
+        // the ping loop - both are 5s, so a deadline rearmed on every ping is
+        // one that never gets to fire, and a silently dead socket would never
+        // be noticed at all.
+        await vi.advanceTimersByTimeAsync(5000);
+
+        expect(socket.readyState).toBe(FakeWebSocket.CLOSED);
+    });
+
+    it("does not let a dead connection's ping deadline close its replacement", async () => {
+        const ws = new AppWebSocket();
+        const first = await connectAndSolve(ws);
+
+        // Solving fires a ping straight away, so a pong deadline is armed and
+        // pending on `first` at the moment it dies.
+        first.close(1006);
+
+        await vi.advanceTimersByTimeAsync(config.ws.reconnect);
+
+        const second = latestSocket();
+        expect(second).not.toBe(first);
+
+        second.open();
+        vi.mocked(solvePoW).mockResolvedValueOnce("deadbeef");
+        second.receive(JSON.stringify({ challenge: "abc", difficulty: 4 }));
+        await Promise.resolve();
+        await Promise.resolve();
+
+        // Past where the first socket's deadline would have fired, and short
+        // of the second's own. Left armed, it closed whichever socket the
+        // client had moved on to - so every reconnect died a few seconds in.
+        await vi.advanceTimersByTimeAsync(4000);
+
+        expect(second.readyState).toBe(FakeWebSocket.OPEN);
     });
 
     it("only sends pixels once the socket is open and the PoW challenge is solved", async () => {

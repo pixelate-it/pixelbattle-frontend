@@ -68,10 +68,16 @@ export const config = {
         pixelInfo: 500,
     },
     ws: {
+        // How many retries run on the doubling backoff. Past this the loop
+        // keeps going at reconnectMaxDelay rather than stopping - see
+        // AppWebSocket.reconnect.
         reconnectAttempts: 10,
         reconnect: 2500,
         reconnectMaxDelay: 30000,
         ackTimeout: 5000,
+        // How long a reconnect waits on the token refresh before opening the
+        // socket anyway.
+        refreshTimeout: 5000,
     },
     cooldown: {
         buffer: 50,
