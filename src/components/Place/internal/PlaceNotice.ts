@@ -1,5 +1,7 @@
 import { Container, FederatedPointerEvent, Sprite, Texture } from "pixi.js";
+import type { AppImage } from "@classes";
 import { t, useLocaleStore, useNoticeStore, usePlaceStore } from "@stores";
+import { bus } from "@utils/events";
 import { config } from "@config";
 
 // Resolution the card/pill are drawn at - only affects how crisp the
@@ -168,11 +170,19 @@ export class PlaceNotice {
         this.redraw();
         this.unsubscribeNotice = useNoticeStore.subscribe(this.redraw);
         this.unsubscribeLocale = useLocaleStore.subscribe(this.redraw);
+        // Every number layout() uses is a fraction of the canvas's own width,
+        // so a canvas that changed size leaves the note sized and pinned to a
+        // canvas that no longer exists - floating out in empty space after an
+        // expansion, or sitting on top of the artwork after a smaller season
+        // starts. The textures are size-independent, so only the layout is
+        // redone here, not the redraw.
+        bus.on("place:reload", this.relayout);
     }
 
     destroy() {
         this.unsubscribeNotice();
         this.unsubscribeLocale();
+        bus.off("place:reload", this.relayout);
         // Not `destroy({ children: true })` on openContainer - that
         // would recurse into linkHit and try to destroy its
         // Texture.WHITE, which is shared. Destroy linkHit (sans
@@ -314,8 +324,14 @@ export class PlaceNotice {
         this.layout();
     };
 
-    private layout() {
-        const size = usePlaceStore.getState().image?.size;
+    /* Bound once, so bus.off() can still find it at teardown - the same
+     * reasoning as PlaceView's boundReload. Laid out from the image the event
+     * carries rather than from the store, since a reload is exactly the moment
+     * the two can still disagree. */
+    private relayout = (image: AppImage) => this.layout(image.size);
+
+    private layout(canvasSize?: { x: number; y: number }) {
+        const size = canvasSize ?? usePlaceStore.getState().image?.size;
         if (!size) return;
 
         // Sized as a fraction of the canvas's own width (not a fixed
