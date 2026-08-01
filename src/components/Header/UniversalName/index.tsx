@@ -50,7 +50,7 @@ export function UniversalName() {
                         >
                             <Icon
                                 icon={isRunning ? "lightning-charge" : "flag"}
-                                size={16}
+                                size={20}
                             />
                         </div>
                     )}
