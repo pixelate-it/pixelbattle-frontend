@@ -20,6 +20,7 @@ export class PlaceApp {
     public container: PlaceContainer | null = null;
 
     private cameraSync?: DebouncedFunction<() => void>;
+    private urlSync?: () => void;
     private unlisten: (() => void) | null = null;
 
     private readonly onReload = (image: AppImage) => {
@@ -210,6 +211,13 @@ export class PlaceApp {
         this.viewport.on("moved", schedule);
         this.viewport.on("zoomed", schedule);
         this.cameraSync = schedule;
+
+        /* A navigation writes a whole new URL and takes these params with it,
+         * so the camera hangs them back on. Undebounced, unlike the stream a
+         * drag produces: this is a single event, and the gap where the address
+         * bar describes nothing is the thing being fixed. */
+        this.urlSync = sync;
+        bus.on("place:sync_url", sync);
     }
 
     /** The current camera position, for the "copy link" control. */
@@ -236,6 +244,11 @@ export class PlaceApp {
             this.cameraSync.cancel();
             this.viewport.off("moved", this.cameraSync);
             this.viewport.off("zoomed", this.cameraSync);
+        }
+
+        if (this.urlSync) {
+            bus.off("place:sync_url", this.urlSync);
+            this.urlSync = undefined;
         }
 
         /* `{ children: true }` is what makes the subtree's own destroy() run.

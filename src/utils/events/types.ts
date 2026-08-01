@@ -48,5 +48,13 @@ export type Events = {
     "place:key_up": PlaceKeyEvent;
     "place:key_down": PlaceKeyEvent;
     "place:reload": AppImage;
+    /* "the address bar changed under the camera - write it back". Raised on
+     * every route change, because a navigation replaces the whole URL and
+     * takes the camera's params with it: opening a profile and closing it
+     * again used to leave a bare address that described nothing, until the
+     * next time the camera happened to move. The camera is the source of
+     * truth here and the URL is its mirror, so re-hanging it is all this
+     * needs to be. */
+    "place:sync_url": void;
     //"canvas:put-pixel": { x: number; y: number; color: AppColor };
 };

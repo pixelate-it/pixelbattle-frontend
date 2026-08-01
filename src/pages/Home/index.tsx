@@ -3,6 +3,7 @@ import { useRoute, useLocation } from "preact-iso/router";
 import { Place, Workspace, ProfileView, TagView } from "@components";
 import { usePlaceStore, useModalStore } from "@stores";
 import { AppFetch } from "@classes";
+import { bus } from "@utils/events";
 
 export function Home() {
     useEffect(() => {
@@ -17,6 +18,15 @@ export function Home() {
      * two effects would race to open and close it against each other. */
     const userId = params.id;
     const tagId = params.tagId;
+
+    /* A navigation writes a whole new URL and takes the camera's `?x=&y=&zoom=`
+     * with it: opening a profile dropped them, and closing it replaced the URL
+     * again and dropped whatever was left, so a player who arrived on a shared
+     * link came back to a bare address describing nothing. The camera hangs
+     * them back on - see PlaceApp.watchCamera. */
+    useEffect(() => {
+        bus.emit("place:sync_url");
+    }, [userId, tagId]);
 
     useEffect(() => {
         if (!userId && !tagId) return;
