@@ -32,11 +32,22 @@ function fitToPlace(position: PointData, size: Size, place: PointData): void {
     position.y = clamp(position.y, 0, place.y - size.height);
 }
 
+/**
+ * The box a tap gets, when there is no drag to take a rectangle from.
+ *
+ * Something to grab and resize, rather than the single pixel under the finger.
+ */
+const TAP_SIZE = 10;
+
 export class Snapshot extends Sprite {
     private dragging = false;
     private dragOffset = new Point();
     private viewport: Viewport;
-    private edgeSize = config.snapshot.cornerSize;
+    /* The smallest side a selection may have. Was `cornerSize * 2`, which tied
+     * it to how fat the corner markers are drawn - and those are bigger under a
+     * finger, so the same gesture bottomed out at 2x2 on a desktop and 6x6 on a
+     * phone. */
+    private minSide = config.snapshot.minSize;
     private boundary: Boundary | undefined;
     private startPos = new Point();
     private startSize = new Point();
@@ -104,7 +115,7 @@ export class Snapshot extends Sprite {
     /**
      * How wide the resize grip along each edge is, in world units.
      *
-     * `edgeSize` is a world constant - one canvas pixel on a desktop - so
+     * `cornerSize` is a world constant - one canvas pixel on a desktop - so
      * zoomed out it is a strip thinner than a screen pixel and the edges
      * cannot be caught at all, while zoomed in it is a fiftieth of what the
      * cursor sees. A fixed distance on screen, converted back to world units
@@ -209,18 +220,27 @@ export class Snapshot extends Sprite {
                 height: 0
             });
 
-            /* A tap, not a drag. Both sides have to be flat for that - a long
-             * thin selection is a selection, and this check used to read
-             * `width` twice, so a drag along a single row kept its zero side
-             * and rendered an empty image. */
-            if (size.width <= 2 && size.height <= 2) {
-                size.width = 10;
-                size.height = 10;
-                position.x -= 5;
-                position.y -= 5;
-
-                fitToPlace(position, size, placeSize);
+            /* A tap, not a drag: neither side came out big enough to be a
+             * rectangle anyone meant to draw, so this is the point they were
+             * pointing at and it gets the default box around it. */
+            if (size.width < this.minSide && size.height < this.minSide) {
+                size.width = TAP_SIZE;
+                size.height = TAP_SIZE;
+                position.x -= TAP_SIZE / 2;
+                position.y -= TAP_SIZE / 2;
+            } else {
+                /* One real side and one flat one is still a selection - a drag
+                 * along a single row - so the flat side is grown to the
+                 * minimum rather than the drag being thrown away. Without this
+                 * the drag-out path honoured any rectangle at all: the zero
+                 * side it used to produce was fixed, but a 3x1 still came
+                 * through whole, on a control whose resize handles refuse to
+                 * go anywhere near that small. */
+                size.width = Math.max(size.width, this.minSide);
+                size.height = Math.max(size.height, this.minSide);
             }
+
+            fitToPlace(position, size, placeSize);
 
             this.position.copyFrom(position);
             this.setSize(size);
@@ -273,13 +293,13 @@ export class Snapshot extends Sprite {
                 case Boundary.RightBottom:
                     this.width = Math.round(
                         Math.max(
-                            this.edgeSize * 2,
+                            this.minSide,
                             Math.min(dx, size.x - this.startPos.x)
                         )
                     );
                     this.height = Math.round(
                         Math.max(
-                            this.edgeSize * 2,
+                            this.minSide,
                             Math.min(dy, size.y - this.startPos.y)
                         )
                     );
@@ -288,13 +308,13 @@ export class Snapshot extends Sprite {
                 case Boundary.RightTop:
                     this.width = Math.round(
                         Math.max(
-                            this.edgeSize * 2,
+                            this.minSide,
                             Math.min(dx, size.x - this.startPos.x)
                         )
                     );
                     this.height = Math.round(
                         Math.max(
-                            this.edgeSize * 2,
+                            this.minSide,
                             Math.min(
                                 this.startSize.y - dy,
                                 this.startPos.y + this.startSize.y
@@ -305,7 +325,7 @@ export class Snapshot extends Sprite {
                         Math.min(
                             this.startPos.y +
                                 this.startSize.y -
-                                this.edgeSize * 2,
+                                this.minSide,
                             this.startPos.y + dy
                         )
                     );
@@ -314,7 +334,7 @@ export class Snapshot extends Sprite {
                 case Boundary.LeftBottom:
                     this.width = Math.round(
                         Math.max(
-                            this.edgeSize * 2,
+                            this.minSide,
                             Math.min(
                                 this.startSize.x - dx,
                                 this.startPos.x + this.startSize.x
@@ -323,7 +343,7 @@ export class Snapshot extends Sprite {
                     );
                     this.height = Math.round(
                         Math.max(
-                            this.edgeSize * 2,
+                            this.minSide,
                             Math.min(dy, size.y - this.startPos.y)
                         )
                     );
@@ -333,7 +353,7 @@ export class Snapshot extends Sprite {
                             Math.min(
                                 this.startPos.x +
                                     this.startSize.x -
-                                    this.edgeSize * 2,
+                                    this.minSide,
                                 this.startPos.x + dx
                             )
                         );
@@ -342,7 +362,7 @@ export class Snapshot extends Sprite {
                 case Boundary.LeftTop:
                     this.width = Math.round(
                         Math.max(
-                            this.edgeSize * 2,
+                            this.minSide,
                             Math.min(
                                 this.startSize.x - dx,
                                 this.startPos.x + this.startSize.x
@@ -352,7 +372,7 @@ export class Snapshot extends Sprite {
 
                     this.height = Math.round(
                         Math.max(
-                            this.edgeSize * 2,
+                            this.minSide,
                             Math.min(
                                 this.startSize.y - dy,
                                 this.startPos.y + this.startSize.y
@@ -365,7 +385,7 @@ export class Snapshot extends Sprite {
                             Math.min(
                                 this.startPos.y +
                                     this.startSize.y -
-                                    this.edgeSize * 2,
+                                    this.minSide,
                                 this.startPos.y + dy
                             )
                         );
@@ -375,7 +395,7 @@ export class Snapshot extends Sprite {
                             Math.min(
                                 this.startPos.x +
                                     this.startSize.x -
-                                    this.edgeSize * 2,
+                                    this.minSide,
                                 this.startPos.x + dx
                             )
                         );
@@ -384,7 +404,7 @@ export class Snapshot extends Sprite {
                 case Boundary.Bottom:
                     this.height = Math.round(
                         Math.max(
-                            this.edgeSize * 2,
+                            this.minSide,
                             Math.min(dy, size.y - this.startPos.y)
                         )
                     );
@@ -394,7 +414,7 @@ export class Snapshot extends Sprite {
                 case Boundary.Top:
                     this.height = Math.round(
                         Math.max(
-                            this.edgeSize * 2,
+                            this.minSide,
                             Math.min(
                                 this.startSize.y - dy,
                                 this.startPos.y + this.startSize.y
@@ -407,7 +427,7 @@ export class Snapshot extends Sprite {
                             Math.min(
                                 this.startPos.y +
                                     this.startSize.y -
-                                    this.edgeSize * 2,
+                                    this.minSide,
                                 this.startPos.y + dy
                             )
                         );
@@ -416,7 +436,7 @@ export class Snapshot extends Sprite {
                 case Boundary.Left:
                     this.width = Math.round(
                         Math.max(
-                            this.edgeSize * 2,
+                            this.minSide,
                             Math.min(
                                 this.startSize.x - dx,
                                 this.startPos.x + this.startSize.x
@@ -429,7 +449,7 @@ export class Snapshot extends Sprite {
                             Math.min(
                                 this.startPos.x +
                                     this.startSize.x -
-                                    this.edgeSize * 2,
+                                    this.minSide,
                                 this.startPos.x + dx
                             )
                         );
@@ -438,7 +458,7 @@ export class Snapshot extends Sprite {
                 case Boundary.Right:
                     this.width = Math.round(
                         Math.max(
-                            this.edgeSize * 2,
+                            this.minSide,
                             Math.min(dx, size.x - this.startPos.x)
                         )
                     );

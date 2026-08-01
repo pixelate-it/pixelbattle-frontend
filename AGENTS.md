@@ -86,6 +86,8 @@ This split exists because Pixi's imperative scene graph doesn't map well to Prea
 
 It is also **mutually exclusive with the heatmap**, enforced both in `open()` (which hides it) and in the panel (which disables its checkbox while `travel.active`). The server only ever renders the heat of the season *so far* — there is no asking it for the heat as of an hour ago — so leaving it on painted whole-season heat over a canvas from the middle of it, which reads as history simply not working.
 
+**Snapshot selections** have one minimum side for every device, `config.snapshot.minSize`, applied both to the resize handles and to the rectangle a drag ends with — a flat side is grown to it, and a drag under it on *both* sides is a tap and gets `TAP_SIZE` instead. It used to be `cornerSize * 2`, which is how the same gesture bottomed out at 2x2 on a desktop and 6x6 on a phone: `cornerSize` is how fat the corner markers are drawn, a fingertip question that says nothing about how small a region is worth capturing.
+
 ### State (`src/stores`, Zustand)
 
 Each concern gets its own store module, re-exported from `src/stores/index.ts` (`@stores`): `place` (canvas/pixel state, `fetchImage`), `info`, `profile`, `websocket`, `cooldown`, `coordinates`, `keyboard`, `locale`, `modal`, `notifications`, `overlays`, `palette`, `picker`, `settings`, `snapshot`. Cross-cutting reads/writes (e.g. `AppWebSocket` calling `usePlaceStore.getState()`) go directly through the Zustand store rather than through props.

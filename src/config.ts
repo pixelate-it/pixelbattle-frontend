@@ -106,9 +106,19 @@ export const config = {
         amount: 100,
     },
     snapshot: {
-        // Canvas pixels: how big the corner markers are drawn, and the
-        // smallest side a selection may be resized to.
+        // Canvas pixels: how big the corner markers are drawn. Bigger under a
+        // finger, which is why this cannot also be the selection's minimum
+        // size - see minSize.
         cornerSize: window.innerWidth <= 768 ? 3 : 1,
+        /* Canvas pixels: the smallest side a selection may have, whichever way
+         * it was made - dragged out, or resized by an edge.
+         *
+         * One number for every device on purpose. It used to be `cornerSize *
+         * 2`, so the same gesture bottomed out at 2x2 on a desktop and 6x6 on a
+         * phone, for no reason a player could see: the markers being fatter
+         * under a finger says nothing about how small a region is worth
+         * snapshotting. */
+        minSize: 4,
         // Screen pixels: how close to an edge counts as grabbing it rather
         // than dragging the whole selection. Sized for a fingertip, since
         // it is a constant on screen at any zoom.
