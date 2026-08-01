@@ -66,6 +66,7 @@ export const config = {
         shake: 200,
         notificationRemoved: 2500,
         pixelInfo: 500,
+        overlayPress: 600,
     },
     ws: {
         // How many retries run on the doubling backoff. Past this the loop

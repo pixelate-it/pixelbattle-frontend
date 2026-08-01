@@ -1,7 +1,11 @@
 import { FederatedPointerEvent, Point, Sprite, Texture } from "pixi.js";
 import { OverlayViewMode, useOverlayStore, type OverlayState } from "@stores";
 import type { Viewport } from "pixi-viewport";
-import { applyViewportLock } from "./viewportLock";
+import { applyViewportLock } from "../viewportLock";
+import { OverlayDragAvatar } from "./OverlayDragAvatar";
+import { config } from "@config";
+import { OverlayButtonsGroup } from "./OverlayButtonsGroup";
+import { OverlaySprite } from "./OverlaySprite";
 
 export class PlaceOverlay extends Sprite {
     id: number;
@@ -12,16 +16,21 @@ export class PlaceOverlay extends Sprite {
     private isCurrent = false;
     private unsubscribe: (() => void) | null = null;
     private retry: ReturnType<typeof setTimeout> | null = null;
+    private editMode = false;
+    private editModeSprite: OverlayDragAvatar | undefined;
+    private pressTimeout: NodeJS.Timeout | undefined;
+    private buttonGroup = new OverlayButtonsGroup();
+    private sprite: OverlaySprite;
 
     constructor(id: number, viewport: Viewport) {
         super();
         this.id = id;
-        this.interactive = true;
+        this.sprite = new OverlaySprite(id);
+        this.addChild(this.sprite);
+        // this.interactive = true;
 
         this.eventMode = "static";
-        this.hitArea = {
-            contains: () => false
-        };
+
         this.viewport = viewport;
 
         this.setup();
@@ -35,8 +44,15 @@ export class PlaceOverlay extends Sprite {
         const pos = ev.getLocalPosition(this.parent!);
         this.dragging = true;
         this.dragOffset.set(pos.x - this.x, pos.y - this.y);
-        this.alpha = 0.7;
+        if (this.editMode) this.alpha = 0.7;
         this.viewport.plugins.pause("drag");
+        if (!this.editMode) {
+            this.pressTimeout = setTimeout(() => {
+                const state = useOverlayStore.getState();
+                state.toggleDraggingMode();
+                console.log("Yay?");
+            }, config.time.overlayPress);
+        }
     }
 
     private onDragEnd() {
@@ -44,6 +60,12 @@ export class PlaceOverlay extends Sprite {
         this.alpha = 1;
         // Not resume("drag"): that also releases the canvas lock, if it is on.
         applyViewportLock(this.viewport);
+
+        if (this.pressTimeout) {
+            clearTimeout(this.pressTimeout);
+            this.pressTimeout = undefined;
+        }
+        if (!this.editMode) return;
         this.position.x = Math.round(this.x);
         this.position.y = Math.round(this.y);
 
@@ -54,11 +76,10 @@ export class PlaceOverlay extends Sprite {
     private onPointerMove(ev: FederatedPointerEvent) {
         const parentPos = ev.getLocalPosition(this.parent!);
 
+        if (!this.editMode) return;
         if (this.dragging && this.isCurrent) {
-            this.position.set(
-                Math.round(parentPos.x - this.dragOffset.x),
-                Math.round(parentPos.y - this.dragOffset.y)
-            );
+            this.position.x = Math.round(parentPos.x - this.dragOffset.x);
+            this.position.y = Math.round(parentPos.y - this.dragOffset.y);
             return;
         }
     }
@@ -69,7 +90,7 @@ export class PlaceOverlay extends Sprite {
             (v.current !== this.id && v.viewMode !== OverlayViewMode.All) ||
             v.viewMode === OverlayViewMode.Nothing
         ) {
-            this.hide();
+            this.sprite.hide();
             return;
         }
 
@@ -77,19 +98,32 @@ export class PlaceOverlay extends Sprite {
         if (!curr || curr.image === undefined) return;
 
         if (curr.opacity === 0) {
-            this.alpha = 0;
-        } else curr.opacity && (this.alpha = curr.opacity / 100);
+            this.sprite.alpha = 0;
+        } else curr.opacity && (this.sprite.alpha = curr.opacity / 100);
         if (curr.position) {
             this.position = curr.position;
         }
         this.loaded = true;
-        if (this.loaded) this.show();
-        this.width = curr.image.size.x;
-        this.height = curr.image.size.y;
+        if (this.loaded) this.sprite.show();
+        this.sprite.width = curr.image.size.x;
+        this.sprite.height = curr.image.size.y;
+        this.editMode = this.isCurrent ? v.draggingMode : false;
+        if (this.editModeSprite) this.editModeSprite.visible = this.editMode;
+        this.buttonGroup.visible = this.editMode;
     };
 
     private setup() {
         this.update(useOverlayStore.getState());
+
+        this.editModeSprite = new OverlayDragAvatar(
+            this.sprite.width,
+            this.sprite.height,
+        );
+        this.editModeSprite.visible = this.editMode;
+
+        this.addChild(this.editModeSprite);
+        this.addChild(this.buttonGroup);
+
         this.unsubscribe = useOverlayStore.subscribe(this.update);
     }
 
@@ -102,49 +136,6 @@ export class PlaceOverlay extends Sprite {
     public override destroy(options?: Parameters<Sprite["destroy"]>[0]) {
         this.unsubscribe?.();
         this.unsubscribe = null;
-
-        if (this.retry !== null) {
-            clearTimeout(this.retry);
-            this.retry = null;
-        }
-
-        /* show() builds a texture per call, so this sprite owns whichever one
-         * is currently bound - unless it is the shared Texture.WHITE that
-         * hide() parks here, which must outlive every sprite. */
-        const texture = this.texture;
-        const owned = texture && texture !== Texture.WHITE;
-
-        super.destroy(options);
-
-        if (owned) texture.destroy(true);
-    }
-
-    private hide() {
-        this.visible = false;
-
-        this.texture = Texture.WHITE;
-    }
-
-    private show() {
-        this.visible = true;
-        const state = useOverlayStore.getState();
-        if (
-            state.overlays[this.id] !== undefined &&
-            state.overlays[this.id].image
-        ) {
-            this.texture = Texture.from({
-                resource: state.overlays[this.id].image.canvas,
-                scaleMode: "nearest"
-            });
-        } else {
-            //this.update(useOverlayStore.getState());
-            // Tracked so destroy() can cancel it: this re-enters update() ->
-            // show(), so an overlay that never gets an image reschedules
-            // itself every 100ms - on a sprite that may already be gone. // !!!
-            this.retry = setTimeout(
-                () => this.update(useOverlayStore.getState()),
-                100,
-            );
-        }
+        this.sprite.destroy(options);
     }
 }

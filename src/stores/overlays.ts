@@ -14,20 +14,22 @@ export interface StoredOverlay {
 export enum OverlayViewMode {
     Single = 0,
     All,
-    Nothing
+    Nothing,
 }
 
 export interface OverlayState {
     overlays: Array<AppOverlay>;
     current: number;
     viewMode: OverlayViewMode;
+    draggingMode: boolean;
+    oldPosition: Point;
 
     isSet: () => boolean;
 
     addImage: (
         image: AppImage,
         imageName: string,
-        position: Point
+        position: Point,
     ) => Promise<void>;
     removeImage: () => void;
     prevImage: () => void;
@@ -35,6 +37,8 @@ export interface OverlayState {
     nextMode: () => void;
     setOpacity: (opacity: number) => void;
     setPosition: (position: Point) => void;
+    toggleDraggingMode: () => void;
+    restoreOldPosition: () => void;
 }
 
 const store = createStore("pixelbattle", "overlays");
@@ -45,21 +49,23 @@ export const useOverlayStore = create<OverlayState>()(
             overlays: [],
             current: -1,
             viewMode: 0,
+            draggingMode: false,
+            oldPosition: new Point(),
             isSet: () => {
                 return get().current !== -1;
             },
             addImage: async (
                 image: AppImage,
                 imageName: string,
-                position: Point
+                position: Point,
             ) => {
                 const state = get();
                 set({
                     overlays: [
                         ...state.overlays,
-                        new AppOverlay(image, imageName, position, image.blob!)
+                        new AppOverlay(image, imageName, position, image.blob!),
                     ],
-                    current: state.overlays.length
+                    current: state.overlays.length,
                 });
             },
             removeImage: () => {
@@ -68,16 +74,16 @@ export const useOverlayStore = create<OverlayState>()(
                     overlays: [
                         ...state.overlays.filter((_, i, _1) => {
                             return i !== state.overlays.length - 1;
-                        })
+                        }),
                     ],
-                    current: state.overlays.length - 2
+                    current: state.overlays.length - 2,
                 });
             },
             prevImage: () => {
                 const state = get();
                 set({
                     current:
-                        state.current > 0 ? state.current - 1 : state.current
+                        state.current > 0 ? state.current - 1 : state.current,
                 });
             },
             nextImage: () => {
@@ -86,7 +92,7 @@ export const useOverlayStore = create<OverlayState>()(
                     current:
                         state.current < state.overlays.length - 1
                             ? state.current + 1
-                            : state.current
+                            : state.current,
                 });
             },
             nextMode: () => {
@@ -95,7 +101,7 @@ export const useOverlayStore = create<OverlayState>()(
                     viewMode:
                         oldMode + 1 === 3
                             ? 0
-                            : ((oldMode + 1) as OverlayViewMode)
+                            : ((oldMode + 1) as OverlayViewMode),
                 });
             },
             setOpacity: (opacity: number) => {
@@ -105,9 +111,28 @@ export const useOverlayStore = create<OverlayState>()(
             },
             setPosition: (position: Point) => {
                 const state = get();
-                state.overlays[state.current].position = position;
+                state.overlays[state.current].position.set(
+                    position.x,
+                    position.y,
+                );
                 set({ overlays: state.overlays });
-            }
+            },
+            restoreOldPosition: () => {
+                const state = get();
+                state.overlays[state.current].position.set(
+                    state.oldPosition.x,
+                    state.oldPosition.y,
+                );
+                set({ overlays: state.overlays });
+            },
+            toggleDraggingMode: () => {
+                const state = get();
+                const currentOverlay = state.overlays[state.current];
+                set({
+                    draggingMode: !state.draggingMode,
+                    oldPosition: currentOverlay.position.clone(),
+                });
+            },
         }),
         {
             name: "overlays",
@@ -119,7 +144,7 @@ export const useOverlayStore = create<OverlayState>()(
                 },
                 setItem: async (
                     name: string,
-                    value: { state: OverlayState; version?: number }
+                    value: { state: OverlayState; version?: number },
                 ) => {
                     await set(
                         name,
@@ -127,18 +152,18 @@ export const useOverlayStore = create<OverlayState>()(
                             version: value.version!,
                             state: {
                                 overlays: value.state.overlays.map((o) =>
-                                    o.toJSON()
+                                    o.toJSON(),
                                 ),
                                 current: value.state.current,
-                                viewMode: value.state.viewMode
-                            }
+                                viewMode: value.state.viewMode,
+                            },
                         },
-                        store
+                        store,
                     );
                 },
                 removeItem: async (name: string) => {
                     await del(name, store);
-                }
+                },
             },
             onRehydrateStorage: () => async (state) => {
                 if (!state) return;
@@ -147,7 +172,7 @@ export const useOverlayStore = create<OverlayState>()(
                     state.overlays = await Promise.all(
                         state.overlays.map(async (item) => {
                             return await AppOverlay.fromJSON(item);
-                        })
+                        }),
                     );
                 } else {
                     state.overlays = [];
@@ -155,7 +180,7 @@ export const useOverlayStore = create<OverlayState>()(
 
                 state.current = state.current ?? -1;
                 state.viewMode = state.viewMode ?? 0;
-            }
-        }
-    )
+            },
+        },
+    ),
 );

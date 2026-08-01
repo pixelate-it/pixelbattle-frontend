@@ -13,6 +13,7 @@ import {
     usePlaceStore,
     useCooldownStore,
     useSnapshotStore,
+    useOverlayStore,
 } from "@stores";
 import {
     ClientNotificationMap,
@@ -83,10 +84,13 @@ export class PlaceContainer extends Container {
 
         const color = pickColorAt(placePoint);
         const picker = usePickerStore.getState();
+        const overlay = useOverlayStore.getState();
         const snapshotStep = useSnapshotStore.getState().currentStep;
 
         if (snapshotStep === "first_capture" || snapshotStep === "capturing")
             return;
+
+        if (overlay.draggingMode) return;
 
         if (ev.button === 0) {
             if (picker.isEnabled.profile) {

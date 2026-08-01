@@ -13,10 +13,10 @@ export class PlaceOverlays extends Container {
         super();
         this.interactiveChildren = true;
 
-        this.eventMode = "static";
-        this.hitArea = {
-            contains: () => false
-        };
+        // this.eventMode = "static";
+        // this.hitArea = {
+        //     contains: () => false,
+        // };
 
         this.setup(viewport);
         bus.on("place:key_down", this.keyboardEvent);
