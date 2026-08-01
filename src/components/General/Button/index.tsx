@@ -1,11 +1,16 @@
 import type { ComponentChildren } from "preact";
+import { useRef } from "preact/hooks";
 import styles from "./index.module.css";
+
+/** How long a press must be held to count as one. Matches the palette's. */
+const LONG_PRESS_MS = 500;
 
 interface BaseButton {
     children: ComponentChildren;
     type?: "primary" | "danger";
     disabled?: boolean;
     full?: boolean;
+    title?: string;
 }
 
 interface LinkButton {
@@ -14,6 +19,14 @@ interface LinkButton {
 
 interface ActionButton {
     onClick: () => void;
+    /**
+     * The larger version of the same action, on a held press - every stencil
+     * rather than this one, say.
+     *
+     * Fires *instead* of `onClick`: the click the browser still sends on
+     * release is swallowed, so one press never does both.
+     */
+    onLongPress?: () => void;
 }
 
 type ButtonProps = BaseButton & (LinkButton | ActionButton);
@@ -28,19 +41,72 @@ export function Button(props: ButtonProps) {
 
     if ("href" in props) {
         return (
-            <a href={props.href} className={className}>
+            <a href={props.href} className={className} title={props.title}>
                 {props.children}
             </a>
         );
     }
 
     return (
+        <ActionButtonElement
+            {...props}
+            className={className}
+            title={props.title}
+        />
+    );
+}
+
+function ActionButtonElement({
+    className,
+    children,
+    disabled,
+    title,
+    onClick,
+    onLongPress,
+}: ActionButton & {
+    className: string;
+    children: ComponentChildren;
+    disabled?: boolean;
+    title?: string;
+}) {
+    const timer = useRef<ReturnType<typeof setTimeout>>();
+    /** Whether the press being released has already done its bigger job. */
+    const held = useRef(false);
+
+    const start = () => {
+        if (!onLongPress || disabled) return;
+
+        held.current = false;
+        timer.current = setTimeout(() => {
+            held.current = true;
+            onLongPress();
+        }, LONG_PRESS_MS);
+    };
+
+    /* Also on leave and cancel: a press dragged off the button, or taken over
+     * by a scroll, never releases on it - and a timer left running would fire
+     * the destructive half of the button long after the finger had gone. */
+    const stop = () => clearTimeout(timer.current);
+
+    return (
         <button
             className={className}
-            onClick={props.onClick}
-            disabled={props.disabled}
+            onClick={() => {
+                if (held.current) {
+                    held.current = false;
+                    return;
+                }
+
+                onClick();
+            }}
+            onPointerDown={start}
+            onPointerUp={stop}
+            onPointerLeave={stop}
+            onPointerCancel={stop}
+            disabled={disabled}
+            title={title}
         >
-            {props.children}
+            {children}
         </button>
     );
 }

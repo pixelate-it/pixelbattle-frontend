@@ -57,10 +57,14 @@ export const OverlayTransform = () => {
                 <Button onClick={addImage} type="primary" full={true}>
                     <Icon icon="plus" />
                 </Button>
+                {/* Held, it clears the lot - the same gesture the palette's
+                    delete uses for the same escalation. */}
                 <Button
                     onClick={overlays.removeImage}
+                    onLongPress={overlays.removeAll}
                     type="danger"
                     full={true}
+                    title={t("Удалить трафарет (удерживайте — удалить все)")}
                 >
                     <Icon icon="plus" className={styles.removeIcon} />
                 </Button>

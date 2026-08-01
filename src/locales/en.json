@@ -44,6 +44,7 @@
     "Подробные правила": "Full rules",
 
     "Трафареты": "Overlays",
+    "Удалить трафарет (удерживайте — удалить все)": "Remove overlay (hold to remove all)",
     "Режим одного трафарета": "Single overlay mode",
     "Режим всех трафаретов": "All overlays mode",
     "Трафареты скрыты": "Overlays hidden",
@@ -327,6 +328,9 @@
     "Новые пиксели не показываются": "New pixels aren't shown while viewing history",
     "Вернуться в настоящее": "Back to the present",
     "Не удалось загрузить": "Couldn't load",
+    "На минуту назад": "A minute back",
+    "На минуту вперёд": "A minute forward",
+    "Точное время": "Exact time",
     "Тепловая карта": "Heatmap",
     "Недоступно при просмотре истории": "Not available while viewing history",
     "Теги": "Tags",
