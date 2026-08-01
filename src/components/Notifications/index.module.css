@@ -9,6 +9,13 @@
     /* The stack itself must never intercept clicks meant for the canvas; each
        card re-enables pointer events for its own box. */
     pointer-events: none;
+    /* Positioned only so it can carry a z-index. On desktop this stack sits in
+       the sidebar's normal flow, which paints under the modal's fixed backdrop
+       - so an error raised by a button inside a modal was greyed out behind
+       it. Neither .workspace nor .sidebar sets a z-index or a transform, so
+       this reaches the root stacking context and clears the modal there. */
+    position: relative;
+    z-index: var(--notifications-z);
 }
 
 .notifications > * {
