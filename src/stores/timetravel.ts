@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { debounce } from "es-toolkit";
+import { throttle } from "es-toolkit";
 import { AppFetch, AppImage } from "@classes";
 import { bus } from "@utils/events";
 import { writeHistoryParam } from "@utils/viewParams";
@@ -23,14 +23,23 @@ export interface TimeTravelState {
 }
 
 /* The scrubber emits a value per pointer move; without this every one of them
- * would become a request. Short enough to still feel like dragging. */
-const SEEK_DEBOUNCE_MS = 120;
+ * would become a request.
+ *
+ * Throttled rather than debounced, and at a rate the server will actually
+ * serve: `GET /pixels/history.png` allows ten requests per five seconds, and a
+ * pure debounce bounds nothing above that - clicking a stepper, or holding
+ * one, produces a settled value every time and so a request every time. At 600
+ * this is at most ~8 per five seconds however hard the controls are worked,
+ * with the leading edge keeping the first move immediate and the trailing edge
+ * making sure the moment finally landed on is the one rendered. */
+const SEEK_THROTTLE_MS = 600;
 
 /**
  * Guards against an earlier seek resolving after a later one.
  *
- * Not made redundant by the debounce below: that collapses calls still waiting
- * to fire, and says nothing about the order two in-flight responses come back.
+ * Not made redundant by the throttle below: that bounds how often a request
+ * goes out, and says nothing about the order two in-flight responses come
+ * back.
  */
 let generation = 0;
 
@@ -87,8 +96,8 @@ export const useTimeTravelStore = create<TimeTravelState>((set) => ({
     },
 
     seek: (at) => {
-        // Set eagerly, fetched debounced: the readout and the slider follow the
-        // pointer, only the request waits for it to settle.
+        // Set eagerly, fetched on the throttle: the readout and the slider
+        // follow the pointer, only the request is rationed.
         set({ at, isLoading: true });
 
         loadMoment(at);
@@ -112,12 +121,12 @@ export const useTimeTravelStore = create<TimeTravelState>((set) => ({
 }));
 
 /**
- * Fetches and shows one moment, once the scrubber has settled.
+ * Fetches and shows one moment, at most once per SEEK_THROTTLE_MS.
  *
  * `cancel()` is what `close()` reaches for, so a seek that has not fired yet
  * cannot repaint the past a frame after we returned to the present.
  */
-const loadMoment = debounce((at: number) => {
+const loadMoment = throttle((at: number) => {
     const ticket = ++generation;
     const { setState, getState } = useTimeTravelStore;
 
@@ -141,7 +150,7 @@ const loadMoment = debounce((at: number) => {
             setState({ isLoading: false, error: "Failed to load that moment" });
         }
     })();
-}, SEEK_DEBOUNCE_MS);
+}, SEEK_THROTTLE_MS);
 
 /** Swaps a historical frame in as the displayed canvas. */
 function show(frame: HTMLImageElement) {
