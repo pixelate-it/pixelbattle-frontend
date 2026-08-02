@@ -27,6 +27,39 @@ const held = new Set<string>();
  * stay "held" forever and stop working. Alt-tabbing away is a release. */
 const releaseAll = () => held.clear();
 
+/**
+ * Brings a stored set of bindings onto the current one.
+ *
+ * Rebuilt from the defaults rather than merged into them, so an action added
+ * since the binds were saved gets its slot - and so that an alias filed under
+ * an enum *name* is carried back to the number it belongs to. The bind picker
+ * used to hand over `KeyEventType[3]`, which is the enum's reverse mapping and
+ * therefore the string "PROFILE_PICK": every binding made through it was
+ * stored under a key that nothing looks up, and so never once fired. Anyone
+ * who set a keybind before that was fixed has one saved, and this is what
+ * spares them setting them all again.
+ */
+export function normalizeAliases(
+    stored: Partial<Record<string, string>> | undefined,
+): Record<KeyEventType, string> {
+    const aliases: Record<number, string> = {
+        ...config.defaults.keyBinds.map
+    };
+
+    for (const [slot, code] of Object.entries(stored ?? {})) {
+        if (!code) continue;
+
+        const type = Number.isNaN(Number(slot))
+            ? KeyEventType[slot as keyof typeof KeyEventType]
+            : Number(slot);
+
+        // An action that no longer exists simply drops out.
+        if (typeof type === "number" && type in aliases) aliases[type] = code;
+    }
+
+    return aliases;
+}
+
 export interface KeyboardStore {
     mode: KeyboardMode;
     bindSelectKey: KeyEventType | null;
@@ -212,16 +245,16 @@ export const useKeyboardStore = create<KeyboardStore>()(
         }),
         {
             name: "keyboard",
-            onRehydrateStorage(state) {
-                if (
-                    Object.keys(state.keyAliases).length !=
-                    Object.keys(config.defaults.keyBinds.map).length
-                ) {
-                    state.keyAliases = {
-                        ...config.defaults.keyBinds.map,
-                        ...state.keyAliases
-                    };
-                }
+            /* Curried, and it matters: `onRehydrateStorage` is handed the
+             * state as it stands *before* the stored one is read, and what it
+             * returns is the callback that runs after. Written as a plain
+             * function - which it was - it only ever inspected the defaults,
+             * and its return value was discarded, so the merge it was supposed
+             * to perform never happened at all. */
+            onRehydrateStorage: () => (state) => {
+                if (!state) return;
+
+                state.keyAliases = normalizeAliases(state.keyAliases);
             }
         }
     )

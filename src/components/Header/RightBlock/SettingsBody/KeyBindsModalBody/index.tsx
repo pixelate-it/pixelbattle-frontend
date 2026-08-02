@@ -20,13 +20,15 @@ export const KeyBindsModalBody = () => {
                 return (
                     <div className={styles.line}>
                         <h1>{t(keyBindName)}</h1>
-                        <SelectKeyButton
-                            keyType={
-                                KeyEventType[
-                                    Number(value)
-                                ] as any as KeyEventType
-                            }
-                        />
+                        {/* The number itself, not KeyEventType[number] - that
+                            is the enum's reverse mapping, i.e. the *name*.
+                            Binding through it filed the alias under
+                            "PROFILE_PICK" instead of 3, which reads back
+                            correctly in this list (wrong key both ways) and
+                            matches nothing at all when the key is pressed:
+                            keybinds that could be set and never fired. Two
+                            `as any` casts were what let it type-check. */}
+                        <SelectKeyButton keyType={Number(value)} />
                     </div>
                 );
             })}

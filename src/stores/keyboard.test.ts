@@ -4,7 +4,11 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
  * store leaves the barrel evaluating a *second* copy of its siblings while
  * config is still mid-initialisation - and the first one to read
  * config.defaults at module scope throws. */
-import { useKeyboardStore, useNotificationsStore } from "@stores";
+import {
+    normalizeAliases,
+    useKeyboardStore,
+    useNotificationsStore,
+} from "@stores";
 import { KeyEventType, type PlaceKeyEvent } from "@utils";
 import { bus } from "@utils/events";
 import { config } from "@config";
@@ -96,6 +100,35 @@ describe("useKeyboardStore bind picker", () => {
         expect(bound(KeyEventType.COLOR_PICK)).toBe("");
         expect(useKeyboardStore.getState().mode).toBe("enabled");
         expect(useNotificationsStore.getState().notifications).toHaveLength(1);
+    });
+});
+
+describe("normalizeAliases", () => {
+    /* The bind picker handed `selectKey` the enum's reverse mapping - the name
+     * - so every binding ever made was stored under a key nothing looks up.
+     * Anyone who set one before that was fixed has this in their browser. */
+    it("carries a name-keyed binding back to its action", () => {
+        const aliases = normalizeAliases({
+            PROFILE_PICK: "KeyB",
+            "1": "KeyQ",
+        });
+
+        expect(aliases[KeyEventType.PROFILE_PICK]).toBe("KeyB");
+        expect(aliases[KeyEventType.PUT_PIXEL]).toBe("KeyQ");
+    });
+
+    it("gives an action added since the binds were saved its slot", () => {
+        const aliases = normalizeAliases({ "1": "KeyQ" });
+
+        expect(Object.keys(aliases)).toEqual(
+            Object.keys(config.defaults.keyBinds.map),
+        );
+    });
+
+    it("drops a binding for an action that no longer exists", () => {
+        const aliases = normalizeAliases({ "1": "KeyQ", "99": "KeyZ" });
+
+        expect(Object.values(aliases)).not.toContain("KeyZ");
     });
 });
 
