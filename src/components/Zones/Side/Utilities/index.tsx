@@ -30,9 +30,15 @@ const STEPS = 1000;
  * as a wheel notch over the slider, and as a moment typed in full. */
 const STEP_MS = 60_000;
 
-/** Hold-to-repeat on the steppers, in the shape every list scroller uses. */
+/* Hold-to-repeat on the steppers, in the shape every list scroller uses.
+ *
+ * The interval is deliberately longer than the store's own seek debounce
+ * (SEEK_DEBOUNCE_MS): a hold should render the minutes it passes through, not
+ * collapse into one request when the button is finally let go. Shorter than
+ * that and the timeline winds silently, which reads as the arrows doing
+ * nothing at all. */
 const REPEAT_DELAY_MS = 400;
-const REPEAT_EVERY_MS = 100;
+const REPEAT_EVERY_MS = 200;
 
 /**
  * Everything that changes how the canvas is *viewed* rather than what is
@@ -110,9 +116,11 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
     const seekTo = (at: number) => {
         /* The end of the timeline is the present, which is the live canvas
          * rather than a rendered frame - the same rule the slider's last step
-         * has always followed. */
+         * has always followed. Only when there is something to leave, though:
+         * a stepper held down at the end of the timeline would otherwise call
+         * close() on every tick, and each one refetches the whole canvas. */
         if (at >= to) {
-            void travel.close();
+            if (travel.active) void travel.close();
             return;
         }
 

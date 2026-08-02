@@ -45,7 +45,7 @@ export class PlaceContainer extends Container {
 
     private longPressPicker: PlaceLongPress;
     private pixelInfoTracker: PixelInfoTracker;
-    /** The pixel under the cursor, or null while it is off the canvas. */
+    /** The last pixel the cursor was over; null only before it ever has been. */
     private hovered: Point | null = null;
 
     constructor(
@@ -217,7 +217,12 @@ export class PlaceContainer extends Container {
     }
 
     public onOut() {
-        this.hovered = null;
+        /* `hovered` deliberately survives this. "out" fires whenever the
+         * pointer leaves the canvas sprite - crossing a panel, the palette,
+         * the header - and a keybind pressed then would have nothing to act
+         * on, which is keybinds simply not working for most of the screen.
+         * The last pixel the cursor was actually over is the honest answer,
+         * and it is what the cursor is still drawn on. */
         this.pixelInfoTracker.onOut();
     }
 }
