@@ -312,6 +312,11 @@
 
     "Удалить аватар": "Remove avatar",
     "Удалить аватар игрока": "Remove this player's avatar",
+    "Удаление аватара": "Removing the avatar",
+    "Удаление аватара игрока": "Removing a player's avatar",
+    "Удалить аватар? Чтобы вернуть его, придётся снова выделить тот же участок холста — а он к тому времени может выглядеть иначе.": "Remove the avatar? Getting it back means selecting the same patch of canvas again — and by then it may look different.",
+    "Удалить аватар игрока {{name}}?": "Remove {{name}}'s avatar?",
+    "Удалить": "Remove",
     "Аватар удалён": "Avatar removed",
     "Вы можете выбрать новый на холсте": "You can pick a new one from the canvas",
     "Аватар игрока сброшен": "The player's avatar has been reset",

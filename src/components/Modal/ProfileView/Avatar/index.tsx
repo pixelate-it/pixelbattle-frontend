@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { AppFetch } from "@classes";
-import { Icon } from "@components";
+import { Icon, openConfirm } from "@components";
 import { useNotificationsStore, useProfileStore } from "@stores";
 import type { ProfileInfo } from "@interfaces";
 import { useTranslation } from "@hooks";
@@ -24,11 +24,26 @@ export function Avatar({ profile, onUpdated }: AvatarProps) {
     const isSelf = viewer?.id === profile.id;
     const removable = canEditProfile(viewer, profile);
 
-    /* Avatars are content-addressed crops of the canvas, so clearing one is
-     * cheap to undo (re-crop) - no confirmation step, which would also mean
-     * replacing the profile modal with a dialog and losing this view. The file
-     * itself is collected by AvatarService's hourly sweep once nothing
-     * references it. */
+    /* Cheap to undo in principle - avatars are content-addressed crops of the
+     * canvas, so re-cropping the same region gives the same file back - but
+     * only for as long as that region still looks like that, on a canvas
+     * anybody may paint over, and only if the owner remembers where it was.
+     * The button is also a small × sitting on the picture itself, which is
+     * exactly the shape of thing a thumb finds by accident.
+     *
+     * The confirmation replaces the profile modal rather than stacking on it -
+     * there is one modal slot - so cancelling puts the profile back rather than
+     * returning to it, which is why `back` exists. */
+    const confirmRemove = () =>
+        openConfirm(isSelf ? "Удаление аватара" : "Удаление аватара игрока", {
+            message: isSelf
+                ? "Удалить аватар? Чтобы вернуть его, придётся снова выделить тот же участок холста — а он к тому времени может выглядеть иначе."
+                : "Удалить аватар игрока {{name}}?",
+            values: { name: profile.username },
+            confirmLabel: "Удалить",
+            onConfirm: () => void remove(),
+        });
+
     const remove = async () => {
         setPending(true);
 
@@ -70,7 +85,7 @@ export function Avatar({ profile, onUpdated }: AvatarProps) {
             {removable && (
                 <button
                     className={styles.remove}
-                    onClick={remove}
+                    onClick={confirmRemove}
                     disabled={pending}
                     title={
                         isSelf
