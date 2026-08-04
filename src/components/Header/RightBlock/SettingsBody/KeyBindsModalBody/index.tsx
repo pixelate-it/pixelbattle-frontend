@@ -1,7 +1,8 @@
+import { useEffect } from "preact/hooks";
 import {
     keyElementToUiName,
     keyElementToUiNameKeys,
-    KeyEventType
+    KeyEventType,
 } from "@utils";
 import styles from "./index.module.css";
 import { Button, SelectKeyButton } from "@components";
@@ -11,6 +12,21 @@ import { useTranslation } from "@hooks";
 export const KeyBindsModalBody = () => {
     const keyboard = useKeyboardStore();
     const { t } = useTranslation();
+
+    /* "bind-select" swallows the next keypress anywhere on the page and turns
+     * it into a binding - which only makes sense while this list is on screen
+     * to have asked for it. Closing the panel mid-binding used to leave the
+     * mode armed: the next key the player pressed over the canvas was quietly
+     * bound to whichever action they had clicked, instead of doing what it was
+     * already bound to. */
+    useEffect(
+        () => () => {
+            if (useKeyboardStore.getState().mode === "bind-select")
+                useKeyboardStore.setState({ mode: "enabled" });
+        },
+        [],
+    );
+
     return (
         <div className={styles.keysList}>
             {keyElementToUiNameKeys.map((value) => {

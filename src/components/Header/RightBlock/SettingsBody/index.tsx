@@ -4,7 +4,7 @@ import {
     useKeyboardStore,
     useModalStore,
     useSettingsStore,
-    useWebsocketStore
+    useWebsocketStore,
 } from "@stores";
 import { useIsTouchDevice, useTranslation } from "@hooks";
 import { SUPPORTED_LOCALES, draftValue, settleDraft } from "@utils";
@@ -14,7 +14,7 @@ import { KeyBindsModalBody } from "./KeyBindsModalBody";
 
 const LOCALE_NAMES = {
     ru: "Русский",
-    en: "English"
+    en: "English",
 };
 
 export function SettingsBody() {
@@ -35,7 +35,7 @@ export function SettingsBody() {
         max: config.longPressPicker.maxMs,
     };
     const [durationDraft, setDurationDraft] = useState(
-        String(settings.longPressPicker.durationMs)
+        String(settings.longPressPicker.durationMs),
     );
 
     return (
@@ -75,22 +75,22 @@ export function SettingsBody() {
 
                                     const valid = draftValue(
                                         value,
-                                        durationBounds
+                                        durationBounds,
                                     );
                                     if (valid !== null)
                                         settings.setLongPressPickerDuration(
-                                            valid
+                                            valid,
                                         );
                                 }}
                                 onBlur={(value) => {
                                     const settled = settleDraft(
                                         value,
                                         settings.longPressPicker.durationMs,
-                                        durationBounds
+                                        durationBounds,
                                     );
 
                                     settings.setLongPressPickerDuration(
-                                        settled
+                                        settled,
                                     );
                                     setDurationDraft(String(settled));
                                 }}
@@ -109,12 +109,20 @@ export function SettingsBody() {
                     >
                         {t("Функция горячих клавиш")}
                     </Checkbox>
-                    {keyboard.mode === "enabled" && (
+                    {/* Any mode but "disabled". Testing for "enabled" alone
+                        meant a binding left half-made - the picker opened, then
+                        the panel closed without a key being pressed - came back
+                        to a settings screen with the button that opens it
+                        missing, and no way in to finish or cancel it. The
+                        picker's own modal now backs the mode out on the way
+                        (see KeyBindsModalBody), so this is belt and braces for
+                        any other route out of it. */}
+                    {keyboard.mode !== "disabled" && (
                         <Button
                             onClick={() => {
                                 modal.open(
                                     "Настройки горячих клавиш",
-                                    <KeyBindsModalBody></KeyBindsModalBody>
+                                    <KeyBindsModalBody></KeyBindsModalBody>,
                                 );
                             }}
                         >
