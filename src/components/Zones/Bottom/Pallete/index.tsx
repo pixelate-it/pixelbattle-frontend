@@ -34,8 +34,13 @@ export const Palette = () => {
             {!hideRestOfBar && (
                 <>
                     <PaletteGroup scrollable>
+                        {/* Keyed by the colour itself: without one the list is
+                            matched by position, so removing a swatch from the
+                            middle re-labels every swatch after it rather than
+                            dropping the one that went. */}
                         {palette.colors.map((color) => (
                             <ColorSelect
+                                key={color.toHex()}
                                 color={color}
                                 selected={palette.selected}
                             />

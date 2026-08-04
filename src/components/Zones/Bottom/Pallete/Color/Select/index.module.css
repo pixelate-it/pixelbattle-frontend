@@ -11,7 +11,18 @@
     animation: appear 0.1s ease-in;
     box-shadow: 0 -3px 0 0 rgba(0, 0, 0, 0.2) inset;
 
-    &:checked {
+    /* The browser's own focus ring is off, so the only ring a swatch can wear
+       is the selection one below. A radio group moves its selection with the
+       arrow keys, so the focused swatch is always the selected one - there is
+       nothing for a separate focus ring to say here, and left on it said the
+       wrong thing: it stayed on the swatch last clicked after a colour was
+       taken from the canvas, beside the ring on the colour actually selected. */
+    &:focus {
+        outline: none;
+    }
+
+    /* Driven by the class, not by `:checked` - see Select/index.tsx. */
+    &.selected {
         outline: 2px solid var(--white);
         outline-offset: 2px;
     }
