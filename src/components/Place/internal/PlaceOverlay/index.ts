@@ -85,6 +85,12 @@ export class PlaceOverlay extends Sprite {
 
         this.clearPress();
 
+        /* The gesture is over, so the canvas is the canvas' again - this is
+         * what makes the pause last a drag rather than the whole edit mode. A
+         * press that never paused anything lands here too; applying the lock is
+         * the right state either way. */
+        applyViewportLock(this.viewport);
+
         if (!this.editMode) return;
 
         this.alpha = 1;
@@ -177,10 +183,17 @@ export class PlaceOverlay extends Sprite {
      * Puts the stencil into (or out of) "being moved" and shows the chrome that
      * goes with it.
      *
-     * Leaving the mode also releases the canvas: entering it is what paused the
-     * viewport's drag plugin, and a stencil that stops being current while held
-     * would otherwise pause it for good - a canvas that will not pan, with
-     * nothing on screen to say why.
+     * The mode itself no longer freezes the canvas. It used to pause the
+     * viewport's drag plugin for as long as it lasted, so a stencil could only
+     * be positioned against whatever happened to be on screen when you picked
+     * it up - if the place it belonged was off to one side there was no way to
+     * go and look, short of accepting the move and starting again.
+     *
+     * The pause belongs to the gesture instead (see onDragStart): a press on
+     * the stencil moves the stencil, a press anywhere else pans the canvas
+     * underneath it. The one case that has to be caught here is the hand-off,
+     * because the mode is entered *by* a press that is still down - without
+     * this the canvas and the stencil would both follow that same drag.
      */
     private setEditMode(editMode: boolean) {
         if (this.editMode === editMode) return;
@@ -191,14 +204,17 @@ export class PlaceOverlay extends Sprite {
         this.buttonGroup.visible = editMode;
 
         if (editMode) {
-            this.viewport.plugins.pause("drag");
-        } else {
-            this.dragging = false;
-            this.alpha = 1;
-            // Not resume("drag"): that also releases the canvas lock, if it is
-            // on.
-            applyViewportLock(this.viewport);
+            if (this.dragging) this.viewport.plugins.pause("drag");
+            return;
         }
+
+        this.dragging = false;
+        this.alpha = 1;
+        /* Whatever this stencil paused is released, including a gesture cut
+         * short by it ceasing to be the current one - otherwise the canvas is
+         * left unable to pan with nothing on screen to say why. Not
+         * resume("drag"): that would also release the canvas lock, if it is on. */
+        applyViewportLock(this.viewport);
     }
 
     private setup() {
