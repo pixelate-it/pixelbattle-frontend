@@ -1,6 +1,7 @@
 import { AppColor, type AppImage } from "@classes";
 import { usePlaceStore } from "@stores";
 import { bus } from "@utils/events";
+import type { RefObject } from "preact";
 import { Point, Sprite, FederatedPointerEvent, Texture } from "pixi.js";
 
 export class PlaceView extends Sprite {
@@ -30,8 +31,10 @@ export class PlaceView extends Sprite {
     // alive, rebinding textures it has already destroyed.
     private readonly boundReload = (image: AppImage) => this.bindImage(image);
     private observedCanvas: HTMLCanvasElement | null = null;
+    /** Whether the last move put the pointer on a real pixel of the canvas. */
+    private inside = false;
 
-    constructor() {
+    constructor(private canvasRef: RefObject<HTMLCanvasElement>) {
         super();
 
         this.setup();
@@ -42,8 +45,17 @@ export class PlaceView extends Sprite {
 
         this.bindImage(usePlaceStore.getState().image!);
 
-        this.on("pointermove", this.onPointerMove.bind(this));
-        this.on("pointerout", this.onPointerOut.bind(this));
+        /* Global, not this sprite's own "pointermove"/"pointerout". Those are
+         * delivered by hit-testing, so anything drawn over the canvas took the
+         * hover with it: a stencil, the heatmap, the snapshot selection. What
+         * the player saw was the coordinates going to "-1, -1", the cursor
+         * disappearing at the edge of a stencil the way it does at the edge of
+         * the world, and every keybind aiming at whatever pixel the pointer had
+         * last been allowed to touch. None of those layers is a thing you point
+         * *at* - they are things drawn on top of the pixel you are pointing at,
+         * and the pixel is decided by where the pointer is, not by what happens
+         * to be painted there. */
+        this.on("globalpointermove", this.onPointerMove, this);
 
         // A reload can hand back a different AppImage entirely (the canvas
         // was expanded - see usePlaceStore's fetchImage), so rebind instead of
@@ -94,24 +106,50 @@ export class PlaceView extends Sprite {
     }
 
     private onPointerMove(event: FederatedPointerEvent) {
-        const position = event.getLocalPosition(this);
-        const { x: width, y: height } = this.image.size;
+        /* Pixi binds "pointermove" to the *document*, not to its canvas, so
+         * "globalpointermove" fires for the whole page - including every move
+         * across the side panels and the palette that sit over the canvas.
+         *
+         * Those are deliberately not answered. The pointer is not on the canvas
+         * then, and the last pixel it was on is the honest reading: it is what
+         * the cursor is still drawn on, and a keybind pressed while reaching
+         * for the palette has to act on something. Only a move actually
+         * delivered to the canvas element updates - or clears - the hover. */
+        if (event.nativeEvent.target !== this.canvasRef.current) return;
 
-        if (
+        const image = usePlaceStore.getState().image;
+        if (!image) return;
+
+        const position = event.getLocalPosition(this);
+        const { x: width, y: height } = image.size;
+
+        /* `>=`, not `>`. A pointer exactly on the far edge floors to `width`,
+         * which is one past the last column: out of bounds for the id the
+         * server is sent, and refused there - after the cooldown had already
+         * been started for it. */
+        const outside =
             position.x < 0 ||
-            position.x > width ||
+            position.x >= width ||
             position.y < 0 ||
-            position.y > height
-        )
+            position.y >= height;
+
+        if (outside) {
+            /* Only on the way out. This runs on every mouse move across the
+             * background around the canvas, and "out" clears the coordinates
+             * readout and hides the cursor - both of which are already true by
+             * the second move. */
+            if (!this.inside) return;
+
+            this.inside = false;
+            this.emit("out");
             return;
+        }
+
+        this.inside = true;
 
         const point = new Point(Math.floor(position.x), Math.floor(position.y));
 
         this.emit("hover", point);
-    }
-
-    private onPointerOut(_: FederatedPointerEvent) {
-        this.emit("out");
     }
 
     private onPixelUpdate() {

@@ -37,7 +37,7 @@ import { bus } from "@utils/events";
 
 export class PlaceContainer extends Container {
     private pointer = new PlacePointer();
-    private place = new PlaceView();
+    private place: PlaceView;
     private overlay: PlaceOverlays;
     private heatmap = new PlaceHeatmap(config.time.update.heatmap);
     private notice: PlaceNotice;
@@ -53,6 +53,7 @@ export class PlaceContainer extends Container {
         private canvasRef: RefObject<HTMLCanvasElement>,
     ) {
         super();
+        this.place = new PlaceView(canvasRef);
         this.snapshot = new PlaceSnapshot(viewport);
         this.overlay = new PlaceOverlays(viewport);
         this.notice = new PlaceNotice();
@@ -77,11 +78,13 @@ export class PlaceContainer extends Container {
         );
         const image = usePlaceStore.getState().image!;
 
+        // `>=`: `size.x` is one past the last column, so the old bound let a
+        // click on the far edge through to a pixel id nothing can address.
         const isOutsideOfCanvas =
             placePoint.x < 0 ||
-            placePoint.x > image.size.x ||
+            placePoint.x >= image.size.x ||
             placePoint.y < 0 ||
-            placePoint.y > image.size.y;
+            placePoint.y >= image.size.y;
         if (isOutsideOfCanvas) return;
 
         const color = pickColorAt(placePoint);
@@ -217,12 +220,18 @@ export class PlaceContainer extends Container {
     }
 
     public onOut() {
-        /* `hovered` deliberately survives this. "out" fires whenever the
-         * pointer leaves the canvas sprite - crossing a panel, the palette,
-         * the header - and a keybind pressed then would have nothing to act
-         * on, which is keybinds simply not working for most of the screen.
-         * The last pixel the cursor was actually over is the honest answer,
-         * and it is what the cursor is still drawn on. */
+        /* "out" now means the pointer is over the canvas element and off the
+         * world - the background around it - and nothing else. Crossing a
+         * panel or the palette does not reach here at all (see PlaceView), so
+         * the last pixel still stands for those and a keybind pressed while
+         * reaching for a colour keeps working.
+         *
+         * This case has to clear it, though. Held, it was a pixel the player
+         * could not see themselves pointing at, and the place keybind
+         * cheerfully painted it: the cursor was out in the grey, no pixel
+         * appeared anywhere they were looking, and the cooldown started
+         * anyway. */
+        this.hovered = null;
         this.pixelInfoTracker.onOut();
     }
 }
