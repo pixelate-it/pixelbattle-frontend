@@ -4,7 +4,7 @@ import {
     Point,
     Texture,
     Ticker,
-    type DestroyOptions
+    type DestroyOptions,
 } from "pixi.js";
 import { usePlaceStore, usePaletteStore, useSettingsStore } from "@stores";
 import { config } from "@config";
@@ -17,6 +17,8 @@ export class PlacePointer extends Container {
     public border: Sprite;
     public background: Sprite;
     private isShaking: boolean = false;
+    /** Whether the pointer is on a pixel at all - see the ticker. */
+    private hovering = false;
     private ticker: Ticker = new Ticker();
     private targetPosition: Point = new Point();
     /** Where the shake returns to, and when it stops. */
@@ -34,7 +36,14 @@ export class PlacePointer extends Container {
             this.advanceShake();
 
             const { cursorMode } = useSettingsStore.getState();
-            if (cursorMode === "visible") this.visible = true;
+            /* `hovering`, not an unconditional `true`. The cursor is a
+             * highlight of the pixel under the pointer, and before the pointer
+             * has been over one there is no pixel to highlight - so the "Виден"
+             * mode used to open the page with the marker sitting on world
+             * (0, 0), half off the corner of the canvas, on top of nothing the
+             * player had pointed at. Same reason it has to go out again when
+             * the pointer leaves the canvas. */
+            if (cursorMode === "visible") this.visible = this.hovering;
             if (cursorMode === "hidden") this.visible = false;
             if (useSettingsStore.getState().cursorMode === "smooth-visible") {
                 if (
@@ -75,7 +84,7 @@ export class PlacePointer extends Container {
             this.shakeOrigin.x +
                 getRandomArbitrary(-config.shakeAmount, config.shakeAmount),
             this.shakeOrigin.y +
-                getRandomArbitrary(-config.shakeAmount, config.shakeAmount)
+                getRandomArbitrary(-config.shakeAmount, config.shakeAmount),
         );
     }
 
@@ -115,6 +124,7 @@ export class PlacePointer extends Container {
 
     public hover(point: Point) {
         const { cursorMode } = useSettingsStore.getState();
+        this.hovering = true;
         this.visible = cursorMode === "hidden" ? false : true;
 
         if (this.isShaking) return;
@@ -133,6 +143,7 @@ export class PlacePointer extends Container {
     }
 
     public out() {
+        this.hovering = false;
         this.visible = false;
         this.scale.set(1);
     }
