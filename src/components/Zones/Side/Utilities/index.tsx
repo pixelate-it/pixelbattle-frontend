@@ -259,6 +259,13 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
                                 min={0}
                                 max={STEPS}
                                 value={position}
+                                /* Both descriptions, and both translated. The
+                                 * steppers either side of this carry a `title`
+                                 * as well as an `aria-label`, so they name
+                                 * themselves on hover and these two - the ones
+                                 * that actually change the date - said nothing
+                                 * at all. */
+                                title={t("История")}
                                 aria-label={t("История")}
                                 /* A notch is a minute, which is the resolution
                                  * a season-wide slider cannot offer by drag. */
@@ -306,6 +313,7 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
                         <input
                             type="datetime-local"
                             className={styles.moment}
+                            title={t("Точное время")}
                             aria-label={t("Точное время")}
                             min={toDateTimeInput(from)}
                             max={toDateTimeInput(to)}
