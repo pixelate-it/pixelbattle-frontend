@@ -40,6 +40,16 @@ export class OverlaySprite extends Sprite {
         this.visible = false;
 
         this.texture = Texture.WHITE;
+        /* Parking Texture.WHITE here is a texture change like any other, and
+         * show() skips its work when `bound` says the canvas behind the sprite
+         * has not moved. Left standing, that made the pair a one-way door:
+         * hide() swapped the picture for a white 1x1, show() saw the same
+         * canvas as before and returned, and the stencil came back as a white
+         * rectangle of the right size - which is exactly what cycling the view
+         * mode looked like, right down to the colours still being pickable
+         * (those are read from the store, not from this sprite) and a reload
+         * putting it back. */
+        this.bound = null;
     }
 
     show() {
