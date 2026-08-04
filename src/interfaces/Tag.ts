@@ -37,6 +37,14 @@ export interface Tag extends BaseResponse {
     createdAt: number;
     /** Only sent to the owner, so a non-owner never sees a queue size. */
     pendingRequests?: number;
+    /**
+     * Whether *this viewer* has an application outstanding for a request-mode
+     * tag, so the join button can offer to withdraw it.
+     *
+     * Only on the single-tag endpoint, and only for a signed-in reader - absent
+     * otherwise, which is not the same as `false`.
+     */
+    requested?: boolean;
 }
 
 export interface TagMember extends BaseResponse {

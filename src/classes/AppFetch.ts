@@ -257,6 +257,16 @@ export class AppFetch {
         return AppFetch.post<{ joined: boolean }>(`/tags/${id}/join`, {}, true);
     }
 
+    /**
+     * Withdraws the caller's own pending application.
+     *
+     * `DELETE` on the path `joinTag` posts to, because it is that request being
+     * undone - see the backend's cancel-request.route.ts.
+     */
+    public static cancelTagRequest(id: string): Promise<unknown> {
+        return AppFetch.delete(`/tags/${id}/join`);
+    }
+
     public static leaveTag(id: string): Promise<unknown> {
         return AppFetch.post(`/tags/${id}/leave`, {}, true);
     }

@@ -216,6 +216,8 @@
     "Обновите страницу и попробуйте снова": "Reload the page and try again",
     "Заявка уже обработана (С)": "Request already handled (S)",
     "Кто-то успел раньше": "Someone got there first",
+    "Заявки нет (С)": "No request (S)",
+    "Её уже отозвали или обработали": "It has already been withdrawn or handled",
     "Нельзя передать тег (С)": "Cannot transfer the tag (S)",
     "Передать тег можно только участнику": "A tag can only be transferred to a member",
     "Тег не найден (С)": "Tag not found (S)",
@@ -361,10 +363,12 @@
 
     "Вступить": "Join",
     "Подать заявку": "Request to join",
+    "Отозвать заявку": "Cancel request",
     "Покинуть тег": "Leave tag",
     "Вы вступили в тег": "You joined the tag",
     "Вы вышли из тега": "You left the tag",
     "Заявка отправлена": "Request sent",
+    "Заявка отозвана": "Request withdrawn",
     "Войдите, чтобы вступить в тег": "Sign in to join a tag",
     "Передайте тег другому участнику или распустите его, чтобы выйти": "Transfer the tag to another member or disband it to leave",
 

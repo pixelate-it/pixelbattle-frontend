@@ -177,6 +177,13 @@ export const ServerNotificationMap: NotificationMap = {
         title: "Заявка уже обработана (С)",
         message: "Кто-то успел раньше",
     },
+    /* Distinct from the one above on purpose: that one is the owner having got
+     * there first, this one is there being nothing to withdraw - a second press
+     * on a button that has already done its work, or a tab left open. */
+    TagRequestMissing: {
+        title: "Заявки нет (С)",
+        message: "Её уже отозвали или обработали",
+    },
     TagTransferTarget: {
         title: "Нельзя передать тег (С)",
         message: "Передать тег можно только участнику",

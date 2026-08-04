@@ -74,6 +74,12 @@ export function Overview({ tag, isOwner, onChange }: OverviewProps) {
             },
         );
 
+    /* Withdrawing an application that has not been answered yet. Nothing local
+     * to apply - a pending request was never a membership, so there is nothing
+     * on the viewer's profile to take back off. */
+    const cancel = () =>
+        act(() => AppFetch.cancelTagRequest(tag.id), t("Заявка отозвана"));
+
     const leave = () =>
         act(
             () => AppFetch.leaveTag(tag.id),
@@ -173,9 +179,21 @@ export function Overview({ tag, isOwner, onChange }: OverviewProps) {
                         </Button>
                     )
                 ) : viewer ? (
-                    <Button onClick={join} disabled={busy}>
-                        {isRequest ? t("Подать заявку") : t("Вступить")}
-                    </Button>
+                    /* An application already filed turns the button into the
+                       way out of it. Left as "Подать заявку" it was a button
+                       that could only be pressed once - a second press came
+                       back as "you already have a pending request", which is
+                       the server explaining a state the screen had not shown -
+                       and there was no way at all to take one back. */
+                    tag.requested ? (
+                        <Button type="danger" onClick={cancel} disabled={busy}>
+                            {t("Отозвать заявку")}
+                        </Button>
+                    ) : (
+                        <Button onClick={join} disabled={busy}>
+                            {isRequest ? t("Подать заявку") : t("Вступить")}
+                        </Button>
+                    )
                 ) : (
                     <p className={styles.hint}>
                         {t("Войдите, чтобы вступить в тег")}
