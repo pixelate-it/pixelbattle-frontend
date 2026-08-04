@@ -96,7 +96,19 @@ export class PlaceApp {
             // to the pixel grid, and the note's text is baked into a
             // supersampled texture rather than drawn as geometry.
             antialias: false,
-            roundPixels: true,
+            /* Deliberately off, and it is what keeps the stencils lined up with
+             * the artwork. `roundPixels` snaps each sprite's geometry to whole
+             * *screen* pixels independently, so at a zoom that is not a whole
+             * number two sprites whose world origins differ by a fraction round
+             * in different directions - and the stencil's grid ends up a screen
+             * pixel off the canvas' underneath it, at some zoom levels and not
+             * others, which is exactly what it was reported as.
+             *
+             * Nothing is lost by leaving it off: every texture here is
+             * nearest-filtered pixel art drawn through one shared viewport
+             * transform, so without the per-sprite rounding they all land on
+             * the same grid by construction. */
+            roundPixels: false,
         });
 
         const viewport = new Viewport({
