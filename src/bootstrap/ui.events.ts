@@ -3,6 +3,7 @@ import { useNotificationsStore, useModalStore } from "@stores";
 import { bus } from "@utils/events";
 import { AppFetch } from "@classes";
 import { ProfileView } from "@components";
+import { MODAL_ENTRY } from "@utils";
 
 bus.on("ui:notify", ({ message, title, type, duration }) => {
     // `undefined` falls through to addNotification's own default lifetime.
@@ -16,7 +17,7 @@ bus.on("ui:notify", ({ message, title, type, duration }) => {
 // state and re-dispatching that event is the standard way to navigate from
 // non-component code like this event bus handler.
 function navigate(url: string) {
-    history.pushState(null, "", url);
+    history.pushState(MODAL_ENTRY, "", url);
     dispatchEvent(new PopStateEvent("popstate"));
 }
 
@@ -24,10 +25,12 @@ bus.on("ui:profile_pick", async (point) => {
     const pixel = await AppFetch.getPixel(point);
 
     if (!pixel.author) {
-        useModalStore.getState().open(
-            "Профиль",
-            h(ProfileView, { profile: Promise.resolve(null) })
-        );
+        useModalStore
+            .getState()
+            .open(
+                "Профиль",
+                h(ProfileView, { profile: Promise.resolve(null) }),
+            );
         return;
     }
 

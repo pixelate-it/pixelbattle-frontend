@@ -1,5 +1,6 @@
 export * from "./dateTimeInput";
 export * from "./gameStatus";
+export * from "./history";
 export * from "./i18n";
 export * from "./keyboard";
 export * from "./notificationMap";

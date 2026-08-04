@@ -57,8 +57,10 @@ function syncUrl(at: number | null) {
     const query = writeHistoryParam(at, window.location.search);
     if (query === window.location.search) return;
 
+    // Carries the entry's own state through, for the same reason PlaceApp's
+    // camera writer does - see @utils/history.
     window.history.replaceState(
-        null,
+        window.history.state,
         "",
         `${window.location.pathname}${query}`,
     );

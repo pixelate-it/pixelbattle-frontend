@@ -198,7 +198,12 @@ export class PlaceApp {
             const next = writeViewParams(view, window.location.search);
             if (next === window.location.search) return;
 
-            window.history.replaceState(null, "", next);
+            /* The entry's own state is carried through rather than cleared.
+             * A modal over the canvas is shown on a pushed entry marked as
+             * ours (see @utils/history), and this fires the moment one opens -
+             * passing null wiped the mark, and closing the modal then left the
+             * entry behind instead of taking it off the stack. */
+            window.history.replaceState(window.history.state, "", next);
         };
 
         /* Debounced rather than aligned to paint. The viewport emits "moved"
