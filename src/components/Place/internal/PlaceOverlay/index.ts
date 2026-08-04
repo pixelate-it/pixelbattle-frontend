@@ -166,6 +166,11 @@ export class PlaceOverlay extends Sprite {
         if (this.loaded) this.sprite.show();
         this.sprite.width = curr.image.size.x;
         this.sprite.height = curr.image.size.y;
+
+        /* The drag backdrop covers the stencil, so it is sized from the same
+         * number rather than from whatever the sprite happened to measure when
+         * it was built - see OverlayDragAvatar.resize. */
+        this.editModeSprite?.resize(curr.image.size.x, curr.image.size.y);
     };
 
     /**
@@ -206,9 +211,16 @@ export class PlaceOverlay extends Sprite {
 
         this.update(useOverlayStore.getState());
 
+        /* From the image rather than from `this.sprite`: update() above may
+         * have taken the path that hides the stencil - every stencil but the
+         * current one does, which after a reload is all of them - and a hidden
+         * sprite is parked on a 1x1 texture. Measuring that produced a drag
+         * backdrop one pixel square. */
+        const image = useOverlayStore.getState().overlays[this.id]?.image;
+
         this.editModeSprite = new OverlayDragAvatar(
-            this.sprite.width,
-            this.sprite.height,
+            image?.size.x ?? this.sprite.width,
+            image?.size.y ?? this.sprite.height,
         );
         this.editModeSprite.visible = this.editMode;
 
