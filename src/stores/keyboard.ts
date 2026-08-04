@@ -5,7 +5,7 @@ import { bus } from "@utils/events";
 import {
     ClientNotificationMap,
     KeyEventType,
-    type PlaceKeyEvent
+    type PlaceKeyEvent,
 } from "@utils";
 import { useNotificationsStore } from "./notifications";
 
@@ -28,6 +28,54 @@ const held = new Set<string>();
 const releaseAll = () => held.clear();
 
 /**
+ * Input types that are pressed rather than typed into.
+ *
+ * A palette swatch is an `<input type="radio">` and keeps focus after it is
+ * clicked, so treating every `<input>` as a text field would mean picking a
+ * colour with the mouse silently switched the keybinds off until the player
+ * clicked somewhere else.
+ */
+const PRESSED_INPUTS = new Set([
+    "button",
+    "checkbox",
+    "color",
+    "file",
+    "image",
+    "radio",
+    "range",
+    "reset",
+    "submit",
+]);
+
+/**
+ * Whether this keystroke belongs to something the player is typing into.
+ *
+ * The listeners are on `document`, because a keybind has to work with the
+ * canvas under the mouse and nothing focused at all. The cost is that they also
+ * see every character typed into a field: naming a tag, entering a hex colour,
+ * setting a stencil's coordinates. Each of those was also a pixel placed, a
+ * colour taken, or a profile opened - "e" in a name is the eyedropper, and the
+ * pixel it placed cost a cooldown the player never spent.
+ */
+function isTypingTarget(target: EventTarget | null): boolean {
+    if (!(target instanceof HTMLElement)) return false;
+
+    if (target.isContentEditable) return true;
+
+    switch (target.tagName) {
+        case "TEXTAREA":
+        case "SELECT":
+            return true;
+        case "INPUT":
+            return !PRESSED_INPUTS.has(
+                (target as HTMLInputElement).type.toLowerCase(),
+            );
+        default:
+            return false;
+    }
+}
+
+/**
  * Brings a stored set of bindings onto the current one.
  *
  * Rebuilt from the defaults rather than merged into them, so an action added
@@ -43,7 +91,7 @@ export function normalizeAliases(
     stored: Partial<Record<string, string>> | undefined,
 ): Record<KeyEventType, string> {
     const aliases: Record<number, string> = {
-        ...config.defaults.keyBinds.map
+        ...config.defaults.keyBinds.map,
     };
 
     for (const [slot, code] of Object.entries(stored ?? {})) {
@@ -84,7 +132,7 @@ export const useKeyboardStore = create<KeyboardStore>()(
             keyAliases: config.defaults.keyBinds.map,
             setEnable(isKeyBindsEnable) {
                 set({
-                    mode: isKeyBindsEnable ? "enabled" : "disabled"
+                    mode: isKeyBindsEnable ? "enabled" : "disabled",
                 });
             },
             selectKey(keyType) {
@@ -96,18 +144,18 @@ export const useKeyboardStore = create<KeyboardStore>()(
                         bindSelectKey: keyType,
                         keyAliases: {
                             ...keyAliases,
-                            [keyType]: config.defaults.keyBinds.map[keyType]
-                        }
+                            [keyType]: config.defaults.keyBinds.map[keyType],
+                        },
                     });
                 else
                     set({
                         mode: "bind-select",
-                        bindSelectKey: keyType
+                        bindSelectKey: keyType,
                     });
             },
             clearBinds() {
                 set({
-                    keyAliases: config.defaults.keyBinds.map
+                    keyAliases: config.defaults.keyBinds.map,
                 });
             },
             onEvent(event) {
@@ -125,8 +173,15 @@ export const useKeyboardStore = create<KeyboardStore>()(
                  * Both the browser's own flag and our record of what is down:
                  * the flag is the browser's to set, and this must not depend
                  * on it. */
+                /* Before the typing guard below, and unconditionally: a key
+                 * pressed over the canvas and released after focus has moved
+                 * into a field still has to be recorded as released, or it
+                 * stays "held" and never works again. */
                 if (type === "keyup") held.delete(code);
-                else {
+
+                if (isTypingTarget(event.target)) return;
+
+                if (type !== "keyup") {
                     if (event.repeat || held.has(code)) return;
                     held.add(code);
                 }
@@ -171,11 +226,11 @@ export const useKeyboardStore = create<KeyboardStore>()(
 
                         addNotification({
                             ...ClientNotificationMap.KeyboardSettingsRepeat,
-                            type: "error"
+                            type: "error",
                         });
 
                         set({
-                            mode: "enabled"
+                            mode: "enabled",
                         });
                         return;
                     }
@@ -183,9 +238,9 @@ export const useKeyboardStore = create<KeyboardStore>()(
                     set({
                         keyAliases: {
                             ...keyAliases,
-                            [bindSelectKey]: code
+                            [bindSelectKey]: code,
                         },
-                        mode: "enabled"
+                        mode: "enabled",
                     });
                 } else if (mode === "enabled") {
                     /* An alias is stored under the numeric KeyEventType, so the
@@ -199,7 +254,7 @@ export const useKeyboardStore = create<KeyboardStore>()(
                      * "PUT_PIXEL" where every listener compares against the
                      * number 1. Nothing matched, and no keybind did anything. */
                     const bound = Object.entries(keyAliases).find(
-                        ([, alias]) => alias === code
+                        ([, alias]) => alias === code,
                     );
                     if (!bound) return;
 
@@ -208,12 +263,12 @@ export const useKeyboardStore = create<KeyboardStore>()(
                     if (type === "keydown")
                         bus.emit("place:key_down", {
                             shiftKey: false,
-                            key
+                            key,
                         });
                     else
                         bus.emit("place:key_up", {
                             shiftKey: false,
-                            key
+                            key,
                         });
                 }
             },
@@ -241,7 +296,7 @@ export const useKeyboardStore = create<KeyboardStore>()(
             },
             removeIntegrations() {
                 bus.off("place:key_down", get().onSelfEvent);
-            }
+            },
         }),
         {
             name: "keyboard",
@@ -255,7 +310,7 @@ export const useKeyboardStore = create<KeyboardStore>()(
                 if (!state) return;
 
                 state.keyAliases = normalizeAliases(state.keyAliases);
-            }
-        }
-    )
+            },
+        },
+    ),
 );

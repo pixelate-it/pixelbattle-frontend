@@ -21,6 +21,7 @@ function press(
     code: string,
     type: "keydown" | "keyup" = "keydown",
     repeat = false,
+    target: EventTarget | null = null,
 ) {
     const cancelled = { default: false, propagation: false };
 
@@ -28,17 +29,26 @@ function press(
         code,
         type,
         repeat,
+        target,
         preventDefault: () => {
             cancelled.default = true;
         },
         stopPropagation: () => {
             cancelled.propagation = true;
         },
-    } as KeyboardEvent;
+    } as unknown as KeyboardEvent;
 
     useKeyboardStore.getState().onEvent(event);
 
     return cancelled;
+}
+
+/** A field of the given kind, as the event's `target` would report it. */
+function field(tag: "input" | "textarea", type?: string) {
+    const element = document.createElement(tag);
+    if (type && element instanceof HTMLInputElement) element.type = type;
+
+    return element;
 }
 
 describe("useKeyboardStore bind picker", () => {
@@ -195,6 +205,37 @@ describe("useKeyboardStore dispatch", () => {
     it("acts again once the key has been released", () => {
         press("KeyQ");
         press("KeyQ", "keyup");
+        press("KeyQ");
+
+        expect(fired).toHaveLength(2);
+    });
+
+    /* The listeners are on `document`, because a keybind has to work with the
+     * canvas under the mouse and nothing focused at all - so they also saw
+     * every character typed into a field. Naming a tag placed a pixel per
+     * matching letter, each one spending a cooldown the player never chose to
+     * spend. */
+    it("ignores a key typed into a text field", () => {
+        press("KeyQ", "keydown", false, field("input", "text"));
+        press("KeyQ", "keydown", false, field("textarea"));
+
+        expect(fired).toEqual([]);
+    });
+
+    /* A palette swatch is an <input type="radio"> and keeps focus after it is
+     * clicked. Treating every <input> as a text field would mean picking a
+     * colour with the mouse silently switched the keybinds off. */
+    it("still acts with a palette swatch focused", () => {
+        press("KeyQ", "keydown", false, field("input", "radio"));
+
+        expect(fired).toHaveLength(1);
+    });
+
+    /* A key pressed over the canvas and released after focus moved into a field
+     * still has to be recorded as released, or it stays "held" for good. */
+    it("records the release of a key let go over a text field", () => {
+        press("KeyQ");
+        press("KeyQ", "keyup", false, field("input", "text"));
         press("KeyQ");
 
         expect(fired).toHaveLength(2);
