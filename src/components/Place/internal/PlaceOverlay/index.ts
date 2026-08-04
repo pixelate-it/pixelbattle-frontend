@@ -7,11 +7,19 @@ import { config } from "@config";
 import { OverlayButtonsGroup } from "./OverlayButtonsGroup";
 import { OverlaySprite } from "./OverlaySprite";
 
+/* Canvas pixels a press may wander before it stops counting as a hold. In world
+ * units rather than screen ones, so it scales with the zoom the same way the
+ * stencil does - a jitter of a fraction of a canvas pixel is a steady finger at
+ * any magnification. */
+const PRESS_SLOP = 0.75;
+
 export class PlaceOverlay extends Sprite {
     id: number;
     loaded = false;
     private dragging = false;
     private dragOffset = new Point();
+    /** Where the press that armed `pressTimeout` started, for PRESS_SLOP. */
+    private pressOrigin = new Point();
     private viewport: Viewport;
     private isCurrent = false;
     private unsubscribe: (() => void) | null = null;
@@ -48,8 +56,18 @@ export class PlaceOverlay extends Sprite {
         const pos = ev.getLocalPosition(this.parent!);
         this.dragging = true;
         this.dragOffset.set(pos.x - this.x, pos.y - this.y);
-        if (this.editMode) this.alpha = 0.7;
-        this.viewport.plugins.pause("drag");
+        this.pressOrigin.copyFrom(pos);
+
+        if (this.editMode) {
+            this.alpha = 0.7;
+            /* Only now. Pausing it on any press meant a stencil was a hole in
+             * the canvas: putting a finger on one and dragging moved nothing at
+             * all, because the plugin that pans the world had been switched off
+             * for a gesture this stencil was not going to answer either. Off
+             * the edit mode it is the canvas' drag, and it stays the canvas'. */
+            this.viewport.plugins.pause("drag");
+        }
+
         /* Hold to pick the stencil up. Only the one being shown, and only when
          * it is not already being moved - a press on any of the others used to
          * arm this too, and toggling the mode from a stencil that is not the
@@ -64,15 +82,12 @@ export class PlaceOverlay extends Sprite {
 
     private onDragEnd() {
         this.dragging = false;
-        this.alpha = 1;
-        // Not resume("drag"): that also releases the canvas lock, if it is on.
-        applyViewportLock(this.viewport);
 
-        if (this.pressTimeout) {
-            clearTimeout(this.pressTimeout);
-            this.pressTimeout = undefined;
-        }
+        this.clearPress();
+
         if (!this.editMode) return;
+
+        this.alpha = 1;
         this.position.x = Math.round(this.x);
         this.position.y = Math.round(this.y);
 
@@ -83,7 +98,23 @@ export class PlaceOverlay extends Sprite {
     private onPointerMove(ev: FederatedPointerEvent) {
         const parentPos = ev.getLocalPosition(this.parent!);
 
-        if (!this.editMode) return;
+        if (!this.editMode) {
+            /* A press that has travelled is a pan, not a hold. Without this the
+             * stencil was picked up at the end of any drag that happened to
+             * start on top of one and last longer than `overlayPress` - which,
+             * now that such a drag pans the canvas, is most of them. */
+            if (
+                this.pressTimeout &&
+                Math.hypot(
+                    parentPos.x - this.pressOrigin.x,
+                    parentPos.y - this.pressOrigin.y,
+                ) > PRESS_SLOP
+            )
+                this.clearPress();
+
+            return;
+        }
+
         if (this.dragging && this.isCurrent) {
             this.position.x = Math.round(parentPos.x - this.dragOffset.x);
             this.position.y = Math.round(parentPos.y - this.dragOffset.y);
@@ -91,8 +122,29 @@ export class PlaceOverlay extends Sprite {
         }
     }
 
+    private clearPress() {
+        if (!this.pressTimeout) return;
+
+        clearTimeout(this.pressTimeout);
+        this.pressTimeout = undefined;
+    }
+
     private update = (v: OverlayState) => {
         this.isCurrent = v.current === this.id;
+
+        /* Before the early return below, and that is the whole point: the drag
+         * chrome belongs to whichever stencil is current *now*, so a stencil
+         * that stops being current has to put it down even though it is about
+         * to stop drawing itself entirely.
+         *
+         * It used to be set only on the path that survived, so switching
+         * stencils mid-drag left the old one holding `editMode`, its black
+         * drag backdrop and its accept/cancel buttons - visible over the new
+         * one, because hide() only hides the picture, not the chrome hung
+         * beside it. Two sets of buttons and a black square, and only one of
+         * them answering the pointer. */
+        this.setEditMode(this.isCurrent ? v.draggingMode : false);
+
         if (
             (v.current !== this.id && v.viewMode !== OverlayViewMode.All) ||
             v.viewMode === OverlayViewMode.Nothing
@@ -114,12 +166,44 @@ export class PlaceOverlay extends Sprite {
         if (this.loaded) this.sprite.show();
         this.sprite.width = curr.image.size.x;
         this.sprite.height = curr.image.size.y;
-        this.editMode = this.isCurrent ? v.draggingMode : false;
-        if (this.editModeSprite) this.editModeSprite.visible = this.editMode;
-        this.buttonGroup.visible = this.editMode;
     };
 
+    /**
+     * Puts the stencil into (or out of) "being moved" and shows the chrome that
+     * goes with it.
+     *
+     * Leaving the mode also releases the canvas: entering it is what paused the
+     * viewport's drag plugin, and a stencil that stops being current while held
+     * would otherwise pause it for good - a canvas that will not pan, with
+     * nothing on screen to say why.
+     */
+    private setEditMode(editMode: boolean) {
+        if (this.editMode === editMode) return;
+
+        this.editMode = editMode;
+
+        if (this.editModeSprite) this.editModeSprite.visible = editMode;
+        this.buttonGroup.visible = editMode;
+
+        if (editMode) {
+            this.viewport.plugins.pause("drag");
+        } else {
+            this.dragging = false;
+            this.alpha = 1;
+            // Not resume("drag"): that also releases the canvas lock, if it is
+            // on.
+            applyViewportLock(this.viewport);
+        }
+    }
+
     private setup() {
+        /* Both start hidden, because setEditMode only touches them when the
+         * mode actually changes - and the first update() usually finds it
+         * already false. A Container is visible by default, so the accept and
+         * cancel buttons used to be drawn over every fresh stencil until
+         * something toggled the mode for the first time. */
+        this.buttonGroup.visible = false;
+
         this.update(useOverlayStore.getState());
 
         this.editModeSprite = new OverlayDragAvatar(
@@ -147,10 +231,12 @@ export class PlaceOverlay extends Sprite {
         /* A press that was still counting towards a pick-up would otherwise
          * fire against a destroyed sprite - and toggle the drag mode on for a
          * stencil that no longer exists. */
-        if (this.pressTimeout) {
-            clearTimeout(this.pressTimeout);
-            this.pressTimeout = undefined;
-        }
+        this.clearPress();
+
+        /* And a stencil deleted while it was being moved took the canvas' drag
+         * plugin with it: nothing left on screen was holding it paused, and
+         * nothing left was going to release it either. */
+        this.setEditMode(false);
 
         this.sprite.destroy(options);
     }
