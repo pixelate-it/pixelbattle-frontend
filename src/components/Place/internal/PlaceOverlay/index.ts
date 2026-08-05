@@ -138,6 +138,21 @@ export class PlaceOverlay extends Sprite {
     private update = (v: OverlayState) => {
         this.isCurrent = v.current === this.id;
 
+        /* Only the one being worked on answers the pointer at all.
+         *
+         * Stencils are stacked in the order they were added, so a later one is
+         * drawn over an earlier one *and* wins its presses. Nothing came of
+         * those presses either - a stencil that is not current has no drag to
+         * start and no hold to arm - so the press was simply swallowed, and the
+         * stencil underneath could not be picked up or moved until the one on
+         * top was dragged out of the way first.
+         *
+         * "none" rather than "passive": it takes the whole subtree out of hit
+         * testing, which is what lets the press through to the stencil below.
+         * The accept and cancel buttons live under here too, and they belong to
+         * the current stencil, which stays interactive. */
+        this.eventMode = this.isCurrent ? "static" : "none";
+
         /* Before the early return below, and that is the whole point: the drag
          * chrome belongs to whichever stencil is current *now*, so a stencil
          * that stops being current has to put it down even though it is about
