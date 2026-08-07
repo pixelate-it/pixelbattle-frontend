@@ -12,6 +12,12 @@ interface TextFieldProps {
     onBlur?: (value: string) => void;
     min?: number;
     max?: number;
+    /**
+     * A number input's arrow/wheel increment, and with it what the browser
+     * treats as a valid entry - `step={1}` is what makes the spinner walk in
+     * whole numbers and marks a typed fraction invalid.
+     */
+    step?: number;
     type?: "text" | "number" | "datetime-local";
     defaultValue?: string;
     disabled?: boolean;
@@ -23,6 +29,7 @@ export const TextField = ({
     onBlur,
     min,
     max,
+    step,
     type = "text",
     defaultValue,
     value,
@@ -48,6 +55,7 @@ export const TextField = ({
             maxLength={isText ? max : undefined}
             min={isNumber ? min : undefined}
             max={isNumber ? max : undefined}
+            step={isNumber ? step : undefined}
         />
     );
 };

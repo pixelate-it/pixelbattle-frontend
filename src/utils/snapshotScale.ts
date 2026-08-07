@@ -11,17 +11,28 @@ export const MAX_SNAPSHOT_BYTES = 128 * 1024 * 1024;
 
 /**
  * Largest multiplier this selection can be rendered at, or 0 for a selection
- * with no area. Truncated to two decimals so the number shown in the UI is a
- * value the bound actually permits.
+ * with no area.
+ *
+ * A **whole** multiplier, and that is the point rather than a rounding
+ * convenience: the render allocates `width * scale` by `height * scale` and
+ * draws the selection across all of it, so a fractional multiplier asks for a
+ * canvas a fraction of a pixel wide. The browser takes whole pixels, the
+ * drawing is scaled to the number that was asked for, and every pixel of the
+ * snapshot lands a fraction off the grid - which is what "the snapshot looks
+ * shifted" was.
+ *
+ * Never below 1 for a selection that has area: x1 is the smallest render worth
+ * offering, and no canvas the server will hand out (`MAX_CANVAS_AREA`) is
+ * large enough for x1 to reach the ceiling anyway.
  */
 export function safeSnapshotScale(
     size: Size,
-    maxBytes = MAX_SNAPSHOT_BYTES
+    maxBytes = MAX_SNAPSHOT_BYTES,
 ): number {
     const baseBytes = size.width * size.height * 4;
     if (baseBytes === 0) return 0;
 
-    return Math.floor(Math.sqrt(maxBytes / baseBytes) * 100) / 100;
+    return Math.max(1, Math.floor(Math.sqrt(maxBytes / baseBytes)));
 }
 
 /**
@@ -36,14 +47,18 @@ export function safeSnapshotScale(
  *
  * A selection with no area is left alone: there is nothing to bound, and
  * clamping to 0 would only trip the "multiplier must be positive" guard.
+ *
+ * The fraction is dropped here as well as bounded, since this is the last
+ * thing every render path passes through - see safeSnapshotScale for why a
+ * fractional multiplier comes out misaligned.
  */
 export function clampSnapshotScale(
     scale: number,
     size: Size,
-    maxBytes = MAX_SNAPSHOT_BYTES
+    maxBytes = MAX_SNAPSHOT_BYTES,
 ): number {
     const safe = safeSnapshotScale(size, maxBytes);
     if (safe === 0) return scale;
 
-    return Math.min(scale, safe);
+    return Math.min(Math.floor(scale), safe);
 }

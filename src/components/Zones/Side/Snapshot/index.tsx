@@ -38,7 +38,7 @@ export const Snapshot = ({ onToggle }: SnapshotProps) => {
 
         return {
             first_capture: `${snapshot.firstCapturing.size.width}x${snapshot.firstCapturing.size.height}`,
-            capturing: `${snapshot.selection.size.width}x${snapshot.selection.size.height}`
+            capturing: `${snapshot.selection.size.width}x${snapshot.selection.size.height}`,
         }[step];
     }
 
@@ -48,13 +48,21 @@ export const Snapshot = ({ onToggle }: SnapshotProps) => {
         return v;
     }, [snapshot.selection]);
 
-    /* What the box may settle on. The ceiling is floored because a whole
-     * multiplier is what the snapshot is actually rendered at, and kept at 1
-     * or more so a selection too large to upscale still leaves a usable
-     * field rather than a range no number satisfies. */
+    /* What the box may settle on. Whole numbers only, and kept at 1 or more so
+     * a selection too large to upscale still leaves a usable field rather than
+     * a range no number satisfies.
+     *
+     * A whole multiplier is what the snapshot is actually rendered at: the
+     * canvas it draws into is `width * scale` wide, so a x2.5 asks the browser
+     * for half a pixel, gets a whole one, and every pixel of the result lands
+     * off the grid - the snapshot comes out looking shifted. */
     const scaleBounds = useMemo(
-        () => ({ min: 1, max: Math.max(1, Math.floor(safeScale)) }),
-        [safeScale]
+        () => ({
+            min: 1,
+            max: Math.max(1, Math.floor(safeScale)),
+            integer: true,
+        }),
+        [safeScale],
     );
 
     /* Typed into, so it renders from a draft rather than from the store - a
@@ -119,7 +127,7 @@ export const Snapshot = ({ onToggle }: SnapshotProps) => {
                                         onConfirm={() =>
                                             void snapshot.toAvatar()
                                         }
-                                    />
+                                    />,
                                 )
                             }
                         >
@@ -141,7 +149,7 @@ export const Snapshot = ({ onToggle }: SnapshotProps) => {
                         const settled = settleDraft(
                             value,
                             snapshot.scale,
-                            scaleBounds
+                            scaleBounds,
                         );
 
                         snapshot.setScale(settled);
@@ -150,6 +158,7 @@ export const Snapshot = ({ onToggle }: SnapshotProps) => {
                     type="number"
                     min={scaleBounds.min}
                     max={scaleBounds.max}
+                    step={1}
                     value={scaleDraft}
                 ></TextField>
             </div>

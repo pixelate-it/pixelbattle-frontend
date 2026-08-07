@@ -15,6 +15,16 @@
 export interface NumericBounds {
     min?: number;
     max?: number;
+    /**
+     * Whether a fraction is an answer at all.
+     *
+     * For a field whose value is a count of something indivisible - a
+     * multiplier that renders as whole pixels, a number of steps - and where
+     * accepting "2.5" means accepting whatever that does downstream. Treated
+     * like a value out of range: refused while typing, and settled onto the
+     * nearest whole number when editing ends.
+     */
+    integer?: boolean;
 }
 
 function parse(draft: string): number | null {
@@ -38,10 +48,12 @@ function parse(draft: string): number | null {
  */
 export function draftValue(
     draft: string,
-    { min = -Infinity, max = Infinity }: NumericBounds = {},
+    { min = -Infinity, max = Infinity, integer = false }: NumericBounds = {},
 ): number | null {
     const value = parse(draft);
     if (value === null) return null;
+
+    if (integer && !Number.isInteger(value)) return null;
 
     return value >= min && value <= max ? value : null;
 }
@@ -56,10 +68,14 @@ export function draftValue(
 export function settleDraft(
     draft: string,
     fallback: number,
-    { min = -Infinity, max = Infinity }: NumericBounds = {},
+    { min = -Infinity, max = Infinity, integer = false }: NumericBounds = {},
 ): number {
     const value = parse(draft);
     if (value === null) return fallback;
 
-    return Math.min(Math.max(value, min), max);
+    // Rounded before it is clamped, so a whole number that rounding pushed
+    // past a bound still comes back inside it.
+    const settled = integer ? Math.round(value) : value;
+
+    return Math.min(Math.max(settled, min), max);
 }
