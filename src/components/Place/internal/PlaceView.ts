@@ -2,7 +2,13 @@ import { AppColor, type AppImage } from "@classes";
 import { usePlaceStore } from "@stores";
 import { bus } from "@utils/events";
 import type { RefObject } from "preact";
-import { Point, Sprite, FederatedPointerEvent, Texture } from "pixi.js";
+import {
+    Point,
+    Sprite,
+    FederatedPointerEvent,
+    Texture,
+    BufferImageSource,
+} from "pixi.js";
 
 export class PlaceView extends Sprite {
     get image() {
@@ -22,7 +28,7 @@ export class PlaceView extends Sprite {
     public isZommed = false;
     public isDragged = false;
 
-    // Bound once so the same reference can be detached from a canvas that is
+    // Bound once so the same reference can be detached from an image that is
     // being swapped out - .bind() at each call site would produce a new
     // function every time and strand a listener on every reload.
     private readonly boundPixelUpdate = this.onPixelUpdate.bind(this);
@@ -30,7 +36,7 @@ export class PlaceView extends Sprite {
     // handed back to bus.off(), so a remounted view would leave the old one
     // alive, rebinding textures it has already destroyed.
     private readonly boundReload = (image: AppImage) => this.bindImage(image);
-    private observedCanvas: HTMLCanvasElement | null = null;
+    private observed: AppImage | null = null;
     /** Whether the last move put the pointer on a real pixel of the canvas. */
     private inside = false;
 
@@ -60,38 +66,52 @@ export class PlaceView extends Sprite {
         // A reload can hand back a different AppImage entirely (the canvas
         // was expanded - see usePlaceStore's fetchImage), so rebind instead of
         // only refreshing the texture: otherwise incoming pixels would keep
-        // firing "update" on the old, detached canvas and never repaint.
+        // firing "update" on the old, detached image and never repaint.
         bus.on("place:reload", this.boundReload);
     }
 
     public override destroy(options?: Parameters<Sprite["destroy"]>[0]) {
         bus.off("place:reload", this.boundReload);
 
-        this.observedCanvas?.removeEventListener(
-            "update",
-            this.boundPixelUpdate,
-        );
-        this.observedCanvas = null;
+        this.observed?.removeEventListener("update", this.boundPixelUpdate);
+        this.observed = null;
 
         super.destroy(options);
     }
 
     private bindImage(image: AppImage) {
-        if (this.observedCanvas === image.canvas) {
+        if (this.observed === image) {
             this.texture.source.update();
             return;
         }
 
-        this.observedCanvas?.removeEventListener(
-            "update",
-            this.boundPixelUpdate,
-        );
+        this.observed?.removeEventListener("update", this.boundPixelUpdate);
 
         const previous = this.texture;
 
-        this.texture = Texture.from({
-            resource: image.canvas,
-            scaleMode: "nearest",
+        /* Uploaded straight from the image's own buffer - the array below is
+         * the one AppImage writes pixels into, not a copy of it, so a placement
+         * reaches the GPU without a canvas in between to copy it through and
+         * have the browser snapshot on the way out. */
+        this.texture = new Texture({
+            source: new BufferImageSource({
+                resource: image.bytes,
+                width: image.size.x,
+                height: image.size.y,
+                /* Explicit, and not a formality: BufferImageSource infers the
+                 * format from the array's type and has no branch for an 8-bit
+                 * one, so both Uint8Array and Uint8ClampedArray fall through to
+                 * its "bgra8unorm" default - which renders every pixel with red
+                 * and blue swapped. */
+                format: "rgba8unorm",
+                /* The buffer holds plain ImageData bytes, so alpha is not
+                 * premultiplied, and nothing would premultiply it here anyway:
+                 * WebGL ignores UNPACK_PREMULTIPLY_ALPHA for an ArrayBufferView
+                 * upload. Sound because the place canvas is opaque - a
+                 * translucent image must not take this path. */
+                alphaMode: "no-premultiply-alpha",
+                scaleMode: "nearest",
+            }),
         });
 
         // Replacing a Sprite's texture doesn't free the old GPU resource, and
@@ -101,8 +121,8 @@ export class PlaceView extends Sprite {
             previous.destroy(true);
         }
 
-        image.canvas.addEventListener("update", this.boundPixelUpdate);
-        this.observedCanvas = image.canvas;
+        image.addEventListener("update", this.boundPixelUpdate);
+        this.observed = image;
     }
 
     private onPointerMove(event: FederatedPointerEvent) {

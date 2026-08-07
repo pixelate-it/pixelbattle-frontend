@@ -1,75 +1,160 @@
 import { Point } from "pixi.js";
 import { AppColor } from "./AppColor";
 
-export class AppImage {
+/**
+ * The canvas' pixels, as a plain RGBA buffer.
+ *
+ * The buffer is the source of truth, and it is the very array Pixi uploads from
+ * (see `PlaceView`, which wraps it in a `BufferImageSource`) - so a write here
+ * lands in the texture's resource directly and there is no publish step in
+ * between. What used to sit in between was a 2D canvas: every write was copied
+ * into it with `putImageData`, and every repaint made the browser snapshot that
+ * canvas on the way to the GPU.
+ *
+ * A canvas is still built for the consumers that need a drawable source rather
+ * than bytes - snapshot export, overlay sprites - but lazily, off the hot path,
+ * and refreshed only when something has actually changed since they last looked
+ * (see the `canvas` getter).
+ *
+ * Alpha is **not** premultiplied, which is the convention `ImageData` uses and
+ * what the texture source has to be told (`alphaMode: "no-premultiply-alpha"`).
+ * Nothing would premultiply it on the way to the GPU either: WebGL ignores
+ * `UNPACK_PREMULTIPLY_ALPHA` for an `ArrayBufferView` upload, unlike a canvas
+ * one. That is correct for the place canvas, which is opaque - a translucent
+ * image (a stencil) must keep going through the canvas path instead.
+ */
+export class AppImage extends EventTarget {
     public readonly size: Point;
-    public readonly canvas = document.createElement("canvas");
-    private readonly ctx: CanvasRenderingContext2D;
-    private _imageData: ImageData | null = null;
+
     /**
-     * The region written since the last commit, as inclusive bounds, or null
-     * when there is nothing to publish.
+     * RGBA, non-premultiplied, row-major.
      *
-     * Kept as a rectangle rather than a flag because `putImageData` copies
-     * whatever region it is given: without one it re-copies the entire buffer
-     * to publish a single pixel, which on a 1000x1000 canvas is 4 MB of memcpy
-     * per repaint - and on a busy canvas that is once per frame.
+     * `Uint8ClampedArray` so an out-of-range component saturates the way
+     * `ImageData` does rather than wrapping.
      */
-    private pending: {
-        minX: number;
-        minY: number;
-        maxX: number;
-        maxY: number;
-    } | null = null;
+    public readonly buffer: Uint8ClampedArray;
+
+    /**
+     * The same memory as `buffer`, viewed as a plain `Uint8Array`.
+     *
+     * This is what goes to the GPU. WebGL 2 accepts a `Uint8ClampedArray` for
+     * an `UNSIGNED_BYTE` upload, but WebGL 1 does not and Pixi falls back to
+     * it - so the view is not a formality. Aliasing the same `ArrayBuffer`
+     * costs nothing and keeps the two from ever drifting apart.
+     */
+    public readonly bytes: Uint8Array;
+
+    /** Whether anything has been written since the last repaint announcement. */
+    private dirty = false;
+
+    private exportCanvas: HTMLCanvasElement | null = null;
+    private exportContext: CanvasRenderingContext2D | null = null;
+    /** Whether `exportCanvas` still reflects `buffer`. */
+    private exportStale = true;
 
     private constructor(
         image: ImageBitmap | HTMLImageElement,
         private readonly isAlpha = true,
-        public readonly blob?: Blob
+        public readonly blob?: Blob,
     ) {
-        this.canvas.width = image.width;
-        this.canvas.height = image.height;
-
-        this.ctx = this.canvas.getContext("2d", {
-            willReadFrequently: false,
-            alpha: this.isAlpha
-        })!;
-        this.ctx.drawImage(image, 0, 0);
+        super();
 
         this.size = new Point(image.width, image.height);
+        this.buffer = AppImage.decode(image, this.size, isAlpha);
+        this.bytes = new Uint8Array(
+            this.buffer.buffer,
+            this.buffer.byteOffset,
+            this.buffer.byteLength,
+        );
     }
 
-    private get cachedImageData(): ImageData {
-        if (!this._imageData) {
-            this._imageData = this.ctx.getImageData(
-                0,
-                0,
-                this.canvas.width,
-                this.canvas.height
-            );
+    /**
+     * Reads an image source's pixels out through a scratch canvas.
+     *
+     * A canvas is still the only way at a decoded image's bytes, but it is
+     * needed once per load rather than once per repaint - this one is dropped
+     * as soon as the pixels are out of it.
+     */
+    private static decode(
+        image: ImageBitmap | HTMLImageElement,
+        size: Point,
+        isAlpha: boolean,
+    ): Uint8ClampedArray {
+        const canvas = document.createElement("canvas");
+        canvas.width = size.x;
+        canvas.height = size.y;
+
+        const ctx = canvas.getContext("2d", {
+            willReadFrequently: false,
+            alpha: isAlpha,
+        })!;
+        ctx.drawImage(image, 0, 0);
+
+        return ctx.getImageData(0, 0, size.x, size.y).data;
+    }
+
+    /**
+     * A 2D canvas holding the same pixels, built on first use and rewritten
+     * only when something has been drawn since it was last read.
+     *
+     * The renderer never comes through here - it reads `bytes`. This is for
+     * snapshot export and for the overlay sprites, neither of which runs per
+     * frame, and an overlay never changes after it is loaded so its canvas is
+     * written exactly once.
+     */
+    public get canvas(): HTMLCanvasElement {
+        if (!this.exportCanvas) {
+            this.exportCanvas = document.createElement("canvas");
+            this.exportCanvas.width = this.size.x;
+            this.exportCanvas.height = this.size.y;
+
+            this.exportContext = this.exportCanvas.getContext("2d", {
+                willReadFrequently: false,
+                alpha: this.isAlpha,
+            })!;
         }
-        return this._imageData;
+
+        if (this.exportStale) {
+            const ctx = this.exportContext!;
+
+            /* `createImageData` rather than `new ImageData(this.buffer, ...)`,
+             * which would share the memory and save the copy: the constructor
+             * is not available everywhere this runs, and this path is rare
+             * enough that a copy of it is not worth the fallback. */
+            const data = ctx.createImageData(this.size.x, this.size.y);
+            data.data.set(this.buffer);
+            ctx.putImageData(data, 0, 0);
+
+            this.exportStale = false;
+        }
+
+        return this.exportCanvas;
     }
 
-    public get imageData(): ImageData {
-        return this.cachedImageData;
-    }
+    public getPixel(point: Point): AppColor {
+        const data = this.buffer;
+        const index = (point.x + point.y * this.size.x) * 4;
 
-    public get buffer(): Uint8ClampedArray {
-        return this.cachedImageData.data;
+        return new AppColor(
+            new Uint8Array([
+                data[index],
+                data[index + 1],
+                data[index + 2],
+                data[index + 3],
+            ]),
+        );
     }
 
     public update(image: HTMLImageElement): AppImage {
-        this.ctx.clearRect(0, 0, this.size.x, this.size.y);
-        this._imageData = null;
-        // Whatever was waiting to be published is in the snapshot being drawn
-        // here, or superseded by it - either way it no longer names a region
-        // worth copying back out of a buffer that has been thrown away.
-        this.pending = null;
-        this.ctx.drawImage(image, 0, 0);
-        this.canvas.dispatchEvent(
-            new Event("update", { bubbles: false, cancelable: false })
-        );
+        /* Copied into the existing array rather than swapped for a new one:
+         * `bytes` aliases it and the texture source holds the same reference,
+         * so a reassignment here would leave the GPU uploading from the buffer
+         * nothing writes to any more. */
+        this.buffer.set(AppImage.decode(image, this.size, this.isAlpha));
+
+        this.touch();
+        this.announce();
+
         return this;
     }
 
@@ -87,7 +172,7 @@ export class AppImage {
 
     public static async fromURL(
         url: string,
-        isAlpha?: boolean
+        isAlpha?: boolean,
     ): Promise<AppImage> {
         const response = await fetch(url);
         const blob = await response.blob();
@@ -97,7 +182,7 @@ export class AppImage {
 
     public static async fromCanvas(
         canvas: HTMLCanvasElement,
-        isAlpha?: boolean
+        isAlpha?: boolean,
     ): Promise<AppImage> {
         const blob = await new Promise<Blob>((resolve) => {
             canvas.toBlob((blob) => resolve(blob!));
@@ -145,7 +230,7 @@ export class AppImage {
                 offsetX + col * CELL,
                 offsetY + row * CELL,
                 CELL,
-                CELL
+                CELL,
             );
         };
 
@@ -169,75 +254,33 @@ export class AppImage {
         }
     }
 
-    public getPixel(point: Point): AppColor {
-        const data = this.buffer;
-        const index = (point.x + point.y * this.size.x) * 4;
+    /** Records that the pixels have moved on since anyone last looked. */
+    private touch(): void {
+        this.dirty = true;
+        this.exportStale = true;
+    }
 
-        return new AppColor(
-            new Uint8Array([
-                data[index],
-                data[index + 1],
-                data[index + 2],
-                data[index + 3]
-            ])
+    /** Tells whoever is rendering this image to re-upload it. */
+    private announce(): void {
+        this.dirty = false;
+        this.dispatchEvent(
+            new Event("update", { bubbles: false, cancelable: false }),
         );
     }
 
-    /** Grows the region waiting to be published. Bounds are inclusive. */
-    private markPending(
-        minX: number,
-        minY: number,
-        maxX: number = minX,
-        maxY: number = minY
-    ): void {
-        // Clamped, since putImageData is given these directly and a caller
-        // that walked off the canvas would otherwise publish a region that
-        // isn't there.
-        const x0 = Math.max(0, Math.min(minX, this.size.x - 1));
-        const y0 = Math.max(0, Math.min(minY, this.size.y - 1));
-        const x1 = Math.max(x0, Math.min(maxX, this.size.x - 1));
-        const y1 = Math.max(y0, Math.min(maxY, this.size.y - 1));
-
-        if (!this.pending) {
-            this.pending = { minX: x0, minY: y0, maxX: x1, maxY: y1 };
-            return;
-        }
-
-        this.pending.minX = Math.min(this.pending.minX, x0);
-        this.pending.minY = Math.min(this.pending.minY, y0);
-        this.pending.maxX = Math.max(this.pending.maxX, x1);
-        this.pending.maxY = Math.max(this.pending.maxY, y1);
-    }
-
-    /** Publishes the pending region to the canvas and announces the repaint. */
+    /** Announces a repaint, unless there is nothing to repaint. */
     private commit(): void {
-        if (!this.pending) return;
-
-        const { minX, minY, maxX, maxY } = this.pending;
-
-        this.ctx.putImageData(
-            this.cachedImageData,
-            0,
-            0,
-            minX,
-            minY,
-            maxX - minX + 1,
-            maxY - minY + 1
-        );
-        this.canvas.dispatchEvent(
-            new Event("update", { bubbles: false, cancelable: false })
-        );
-        this.pending = null;
+        if (!this.dirty) return;
+        this.announce();
     }
 
     private writePixel(point: Point, color: AppColor): void {
-        /* A coordinate that is not a real number can only be a bug upstream,
-         * and it must not be allowed this far: Math.min/Math.max carry NaN
-         * straight through the clamps in markPending, so a single bad write
-         * poisons the pending rectangle and every commit from then on throws
-         * out of putImageData - "Argument 4 is not a finite value" - which
-         * stops the canvas repainting at all until the image is replaced. One
-         * dropped pixel is the cheaper failure. */
+        /* A coordinate that is not a real number can only be a bug upstream.
+         * The write itself would be harmless - a non-integer index on a typed
+         * array goes nowhere - but `fillRect`'s clamps carry NaN through
+         * `Math.min`/`Math.max` into loop bounds that then silently cover
+         * nothing, so both entry points refuse it in the same place and for the
+         * same reason. One dropped pixel is the cheaper failure. */
         if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
 
         const data = this.buffer;
@@ -249,19 +292,19 @@ export class AppImage {
         data[index + 2] = b;
         data[index + 3] = color.alpha * 255;
 
-        this.markPending(point.x, point.y);
+        this.touch();
     }
 
     public setPixel(point: Point, color: AppColor): void {
         this.writePixel(point, color);
-        // Commits anything written via setPixelPending() and not yet flushed
-        // along with it - they share the one pending region.
+        // Announces anything written via setPixelPending() and not yet flushed
+        // along with it - they share the one dirty flag.
         this.commit();
     }
 
-    // Writes into the shared buffer without touching the canvas - use this
+    // Writes into the shared buffer without announcing a repaint - use this
     // for high-frequency writes (e.g. a burst of incoming socket pixels) and
-    // pair it with flushPending() to coalesce many writes into one repaint.
+    // pair it with flushPending() to coalesce many writes into one upload.
     public setPixelPending(point: Point, color: AppColor): void {
         this.writePixel(point, color);
     }
@@ -272,7 +315,7 @@ export class AppImage {
 
     public fillRect(start: Point, end: Point, color: AppColor): void {
         // Same reasoning as writePixel: a non-finite bound survives the clamps
-        // below and takes the canvas with it.
+        // below and leaves the loop covering nothing at all.
         if (
             !Number.isFinite(start.x) ||
             !Number.isFinite(start.y) ||
@@ -301,10 +344,9 @@ export class AppImage {
             }
         }
 
-        // One commit for the whole region instead of routing through setPixel
-        // per cell, which would repaint once per pixel - prohibitively slow
-        // for a large filled area.
-        this.markPending(minX, minY, maxX, maxY);
+        // One announcement for the whole region instead of routing through
+        // setPixel per cell, which would re-upload the texture once per pixel.
+        this.touch();
         this.commit();
     }
 }

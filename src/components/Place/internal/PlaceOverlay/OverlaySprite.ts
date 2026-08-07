@@ -1,12 +1,17 @@
+import type { AppImage } from "@classes";
 import { useOverlayStore } from "@stores";
 import { Sprite, Texture } from "pixi.js";
 
 export class OverlaySprite extends Sprite {
     private retry: ReturnType<typeof setTimeout> | null = null;
     private id = 0;
-    /** The canvas the current texture was built from, so show() can tell a
-     * real change from the store simply having been written to again. */
-    private bound: HTMLCanvasElement | null = null;
+    /** The image the current texture was built from, so show() can tell a
+     * real change from the store simply having been written to again.
+     *
+     * The image rather than its canvas: AppImage builds that lazily now, so
+     * comparing canvases would materialise one on every store write purely to
+     * ask whether anything had changed. */
+    private bound: AppImage | null = null;
 
     constructor(id: number) {
         super();
@@ -64,11 +69,15 @@ export class OverlaySprite extends Sprite {
          * meant the sprite spent those swapping its texture out from under the
          * renderer, and leaking the one it replaced. Which is what a stencil
          * that vanishes mid-drag and comes back when you let go looks like. */
-        if (this.bound === image.canvas) return;
+        if (this.bound === image) return;
 
         const previous = this.texture;
 
-        this.bound = image.canvas;
+        /* Still the canvas path, deliberately: a stencil is translucent, and a
+         * buffer upload cannot be premultiplied on its way to the GPU (see
+         * AppImage). Nothing is lost by it either - an overlay's pixels never
+         * change after it is loaded, so this uploads exactly once. */
+        this.bound = image;
         this.texture = Texture.from({
             resource: image.canvas,
             scaleMode: "nearest",
