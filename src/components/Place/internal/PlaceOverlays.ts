@@ -1,12 +1,12 @@
 import { useOverlayStore, type OverlayState } from "@stores";
-import { Container, Sprite, type DestroyOptions } from "pixi.js";
+import { Container, type DestroyOptions } from "pixi.js";
 import { PlaceOverlay } from "./PlaceOverlay";
 import type { Viewport } from "pixi-viewport";
 import { bus } from "@utils/events";
 import { KeyEventType, type PlaceKeyEvent } from "@utils";
 
 export class PlaceOverlays extends Container {
-    sprites: Sprite[] = [];
+    sprites: PlaceOverlay[] = [];
     private unsubscribe: (() => void) | null = null;
 
     constructor(viewport: Viewport) {
