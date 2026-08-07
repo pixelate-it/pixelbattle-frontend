@@ -94,17 +94,30 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
         travel.seek(clamp(shared, from, to));
     }, [shared, from]);
 
-    /* Leaving the panel returns the canvas to the present. Compared against
-     * the previous value rather than tested outright, so the first render -
-     * where nothing has been opened yet - cannot close a restored view before
-     * it has even drawn. */
-    const wasOpened = useRef(opened);
+    /* Whether this panel has ever been open.
+     *
+     * Guards the rule below on the first render, where neither half of it is
+     * settled yet: a "?ts=" link opens the panel from inside WindowBox, and
+     * that reaches this component's own `opened` prop a render later - so an
+     * unguarded check would close the very view the link asked for, before it
+     * had drawn. */
+    const everOpened = useRef(Boolean(opened));
 
+    /* The rule is "the panel is closed, so the canvas is in the present", and
+     * it is checked against both halves rather than only against the panel
+     * closing. Watching the transition alone left the two able to cross: the
+     * panel's controls stay live through its 0.3s close animation, so a seek
+     * landing in that window turned time travel on *after* the only render
+     * that would have turned it off - and the player was left in the past with
+     * no panel to leave it from, which is how it was reported. */
     useEffect(() => {
-        if (wasOpened.current && !opened && travel.active) void travel.close();
+        if (opened) {
+            everOpened.current = true;
+            return;
+        }
 
-        wasOpened.current = opened;
-    }, [opened]);
+        if (everOpened.current && travel.active) void travel.close();
+    }, [opened, travel.active]);
 
     const span = Math.max(to - from, 1);
     const position = travel.active
