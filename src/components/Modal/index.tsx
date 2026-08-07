@@ -22,6 +22,25 @@ const FOCUSABLE = [
     "[tabindex]:not([tabindex='-1'])",
 ].join(",");
 
+/**
+ * For the two focus moves that cross the dialog's boundary - in on open, back
+ * out to the opener on close.
+ *
+ * Nothing in this app's layout is meant to scroll: the root and the sidebar
+ * are `overflow: hidden`. An element the browser considers out of view is
+ * still something it will scroll every ancestor to reveal, though, and a
+ * container with no scrollbar offers no way back - so the interface stays
+ * where that scroll left it until the page is reloaded. At a browser zoom high
+ * enough to push a panel's controls past the edge of their box (500% is what
+ * it was reported at), handing focus back to the button that opened the dialog
+ * did exactly that: the whole UI slid up and stayed there.
+ *
+ * Deliberately not applied to the Tab trap below - a move *inside* the dialog
+ * is the one case where scrolling the target into view is the point, since the
+ * dialog itself scrolls when it outgrows the viewport.
+ */
+const FOCUS_OPTIONS: FocusOptions = { preventScroll: true };
+
 export function Modal() {
     const modal = useModalStore();
     const { t } = useTranslation();
@@ -43,7 +62,7 @@ export function Modal() {
 
         // Focus moves in, so the first Tab continues from inside the dialog
         // rather than from wherever the pointer left it on the page behind.
-        (focusable()[0] ?? box.current)?.focus();
+        (focusable()[0] ?? box.current)?.focus(FOCUS_OPTIONS);
 
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === "Escape") {
@@ -93,7 +112,7 @@ export function Modal() {
 
         return () => {
             window.removeEventListener("keydown", handleKeyDown);
-            opener?.focus?.();
+            opener?.focus?.(FOCUS_OPTIONS);
         };
     }, [modal.modal, modal.close]);
 
