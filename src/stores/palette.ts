@@ -30,7 +30,7 @@ export const usePaletteStore = create<PaletteState>()(
             },
             isDefaultColor: (color: AppColor) => {
                 return config.defaults.colors.palette.colors.some((c) =>
-                    c.equals(color)
+                    c.equals(color),
                 );
             },
             setCurrentColor: (color: AppColor) => {
@@ -38,19 +38,19 @@ export const usePaletteStore = create<PaletteState>()(
             },
             addColor: (color: AppColor) => {
                 set((state) => ({
-                    colors: [...state.colors, color]
+                    colors: [...state.colors, color],
                 }));
             },
             addAndSelect: (color: AppColor) => {
                 const state = get();
                 const isColorInPalette = state.colors.some((c) =>
-                    c.equals(color)
+                    c.equals(color),
                 );
 
                 if (!isColorInPalette) {
                     set({
                         colors: [...state.colors, color],
-                        selected: color
+                        selected: color,
                     });
                 } else {
                     set({ selected: color });
@@ -59,22 +59,22 @@ export const usePaletteStore = create<PaletteState>()(
             removeColor: (color: AppColor) => {
                 set((state) => {
                     const filteredColors = state.colors.filter(
-                        (c) => !c.equals(color)
+                        (c) => !c.equals(color),
                     );
-                    const newSelected = filteredColors.at(-2) || state.selected;
+                    const newSelected = filteredColors.at(-1) || state.selected;
 
                     return {
                         colors: filteredColors,
-                        selected: newSelected
+                        selected: newSelected,
                     };
                 });
             },
             reset: () => {
                 set({
                     colors: config.defaults.colors.palette.colors,
-                    selected: config.defaults.colors.palette.selected
+                    selected: config.defaults.colors.palette.selected,
                 });
-            }
+            },
         }),
         {
             name: "palette",
@@ -92,9 +92,9 @@ export const usePaletteStore = create<PaletteState>()(
                             ...parsed.state,
                             selected: new AppColor(parsed.state.selected),
                             colors: parsed.state.colors.map(
-                                (hex: string) => new AppColor(hex)
-                            )
-                        }
+                                (hex: string) => new AppColor(hex),
+                            ),
+                        },
                     };
                 },
                 setItem: (name, value) => {
@@ -104,16 +104,16 @@ export const usePaletteStore = create<PaletteState>()(
                             ...value.state,
                             selected: value.state.selected.toHex(),
                             colors: value.state.colors.map((color) =>
-                                color.toHex()
-                            )
-                        }
+                                color.toHex(),
+                            ),
+                        },
                     };
 
                     localStorage.setItem(name, JSON.stringify(state));
                 },
-                removeItem: (name) => localStorage.removeItem(name)
-            }
+                removeItem: (name) => localStorage.removeItem(name),
+            },
             //storage: createJSONStorage(() => localStorage),
-        }
-    )
+        },
+    ),
 );
