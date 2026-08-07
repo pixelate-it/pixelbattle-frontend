@@ -172,6 +172,8 @@
     "Для аватара нужно хотя бы {{size}}×{{size}} пикселей": "An avatar needs at least {{size}}×{{size}} pixels",
     "Аватар успешно установлен": "Avatar set successfully",
     "Кнопка уже зарегистрирована": "Key already assigned",
+    "Не удалось вернуться в настоящее": "Couldn't return to the present",
+    "На холсте всё ещё прошлое — обновите страницу": "The canvas is still showing the past — reload the page",
 
     "Слишком большое изображение": "Image too large",
     "Размер изображения больше игрового поля": "The image is larger than the game field",

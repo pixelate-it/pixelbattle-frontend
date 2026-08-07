@@ -2,8 +2,10 @@ import { create } from "zustand";
 import { throttle } from "es-toolkit";
 import { AppFetch, AppImage } from "@classes";
 import { bus } from "@utils/events";
+import { ClientNotificationMap } from "@utils/notificationMap";
 import { writeHistoryParam } from "@utils/viewParams";
 import { useHeatmapStore } from "./heatmap";
+import { useNotificationsStore } from "./notifications";
 import { usePlaceStore } from "./place";
 
 export interface TimeTravelState {
@@ -118,7 +120,28 @@ export const useTimeTravelStore = create<TimeTravelState>((set) => ({
         /* Back to the present. fetchImage() re-reads the live canvas, and
          * every pixel the socket delivered while history was showing was
          * dropped rather than queued - this is what makes them reappear. */
-        await usePlaceStore.getState().fetchImage();
+        const shown = await usePlaceStore.getState().fetchImage();
+
+        /* Everything above is bookkeeping; this is the only step that puts the
+         * present back on screen, and it can fail - `/pixels.png` allows three
+         * requests per three seconds, which a few trips in and out of history
+         * spend on their own. It used to be a console line, and what the
+         * player was left with was the past still painted on the canvas, the
+         * readout saying "Сейчас" over it, and pixels they could place onto a
+         * frame from three days ago.
+         *
+         * Re-entering history during the retries answers `false` as well, and
+         * that one is not a failure - the canvas is showing what was asked
+         * for. */
+        if (!shown && !useTimeTravelStore.getState().active) {
+            /* A notification rather than the panel's own error line: that one
+             * belongs to a seek, and it would be left sitting under a timeline
+             * the player is no longer using with no way to dismiss it. */
+            useNotificationsStore.getState().addNotification({
+                ...ClientNotificationMap.HistoryReturnFailed,
+                type: "error",
+            });
+        }
     },
 }));
 

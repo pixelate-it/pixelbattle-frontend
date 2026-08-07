@@ -295,4 +295,11 @@ export const ClientNotificationMap: NotificationMap = {
         title: "Кнопка уже зарегистрирована",
         message: "Кнопка уже зарегистрирована",
     },
+    /* The canvas is still showing a past moment when this is raised, and
+     * nothing on screen says so any more - the readout has already gone back
+     * to "Сейчас" - so this has to. */
+    HistoryReturnFailed: {
+        title: "Не удалось вернуться в настоящее",
+        message: "На холсте всё ещё прошлое — обновите страницу",
+    },
 };

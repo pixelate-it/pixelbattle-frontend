@@ -1,5 +1,6 @@
 import { Point } from "pixi.js";
 import { create } from "zustand";
+import { delay } from "es-toolkit";
 import { AppFetch, AppImage } from "@classes";
 import { PlaceContainer } from "@place-internal";
 import { bus } from "@utils/events";
@@ -12,7 +13,16 @@ export interface PlaceState {
     isLoading: boolean;
     error: string | null;
 
-    fetchImage: () => Promise<void>;
+    /**
+     * Resolves to whether the live canvas is now what's on screen.
+     *
+     * Most callers are "the canvas may have changed" signals and have nothing
+     * to do with the answer. Leaving time travel does: it is the one caller
+     * for which a snapshot that never landed leaves a *wrong* canvas on
+     * screen - the past, under a readout saying "Сейчас" - rather than merely
+     * a stale one.
+     */
+    fetchImage: () => Promise<boolean>;
     setContainer: (container: PlaceContainer | null) => void;
 }
 
@@ -22,7 +32,21 @@ export interface PlaceState {
 // image is still null for both, they'd otherwise race to decode the same
 // snapshot twice. Track the in-flight call so a second caller awaits it
 // instead of starting a redundant fetch.
-let inflight: Promise<void> | null = null;
+let inflight: Promise<boolean> | null = null;
+
+/**
+ * How hard a reload tries before giving up, and how long it waits between.
+ *
+ * `GET /pixels.png` is rate limited to three requests per three seconds, and
+ * they are spent by ordinary use rather than by abuse: the socket refetches on
+ * every open, an expansion refetches, and each trip in and out of history
+ * refetches too. A 429 answers an <img> as a load error, which used to be
+ * caught, logged and forgotten - so the one caller that cannot survive it,
+ * leaving time travel, silently kept showing the past. The wait is longer than
+ * the limiter's own window so the retry is not spent on the same refusal.
+ */
+const RELOAD_ATTEMPTS = 3;
+const RELOAD_RETRY_MS = 3200;
 
 export const usePlaceStore = create<PlaceState>((set, get) => ({
     image: null,
@@ -32,10 +56,14 @@ export const usePlaceStore = create<PlaceState>((set, get) => ({
     fetchImage: () => {
         if (inflight) return inflight;
 
-        inflight = doFetchImage(set, get).finally(() => {
-            inflight = null;
+        // Cleared by identity: a call that has already been replaced must not
+        // null out its successor's slot on the way past.
+        const run = doFetchImage(set, get).finally(() => {
+            if (inflight === run) inflight = null;
         });
-        return inflight;
+
+        inflight = run;
+        return run;
     },
     setContainer: (container) => set({ container }),
 }));
@@ -43,7 +71,7 @@ export const usePlaceStore = create<PlaceState>((set, get) => ({
 async function doFetchImage(
     set: (partial: Partial<PlaceState>) => void,
     get: () => PlaceState,
-) {
+): Promise<boolean> {
     const { image } = get();
 
     if (image) {
@@ -59,33 +87,46 @@ async function doFetchImage(
          * resolves after it - and because the next caller added would not know
          * to ask. close() clears `active` before it refetches, so returning to
          * the present still works. */
-        if (useTimeTravelStore.getState().active) return;
+        for (let attempt = 1; attempt <= RELOAD_ATTEMPTS; attempt++) {
+            if (useTimeTravelStore.getState().active) return false;
 
-        try {
-            const next = await AppFetch.pixels();
+            try {
+                const next = await AppFetch.pixels();
 
-            if (useTimeTravelStore.getState().active) return;
+                if (useTimeTravelStore.getState().active) return false;
 
-            // AppImage sizes its backing canvas once, at construction, and
-            // update() redraws within those bounds - so a canvas that grew
-            // (an admin expansion) would be silently cropped. Build a fresh
-            // AppImage at the new dimensions and swap it in instead;
-            // "place:reload" is what rebinds the Pixi texture and the
-            // viewport's world size to whichever instance is now current.
-            const resized =
-                next.width !== image.size.x || next.height !== image.size.y;
+                /* Re-read rather than reuse the reference taken before the
+                 * await: a resized frame swaps the store's AppImage, and
+                 * comparing against the one that was current when this started
+                 * would redraw into a canvas nothing is rendering any more. */
+                const current = get().image ?? image;
 
-            const reloaded = resized
-                ? AppImage.fromImage(next, false)
-                : image.update(next);
+                // AppImage sizes its backing canvas once, at construction, and
+                // update() redraws within those bounds - so a canvas that grew
+                // (an admin expansion) would be silently cropped. Build a fresh
+                // AppImage at the new dimensions and swap it in instead;
+                // "place:reload" is what rebinds the Pixi texture and the
+                // viewport's world size to whichever instance is now current.
+                const resized =
+                    next.width !== current.size.x ||
+                    next.height !== current.size.y;
 
-            if (resized) set({ image: reloaded });
+                const reloaded = resized
+                    ? AppImage.fromImage(next, false)
+                    : current.update(next);
 
-            bus.emit("place:reload", reloaded);
-        } catch (error) {
-            console.error("Failed to reload place image:", error);
+                if (resized) set({ image: reloaded });
+
+                bus.emit("place:reload", reloaded);
+                return true;
+            } catch (error) {
+                console.error("Failed to reload place image:", error);
+
+                if (attempt < RELOAD_ATTEMPTS) await delay(RELOAD_RETRY_MS);
+            }
         }
-        return;
+
+        return false;
     }
 
     set({ isLoading: true, error: null });
@@ -98,6 +139,7 @@ async function doFetchImage(
         const processedImage = AppImage.fromImage(HTMLimage, false);
 
         set({ image: processedImage, isLoading: false });
+        return true;
     } catch (error) {
         console.error("Failed to fetch place image:", error);
 
@@ -110,5 +152,8 @@ async function doFetchImage(
             error: "Failed to load image",
             isLoading: false,
         });
+
+        // The placeholder is a canvas, not *the* canvas.
+        return false;
     }
 }
