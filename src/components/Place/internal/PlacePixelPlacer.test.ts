@@ -7,7 +7,7 @@ import {
     useProfileStore,
     useInfoStore,
     usePlaceStore,
-    usePaletteStore
+    usePaletteStore,
 } from "@stores";
 import type { AppImage } from "@classes";
 import type { ProfileInfo } from "@interfaces";
@@ -20,14 +20,14 @@ const EXISTING_COLOR = new AppColor("#654321");
 function fakeImage(size = 10) {
     return {
         size: new Point(size, size),
-        getPixel: () => EXISTING_COLOR
+        getPixel: () => EXISTING_COLOR,
     } as unknown as AppImage;
 }
 
 function fakeView() {
     return {
         setSquare: vi.fn(),
-        revertSquare: vi.fn()
+        revertSquare: vi.fn(),
     } as unknown as PlaceView & {
         setSquare: ReturnType<typeof vi.fn>;
         revertSquare: ReturnType<typeof vi.fn>;
@@ -35,12 +35,14 @@ function fakeView() {
 }
 
 function readyToPlace() {
-    useCooldownStore.setState({ reqId: 0 });
+    // `until`, not `reqId` - the gate is the deadline, so a stale one left by
+    // a previous test would keep the next one on cooldown.
+    useCooldownStore.setState({ reqId: 0, until: 0, totalDuration: 0 });
     useProfileStore.setState({
-        user: { banned: null } as unknown as ProfileInfo
+        user: { banned: null } as unknown as ProfileInfo,
     });
     useInfoStore.setState({
-        info: { ended: false } as unknown as GameInfo
+        info: { ended: false } as unknown as GameInfo,
     });
     usePlaceStore.setState({ image: fakeImage() });
     usePaletteStore.setState({ selected: SELECTED_COLOR });
@@ -60,8 +62,15 @@ describe("placePixel", () => {
         vi.spyOn(appWebSocket, "putPixel").mockResolvedValue(undefined);
     });
 
-    it("rejects with Cooldown while a cooldown request is in flight", () => {
-        useCooldownStore.setState({ reqId: 1 });
+    it("rejects with Cooldown while the deadline has not passed", () => {
+        /* The deadline is what gates a placement, not whether a frame happens
+         * to be scheduled - a hidden tab delivers none and the wait still has
+         * to be honoured (and, once it is over, lifted). */
+        useCooldownStore.setState({
+            reqId: 0,
+            until: Date.now() + 1000,
+            totalDuration: 1000,
+        });
 
         expect(placePixel(fakeView(), new Point(0, 0))).toBe("Cooldown");
     });
@@ -89,7 +98,7 @@ describe("placePixel", () => {
 
     it("rejects with Banned for a banned user", () => {
         useProfileStore.setState({
-            user: { banned: "rules violation" } as unknown as ProfileInfo
+            user: { banned: "rules violation" } as unknown as ProfileInfo,
         });
 
         expect(placePixel(fakeView(), new Point(0, 0))).toBe("Banned");
@@ -112,13 +121,13 @@ describe("placePixel", () => {
         // Index into the flat pixel buffer: x + y * width.
         expect(appWebSocket.putPixel).toHaveBeenCalledWith(
             3 + 4 * 10,
-            SELECTED_COLOR
+            SELECTED_COLOR,
         );
     });
 
     it("reverts the optimistic draw without re-triggering a placement, and cancels the local cooldown, on a network-level failure", async () => {
         vi.spyOn(appWebSocket, "putPixel").mockRejectedValue(
-            new Error("pixel ack timeout")
+            new Error("pixel ack timeout"),
         );
 
         const view = fakeView();
@@ -131,7 +140,7 @@ describe("placePixel", () => {
         useCooldownStore.setState({
             reqId: 1,
             until: Date.now() + 1000,
-            totalDuration: 1000
+            totalDuration: 1000,
         });
         // The rollback runs in the putPixel().catch() handler, which
         // settles on a microtask after this synchronous call returns.
@@ -151,7 +160,7 @@ describe("placePixel", () => {
         // A decoded proto Error, not a JS Error - mirrors what
         // AppWebSocket.settlePending rejects with for a real server error.
         vi.spyOn(appWebSocket, "putPixel").mockRejectedValue({
-            code: 201
+            code: 201,
         });
 
         const view = fakeView();
@@ -161,7 +170,7 @@ describe("placePixel", () => {
         const activeCooldown = {
             reqId: 1,
             until: Date.now() + 1000,
-            totalDuration: 1000
+            totalDuration: 1000,
         };
         useCooldownStore.setState(activeCooldown);
         await new Promise((resolve) => setTimeout(resolve, 0));

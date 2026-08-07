@@ -29,8 +29,19 @@ export const useCooldownStore = create<CooldownState>((set, get) => ({
     reqId: 0,
     until: 0,
     totalDuration: 0,
+    /**
+     * Whether a placement is still owed a wait.
+     *
+     * Asked of the deadline, never of `reqId`. The bar is animated on
+     * requestAnimationFrame, and a frame handle answers "is a frame
+     * scheduled" - which is the same question only while frames are actually
+     * being delivered. A hidden tab stops delivering them, and so does a long
+     * GC pause or a canvas that has been unmounted; the handle then stays set
+     * for as long as that lasts, and the client goes on refusing placements
+     * the server would have taken. `until` needs no frames to stay true.
+     */
     hasCooldown() {
-        return get().reqId !== 0;
+        return get().until > Date.now();
     },
     start: () => {
         const { info } = useInfoStore.getState();
@@ -65,7 +76,13 @@ export const useCooldownStore = create<CooldownState>((set, get) => ({
 
         const { reqId, until: currentUntil, totalDuration } = get();
 
-        if (reqId) {
+        /* Whether a countdown is still owed, asked of the clock for the same
+         * reason `hasCooldown` is. A deadline that ran out while no frames
+         * were being delivered leaves the handle set but `currentUntil` in the
+         * past, and the extend branch below would then grow `totalDuration` by
+         * however long the countdown had already been over - stretching the
+         * bar to span a wait that mostly already happened. */
+        if (currentUntil > Date.now()) {
             if (until <= currentUntil) return;
 
             /* A countdown is already animating - grow the span rather than
@@ -80,6 +97,12 @@ export const useCooldownStore = create<CooldownState>((set, get) => ({
             });
             return;
         }
+
+        /* A countdown that expired unobserved can still have a frame pending
+         * against the old deadline. Drop it rather than leaving it to fire
+         * against the new one, which would read a `progress` belonging to the
+         * span that just ended. */
+        if (reqId) cancelAnimationFrame(reqId);
 
         const newTotalDuration = until - Date.now();
         if (newTotalDuration <= 0) {

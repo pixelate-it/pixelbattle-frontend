@@ -139,4 +139,39 @@ describe("useCooldownStore", () => {
 
         expect(useCooldownStore.getState().hasCooldown()).toBe(false);
     });
+
+    /* The bar runs on requestAnimationFrame, which a hidden tab stops
+     * delivering - as does a long GC pause, or a canvas that has been
+     * unmounted. The countdown has to expire on the clock regardless, or the
+     * client sits there refusing placements the server would have taken.
+     *
+     * `update` is deliberately never called here: that *is* the frame that
+     * never came. */
+    it("expires on the clock even when no frame is ever delivered", () => {
+        const now = Date.now();
+        useCooldownStore.getState().sync(now + 1000);
+        expect(useCooldownStore.getState().hasCooldown()).toBe(true);
+
+        vi.setSystemTime(now + 1001);
+
+        expect(useCooldownStore.getState().hasCooldown()).toBe(false);
+    });
+
+    /* The other half of asking the clock: a countdown that ran out unobserved
+     * still holds its frame handle, so "is one running?" must not be read off
+     * that either. Extending against a deadline already in the past would grow
+     * the span by however long it had been over - here a 1s wait would render
+     * as a 5s one. */
+    it("starts a fresh span after a countdown expired unobserved", () => {
+        const now = Date.now();
+        useCooldownStore.getState().sync(now + 1000);
+
+        // the deadline passes with no frame to notice, and then some
+        vi.setSystemTime(now + 5000);
+        useCooldownStore.getState().sync(now + 6000);
+
+        expect(useCooldownStore.getState().totalDuration).toBe(1000);
+        expect(useCooldownStore.getState().progress).toBe(0);
+        expect(useCooldownStore.getState().hasCooldown()).toBe(true);
+    });
 });
