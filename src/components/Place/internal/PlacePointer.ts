@@ -13,6 +13,26 @@ function getRandomArbitrary(min: number, max: number) {
     return Math.random() * (max - min) + min;
 }
 
+/**
+ * How much of the remaining distance the smooth cursor covers in one 60 Hz
+ * frame.
+ *
+ * Applied as decay (`1 - rest ** frames`) rather than multiplied by the
+ * frame's delta, and that is the whole fix rather than a refinement. Scaled
+ * linearly, the step is `0.55 * deltaTime`, which passes 1 as soon as a frame
+ * takes longer than ~30 ms: the cursor lands *past* the pixel it is heading
+ * for, comes back past it the next frame, and rings around it - which is
+ * exactly the "smooth cursor suddenly became twitchy" report, since it needs
+ * nothing but the tab dropping under ~33 fps to start and nothing but a return
+ * to full speed to stop. Reloading does not clear it because the frame rate is
+ * the condition.
+ *
+ * Decay cannot overshoot at any frame length, and moves the cursor the same
+ * distance per unit of *time* rather than per frame, so the animation looks
+ * the same at 30, 60 or 144 Hz instead of only at the one it was tuned on.
+ */
+const SMOOTHING_PER_FRAME = 0.55;
+
 export class PlacePointer extends Container {
     public border: Sprite;
     public background: Sprite;
@@ -51,10 +71,12 @@ export class PlacePointer extends Container {
                     Number.isNaN(this.targetPosition.y)
                 )
                     return;
-                this.x +=
-                    (this.targetPosition.x - this.x) * 0.55 * ticker.deltaTime;
-                this.y +=
-                    (this.targetPosition.y - this.y) * 0.55 * ticker.deltaTime;
+                const step =
+                    1 -
+                    (1 - SMOOTHING_PER_FRAME) ** Math.max(ticker.deltaTime, 0);
+
+                this.x += (this.targetPosition.x - this.x) * step;
+                this.y += (this.targetPosition.y - this.y) * step;
             } else this.position = this.targetPosition;
         });
 
