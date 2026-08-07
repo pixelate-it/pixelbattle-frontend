@@ -199,13 +199,12 @@ export const useOverlayStore = create<OverlayState>()(
              * lossy path.
              */
             migrate: (persisted, version) => {
-                /* What comes out of idb is the partial the storage adapter
-                 * above wrote - overlays/current/viewMode, and each overlay a
-                 * plain object rather than an AppOverlay. Cast through
-                 * `unknown` to say so: zustand types this as the full state,
-                 * and onRehydrateStorage is what makes it one. */
+                /* Runs after getItem below, so these are real AppOverlays with
+                 * real Points - not the plain objects idb handed back. Cast
+                 * through `unknown` only because zustand types the argument as
+                 * the whole state while getItem returns the persisted slice. */
                 const state = persisted as unknown as {
-                    overlays?: StoredOverlay[];
+                    overlays?: AppOverlay[];
                 };
 
                 if (version >= OVERLAY_STORE_VERSION)
@@ -220,18 +219,88 @@ export const useOverlayStore = create<OverlayState>()(
 
                     const canonical = toCanonical(overlay.position, origin);
 
-                    /* Assigned rather than `.set()`: what comes back out of
-                     * idb is a plain object, not a Point - AppOverlay.fromJSON
-                     * is what turns it into one, and that runs after this. */
-                    overlay.position = canonical as Point;
+                    /* `.set()` rather than assignment: the position is a Point
+                     * by now, and replacing it with a plain object would leave
+                     * every later `.clone()`/`.set()` on it throwing. */
+                    overlay.position.set(canonical.x, canonical.y);
                 }
 
                 return persisted as OverlayState;
             },
             storage: {
+                /**
+                 * Reads the stored payload and turns each overlay back into an
+                 * `AppOverlay` before handing it over.
+                 *
+                 * The decoding lives here, and not in `onRehydrateStorage`,
+                 * because zustand **awaits getItem and does not await the
+                 * rehydration callback**. Decoding there meant `set()` had
+                 * already published the plain objects idb returned and
+                 * `hasHydrated` was already true while the conversion was still
+                 * in flight, which cost two things:
+                 *
+                 * - anything writing to the store in that window reached
+                 *   `setItem` below and threw `o.toJSON is not a function`, so
+                 *   the write was lost - reachable by hand from the overlay
+                 *   panel (next/remove/opacity) right after a reload.
+                 * - anything *reading* a stencil found an object with no
+                 *   methods; `pickColorAt` calls `getPixel` on one.
+                 *
+                 * A version migration turned the race into a certainty: persist
+                 * calls `setItem()` itself the moment it has migrated, which is
+                 * before the callback runs at all.
+                 *
+                 * Decoding here also means the store is published once, already
+                 * correct, instead of being mutated in place afterwards - which
+                 * no subscriber was told about.
+                 */
                 getItem: async (name: string) => {
                     const value = await get(name, store);
-                    return value ?? null;
+                    if (!value) return null;
+
+                    const stored: StoredOverlay[] = Array.isArray(
+                        value.state?.overlays,
+                    )
+                        ? value.state.overlays
+                        : [];
+
+                    const decoded = await Promise.allSettled(
+                        stored.map((item) => AppOverlay.fromJSON(item)),
+                    );
+
+                    const overlays: AppOverlay[] = [];
+                    for (const [index, result] of decoded.entries()) {
+                        if (result.status === "fulfilled") {
+                            overlays.push(result.value);
+                            continue;
+                        }
+
+                        /* Settled rather than all(): a single stencil whose
+                         * blob no longer decodes drops itself, instead of
+                         * rejecting the read and taking every other stencil
+                         * the player had with it. */
+                        console.error(
+                            `Dropping unreadable overlay "${stored[index]?.imageName}":`,
+                            result.reason,
+                        );
+                    }
+
+                    return {
+                        version: value.version,
+                        state: {
+                            ...value.state,
+                            overlays,
+                            /* Clamped, since a dropped stencil can leave this
+                             * pointing past the end of the list. -1 when
+                             * nothing survived, which is what the panel reads
+                             * as "no stencil". */
+                            current: Math.min(
+                                value.state?.current ?? -1,
+                                overlays.length - 1,
+                            ),
+                            viewMode: value.state?.viewMode ?? 0,
+                        },
+                    };
                 },
                 setItem: async (
                     name: string,
@@ -255,22 +324,6 @@ export const useOverlayStore = create<OverlayState>()(
                 removeItem: async (name: string) => {
                     await del(name, store);
                 },
-            },
-            onRehydrateStorage: () => async (state) => {
-                if (!state) return;
-
-                if (Array.isArray(state.overlays)) {
-                    state.overlays = await Promise.all(
-                        state.overlays.map(async (item) => {
-                            return await AppOverlay.fromJSON(item);
-                        }),
-                    );
-                } else {
-                    state.overlays = [];
-                }
-
-                state.current = state.current ?? -1;
-                state.viewMode = state.viewMode ?? 0;
             },
         },
     ),

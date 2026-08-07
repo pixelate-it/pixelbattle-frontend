@@ -1,0 +1,192 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Point } from "pixi.js";
+
+/* The suite's own idb, rather than the shared in-memory one from test-setup:
+ * these tests are about what is written back, so they need to read it. */
+const idb = vi.hoisted(() => new Map<string, any>());
+/** Stencil names whose blob is to fail decoding, for the drop path. */
+const unreadable = vi.hoisted(() => new Set<string>());
+
+vi.mock("idb-keyval", () => ({
+    createStore: () => null,
+    get: async (key: string) => idb.get(key),
+    set: async (key: string, value: unknown) => {
+        idb.set(key, value);
+    },
+    del: async (key: string) => {
+        idb.delete(key);
+    },
+}));
+
+vi.mock("@classes", async (importOriginal) => {
+    const { Point } = await import("pixi.js");
+
+    /* Stands in for AppOverlay, whose real fromJSON decodes a Blob through
+     * createImageBitmap - which jsdom has not got. All these tests need from it
+     * is that it is a class instance with methods, since the bug was the store
+     * holding the plain objects idb hands back instead of one of these. */
+    class FakeOverlay {
+        constructor(
+            public image: unknown,
+            public imageName: string,
+            public position: Point,
+            public blob: Blob,
+            public opacity = 100,
+        ) {}
+
+        toJSON() {
+            return {
+                imageName: this.imageName,
+                position: this.position,
+                opacity: this.opacity,
+                blob: this.blob,
+            };
+        }
+
+        static async fromJSON(v: any) {
+            if (unreadable.has(v.imageName))
+                throw new Error(`cannot decode ${v.imageName}`);
+
+            return new FakeOverlay(
+                { size: new Point(4, 4) },
+                v.imageName,
+                new Point(v.position.x, v.position.y),
+                v.blob,
+                v.opacity,
+            );
+        }
+    }
+
+    return {
+        ...(await importOriginal<object>()),
+        AppOverlay: FakeOverlay,
+    };
+});
+
+const { useOverlayStore, OVERLAY_STORE_VERSION } = await import("./overlays");
+const { useInfoStore } = await import("./info");
+
+function stored(imageName: string, x = 0, y = 0) {
+    return { imageName, position: { x, y }, opacity: 100, blob: new Blob() };
+}
+
+function seed(
+    version: number,
+    overlays: ReturnType<typeof stored>[],
+    current = 0,
+) {
+    idb.set("overlays", {
+        version,
+        state: { overlays, current, viewMode: 0 },
+    });
+}
+
+/** Lets persist's own async setItem land before the payload is read back. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+function names() {
+    return useOverlayStore.getState().overlays.map((o) => o.imageName);
+}
+
+describe("overlay persistence", () => {
+    beforeEach(async () => {
+        vi.restoreAllMocks();
+        unreadable.clear();
+        useInfoStore.setState({ info: null } as never);
+
+        useOverlayStore.setState({
+            overlays: [],
+            current: -1,
+            viewMode: 0,
+            draggingMode: false,
+        });
+        // the reset above schedules a write of its own; let it land, then
+        // clear, so a seed is never racing it.
+        await settle();
+        idb.clear();
+    });
+
+    it("publishes decoded overlays rather than what idb returned", async () => {
+        seed(OVERLAY_STORE_VERSION, [stored("a.png", 1, 2), stored("b.png")]);
+
+        await useOverlayStore.persist.rehydrate();
+
+        const { overlays } = useOverlayStore.getState();
+        expect(names()).toEqual(["a.png", "b.png"]);
+
+        /* The distinction the whole fix turns on. A plain object out of storage
+         * has neither, and both are reached in ordinary use: toJSON on every
+         * write, getPixel from pickColorAt on every hover. */
+        for (const overlay of overlays) {
+            expect(typeof overlay.toJSON).toBe("function");
+            expect(overlay.position).toBeInstanceOf(Point);
+        }
+    });
+
+    /* The reported failure. Decoding used to happen in onRehydrateStorage,
+     * which zustand does not await - so the store went live holding plain
+     * objects, and the first thing the player did reached setItem and threw
+     * "o.toJSON is not a function", losing the write. Reachable by hand from
+     * the overlay panel for as long as the decode took. */
+    it("keeps a write made straight after hydration", async () => {
+        seed(OVERLAY_STORE_VERSION, [stored("a.png"), stored("b.png")]);
+
+        await useOverlayStore.persist.rehydrate();
+        useOverlayStore.getState().removeImage();
+        await settle();
+
+        expect(names()).toEqual(["b.png"]);
+        expect(idb.get("overlays").state.overlays).toHaveLength(1);
+    });
+
+    /* A migration made that race a certainty rather than a likelihood: persist
+     * calls setItem() itself the moment it has migrated, which is before the
+     * rehydration callback runs at all. The throw then rejected the whole
+     * hydration, so the overlays were never decoded and every later write threw
+     * too - stuck until storage was cleared by hand. */
+    it("survives a migration, which used to write before decoding", async () => {
+        seed(1, [stored("a.png", 10, 20)]);
+
+        await useOverlayStore.persist.rehydrate();
+        await settle();
+
+        const saved = idb.get("overlays");
+        expect(saved.version).toBe(OVERLAY_STORE_VERSION);
+        expect(saved.state.overlays).toHaveLength(1);
+        expect(names()).toEqual(["a.png"]);
+    });
+
+    it("migrates a v1 position to canonical and leaves it a Point", async () => {
+        useInfoStore.setState({
+            info: { canvas: { originX: 5, originY: 7 } },
+        } as never);
+        seed(1, [stored("a.png", 10, 20)]);
+
+        await useOverlayStore.persist.rehydrate();
+
+        const [overlay] = useOverlayStore.getState().overlays;
+        expect([overlay.position.x, overlay.position.y]).toEqual([5, 13]);
+        /* Assigning the converted coordinate over the Point - as this used to,
+         * back when it ran against a plain object - left every later clone()
+         * and set() on it throwing, which is most of the drag path. */
+        expect(overlay.position).toBeInstanceOf(Point);
+        expect(typeof overlay.position.clone).toBe("function");
+    });
+
+    it("drops a stencil that no longer decodes and keeps the rest", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        unreadable.add("broken.png");
+        seed(
+            OVERLAY_STORE_VERSION,
+            [stored("a.png"), stored("broken.png"), stored("c.png")],
+            2,
+        );
+
+        await useOverlayStore.persist.rehydrate();
+
+        expect(names()).toEqual(["a.png", "c.png"]);
+        // `current` pointed at the third of three; two survive, so it clamps
+        // rather than naming a stencil that is not there.
+        expect(useOverlayStore.getState().current).toBe(1);
+    });
+});
