@@ -220,17 +220,14 @@ export class PlaceContainer extends Container {
     }
 
     public onOut() {
-        /* "out" now means the pointer is over the canvas element and off the
-         * world - the background around it - and nothing else. Crossing a
-         * panel or the palette does not reach here at all (see PlaceView), so
-         * the last pixel still stands for those and a keybind pressed while
-         * reaching for a colour keeps working.
+        /* "out" is the pointer no longer being on a pixel of the canvas: out
+         * in the grey around the world, or over one of the panels drawn on top
+         * of it (see PlaceView).
          *
-         * This case has to clear it, though. Held, it was a pixel the player
-         * could not see themselves pointing at, and the place keybind
-         * cheerfully painted it: the cursor was out in the grey, no pixel
-         * appeared anywhere they were looking, and the cooldown started
-         * anyway. */
+         * Either way the hover is cleared rather than held on the last pixel.
+         * Held, it was a pixel the player could not see themselves pointing
+         * at, and the place keybind cheerfully painted it: nothing appeared
+         * anywhere they were looking, and the cooldown started anyway. */
         this.hovered = null;
         this.pixelInfoTracker.onOut();
     }

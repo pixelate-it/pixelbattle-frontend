@@ -110,12 +110,20 @@ export class PlaceView extends Sprite {
          * "globalpointermove" fires for the whole page - including every move
          * across the side panels and the palette that sit over the canvas.
          *
-         * Those are deliberately not answered. The pointer is not on the canvas
-         * then, and the last pixel it was on is the honest reading: it is what
-         * the cursor is still drawn on, and a keybind pressed while reaching
-         * for the palette has to act on something. Only a move actually
-         * delivered to the canvas element updates - or clears - the hover. */
-        if (event.nativeEvent.target !== this.canvasRef.current) return;
+         * Those count as leaving the canvas, exactly like moving off its edge
+         * does. The hover is a promise about where the next action will land,
+         * and it can only be kept while the pointer is on the thing the action
+         * happens to: held through a move onto a panel it stopped following
+         * the cursor, and a keybind pressed there - place, pick, profile -
+         * went to whichever pixel the pointer had last been allowed to touch
+         * rather than to the one under it, which is how it was reported.
+         *
+         * Note this is about the *page's* chrome, not about anything drawn on
+         * the canvas. A stencil, the heatmap and the snapshot selection are
+         * all painted over the pixel you are pointing at rather than being
+         * things you point at, and they are why the hover comes from a global
+         * move rather than from this sprite's own hit-tested one. */
+        const onCanvas = event.nativeEvent.target === this.canvasRef.current;
 
         const image = usePlaceStore.getState().image;
         if (!image) return;
@@ -128,6 +136,7 @@ export class PlaceView extends Sprite {
          * server is sent, and refused there - after the cooldown had already
          * been started for it. */
         const outside =
+            !onCanvas ||
             position.x < 0 ||
             position.x >= width ||
             position.y < 0 ||
@@ -135,9 +144,9 @@ export class PlaceView extends Sprite {
 
         if (outside) {
             /* Only on the way out. This runs on every mouse move across the
-             * background around the canvas, and "out" clears the coordinates
-             * readout and hides the cursor - both of which are already true by
-             * the second move. */
+             * background around the canvas and across every panel over it, and
+             * "out" clears the coordinates readout and hides the cursor - both
+             * of which are already true by the second move. */
             if (!this.inside) return;
 
             this.inside = false;
