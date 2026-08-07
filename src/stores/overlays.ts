@@ -3,9 +3,26 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { createStore, get, set, del } from "idb-keyval";
 import { AppImage, AppOverlay } from "@classes";
+import { canvasOrigin, toCanonical } from "@utils";
+import { useInfoStore } from "./info";
+
+/**
+ * Persisted schema version for the overlay store.
+ *
+ * 1 -> 2: `position` became canonical rather than local. A stencil outlives
+ * canvas expansions, and a local position stops naming the same spot the
+ * moment one happens (see `@utils/canonical`).
+ */
+export const OVERLAY_STORE_VERSION = 2;
 
 export interface StoredOverlay {
     imageName: string;
+    /**
+     * Canonical position of the stencil's top-left corner, from
+     * `OVERLAY_STORE_VERSION` 2 on. The pixi sprite converts it to a local one
+     * for rendering and back on drop; nothing in between should hold the local
+     * value.
+     */
     position: Point;
     opacity: number;
     blob: Blob;
@@ -164,7 +181,53 @@ export const useOverlayStore = create<OverlayState>()(
         }),
         {
             name: "overlays",
-            version: 1,
+            version: OVERLAY_STORE_VERSION,
+            /**
+             * Reads a version 1 payload, whose positions are local.
+             *
+             * The origin those positions were saved against is not recorded
+             * anywhere, so the only thing to do is assume the current one -
+             * which is right for anyone who last used the app since the most
+             * recent expansion, i.e. nearly everyone, and wrong in exactly the
+             * case that is already broken today. A stencil saved before an
+             * expansion is sitting in the wrong place right now; this does not
+             * make it worse.
+             *
+             * A season that has never been expanded has a zero origin, so for
+             * the current one this is the identity - which is why landing the
+             * change before the next expansion means no user ever meets the
+             * lossy path.
+             */
+            migrate: (persisted, version) => {
+                /* What comes out of idb is the partial the storage adapter
+                 * above wrote - overlays/current/viewMode, and each overlay a
+                 * plain object rather than an AppOverlay. Cast through
+                 * `unknown` to say so: zustand types this as the full state,
+                 * and onRehydrateStorage is what makes it one. */
+                const state = persisted as unknown as {
+                    overlays?: StoredOverlay[];
+                };
+
+                if (version >= OVERLAY_STORE_VERSION)
+                    return persisted as OverlayState;
+
+                const origin = canvasOrigin(
+                    useInfoStore.getState().info?.canvas,
+                );
+
+                for (const overlay of state.overlays ?? []) {
+                    if (!overlay?.position) continue;
+
+                    const canonical = toCanonical(overlay.position, origin);
+
+                    /* Assigned rather than `.set()`: what comes back out of
+                     * idb is a plain object, not a Point - AppOverlay.fromJSON
+                     * is what turns it into one, and that runs after this. */
+                    overlay.position = canonical as Point;
+                }
+
+                return persisted as OverlayState;
+            },
             storage: {
                 getItem: async (name: string) => {
                     const value = await get(name, store);

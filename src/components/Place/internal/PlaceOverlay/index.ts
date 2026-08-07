@@ -1,5 +1,11 @@
 import { FederatedPointerEvent, Point, Sprite } from "pixi.js";
-import { OverlayViewMode, useOverlayStore, type OverlayState } from "@stores";
+import {
+    OverlayViewMode,
+    useInfoStore,
+    useOverlayStore,
+    type OverlayState,
+} from "@stores";
+import { canvasOrigin, toCanonical, toLocal } from "@utils";
 import type { Viewport } from "pixi-viewport";
 import { applyViewportLock } from "../viewportLock";
 import { OverlayDragAvatar } from "./OverlayDragAvatar";
@@ -97,8 +103,22 @@ export class PlaceOverlay extends Sprite {
         this.position.x = Math.round(this.x);
         this.position.y = Math.round(this.y);
 
-        if (this.isCurrent)
-            useOverlayStore.getState().setPosition(this.position);
+        /* The drag worked in local coordinates - that is what the pointer
+         * gives - but the store keeps stencils canonically so they stay on
+         * their artwork across an expansion. This is the write half of that
+         * boundary; `update` below is the read half. */
+        if (this.isCurrent) {
+            const canonical = toCanonical(this.position, this.seasonOrigin());
+
+            useOverlayStore
+                .getState()
+                .setPosition(new Point(canonical.x, canonical.y));
+        }
+    }
+
+    /** The season's canonical origin, for the two conversions below. */
+    private seasonOrigin() {
+        return canvasOrigin(useInfoStore.getState().info?.canvas);
     }
 
     private onPointerMove(ev: FederatedPointerEvent) {
@@ -181,7 +201,13 @@ export class PlaceOverlay extends Sprite {
             this.sprite.alpha = 0;
         } else curr.opacity && (this.sprite.alpha = curr.opacity / 100);
         if (curr.position) {
-            this.position = curr.position;
+            /* Stored canonical, drawn local. Converted on every sync rather
+             * than migrated once, which is what makes an expansion arriving
+             * while the page is open a no-op here: the origin moves, the next
+             * sync puts the stencil back on its artwork. */
+            const local = toLocal(curr.position, this.seasonOrigin());
+
+            this.position.set(local.x, local.y);
         }
         this.loaded = true;
         if (this.loaded) this.sprite.show();
@@ -258,7 +284,26 @@ export class PlaceOverlay extends Sprite {
         this.addChild(this.editModeSprite);
         this.addChild(this.buttonGroup);
 
-        this.unsubscribe = useOverlayStore.subscribe(this.update);
+        const unsubOverlays = useOverlayStore.subscribe(this.update);
+
+        /* An expansion moves the origin without touching the overlay store, so
+         * without this the stencil would keep drawing at the old local
+         * position until something unrelated happened to nudge the store -
+         * i.e. the exact failure this whole change is about, just deferred. */
+        const unsubInfo = useInfoStore.subscribe((state, previous) => {
+            if (
+                state.info?.canvas.originX === previous.info?.canvas.originX &&
+                state.info?.canvas.originY === previous.info?.canvas.originY
+            )
+                return;
+
+            this.update(useOverlayStore.getState());
+        });
+
+        this.unsubscribe = () => {
+            unsubOverlays();
+            unsubInfo();
+        };
     }
 
     /**

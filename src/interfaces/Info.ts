@@ -20,6 +20,22 @@ export type CanvasAnchor = (typeof CANVAS_ANCHORS)[number];
 export interface CanvasSize {
     width: number;
     height: number;
+
+    /**
+     * Where the canvas' local (0, 0) sits relative to the season's *canonical*
+     * (0, 0) - `canonical = local - origin`.
+     *
+     * An expansion grows the canvas around the existing artwork, so unless it
+     * was anchored top-left every pixel changes its (x, y) without the art
+     * having moved. Anything kept past that moment - a shared link, a saved
+     * stencil - has to be stored canonically and converted for display. See
+     * `src/utils/canonical.ts`.
+     *
+     * Optional, and read through `canvasOrigin()`: an older backend omits
+     * them, and a season that has never been expanded means zero either way.
+     */
+    originX?: number;
+    originY?: number;
 }
 
 export interface GameInfo {

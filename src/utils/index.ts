@@ -1,3 +1,4 @@
+export * from "./canonical";
 export * from "./dateTimeInput";
 export * from "./gameStatus";
 export * from "./history";

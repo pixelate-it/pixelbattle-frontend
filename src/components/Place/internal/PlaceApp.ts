@@ -2,9 +2,20 @@ import { Application } from "pixi.js";
 import { Viewport } from "pixi-viewport";
 import type { RefObject } from "preact";
 import { clamp, debounce, type DebouncedFunction } from "es-toolkit";
-import { usePickerStore, usePlaceStore, type PlaceState } from "@stores";
+import {
+    useInfoStore,
+    usePickerStore,
+    usePlaceStore,
+    type PlaceState,
+} from "@stores";
 import type { AppImage } from "@classes";
-import { readViewParams, writeViewParams } from "@utils";
+import {
+    canvasOrigin,
+    readViewParams,
+    toCanonical,
+    toLocal,
+    writeViewParams,
+} from "@utils";
 import { bus } from "@utils/events";
 import { PlaceContainer } from "./PlaceContainer";
 import { applyViewportLock } from "./viewportLock";
@@ -168,12 +179,26 @@ export class PlaceApp {
          * to the canvas so a stale link from a smaller season - or a hand-typed
          * one - still lands somewhere real instead of off in empty space. */
         const shared = readViewParams(window.location.search);
-        const center = shared
+
+        /* The link carries canonical coordinates, so it keeps pointing at the
+         * same artwork after an expansion moves it. Converted first and
+         * clamped second: a canonical coordinate is legitimately negative for
+         * anything in space an expansion added on the left or top, and
+         * clamping before the conversion would fold that onto zero and drop
+         * the camera in the corner. */
+        const local = shared
+            ? toLocal(
+                  shared,
+                  canvasOrigin(useInfoStore.getState().info?.canvas),
+              )
+            : null;
+
+        const center = local
             ? {
                   // +0.5 centres the camera on the tile itself rather than on
                   // its top-left corner.
-                  x: clamp(shared.x, 0, size.x - 1) + 0.5,
-                  y: clamp(shared.y, 0, size.y - 1) + 0.5,
+                  x: clamp(local.x, 0, size.x - 1) + 0.5,
+                  y: clamp(local.y, 0, size.y - 1) + 0.5,
               }
             : { x: size.x / 2, y: size.y / 2 };
 
@@ -201,13 +226,24 @@ export class PlaceApp {
             const size = usePlaceStore.getState().image?.size;
             if (!size) return;
 
-            const view = {
+            /* Clamped in local coordinates - the camera is always somewhere on
+             * the canvas that exists - and converted to canonical only on the
+             * way into the URL, which is where the value has to outlive the
+             * current size. */
+            const local = {
                 x: clamp(Math.floor(center.x), 0, size.x - 1),
                 y: clamp(Math.floor(center.y), 0, size.y - 1),
-                zoom: this.viewport.scale.x,
             };
 
-            const next = writeViewParams(view, window.location.search);
+            const canonical = toCanonical(
+                local,
+                canvasOrigin(useInfoStore.getState().info?.canvas),
+            );
+
+            const next = writeViewParams(
+                { ...canonical, zoom: this.viewport.scale.x },
+                window.location.search,
+            );
             if (next === window.location.search) return;
 
             /* The entry's own state is carried through rather than cleared.
@@ -237,13 +273,23 @@ export class PlaceApp {
         bus.on("place:sync_url", sync);
     }
 
-    /** The current camera position, for the "copy link" control. */
+    /**
+     * The current camera position, for the "copy link" control.
+     *
+     * Canonical, like everything else that goes into a URL - the control feeds
+     * it straight to `viewParamsUrl`, and a link is worth nothing if it stops
+     * pointing at the same artwork after the next expansion.
+     */
     public get view() {
         const center = this.viewport.center;
 
+        const canonical = toCanonical(
+            { x: Math.floor(center.x), y: Math.floor(center.y) },
+            canvasOrigin(useInfoStore.getState().info?.canvas),
+        );
+
         return {
-            x: Math.floor(center.x),
-            y: Math.floor(center.y),
+            ...canonical,
             zoom: this.viewport.scale.x,
         };
     }

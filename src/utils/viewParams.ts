@@ -3,9 +3,22 @@ import { round } from "es-toolkit";
 /**
  * The shareable camera position: `?x=6&y=6&zoom=12`.
  *
- * `x`/`y` are canvas pixel coordinates (the tile the camera is centred on),
- * `zoom` is the viewport scale. Kept pure so both the reader and the writer can
- * be unit-tested without a Pixi viewport.
+ * `x`/`y` are **canonical** canvas coordinates (see `@utils/canonical`) - the
+ * tile the camera is centred on, named in a way that survives an expansion.
+ * The local coordinate that names the same tile changes whenever the canvas
+ * grows around the artwork, and a link that stops pointing at what it was
+ * shared for is worse than no link. Callers convert on both sides; this module
+ * only moves numbers in and out of a query string.
+ *
+ * Deliberately still `x`/`y` rather than a new pair of keys. Before a season's
+ * first expansion the origin is zero and the two readings are identical, so
+ * every link in the wild today is already a correct canonical one - the change
+ * only has to land before the next expansion, and then no migration exists to
+ * get wrong.
+ *
+ * Negative values are legal: anything in space an expansion added on the left
+ * or top sits before the origin. `zoom` is the viewport scale. Kept pure so
+ * both the reader and the writer can be unit-tested without a Pixi viewport.
  */
 export interface ViewParams {
     x: number;

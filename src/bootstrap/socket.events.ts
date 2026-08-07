@@ -61,6 +61,12 @@ bus.on("socket:state", (state) => {
                     canvas: {
                         width: state.canvas!.width,
                         height: state.canvas!.height,
+                        /* Carried on the same payload as the size, and it has
+                         * to be: an expansion changes both at once, and a
+                         * stencil converted against a stale origin is exactly
+                         * as wrong as one never converted at all. */
+                        originX: state.canvas!.originX,
+                        originY: state.canvas!.originY,
                     },
                 }),
             },

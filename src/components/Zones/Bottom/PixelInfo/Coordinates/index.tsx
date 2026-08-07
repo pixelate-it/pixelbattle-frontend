@@ -1,7 +1,12 @@
 import { Point } from "pixi.js";
-import { useNotificationsStore } from "@stores";
+import { useInfoStore, useNotificationsStore } from "@stores";
 import { useTranslation } from "@hooks";
-import { readViewParams, viewParamsUrl } from "@utils";
+import {
+    canvasOrigin,
+    readViewParams,
+    toCanonical,
+    viewParamsUrl,
+} from "@utils";
 import styles from "./index.module.css";
 
 export function Coordinates({
@@ -29,12 +34,17 @@ export function Coordinates({
     const share = async () => {
         const zoom = readViewParams(window.location.search)?.zoom;
 
+        /* `coordinates` is where the pixel is on the canvas right now; the
+         * link has to name where it is in the artwork, or the next expansion
+         * quietly re-points it at whatever moved into that slot. */
+        const canonical = toCanonical(
+            coordinates,
+            canvasOrigin(useInfoStore.getState().info?.canvas),
+        );
+
         try {
             await navigator.clipboard.writeText(
-                viewParamsUrl(
-                    { x: coordinates.x, y: coordinates.y, zoom },
-                    window.location,
-                ),
+                viewParamsUrl({ ...canonical, zoom }, window.location),
             );
 
             notify({
