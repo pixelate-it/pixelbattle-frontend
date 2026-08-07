@@ -101,7 +101,7 @@ async function doFetchImage(
                  * would redraw into a canvas nothing is rendering any more. */
                 const current = get().image ?? image;
 
-                // AppImage sizes its backing canvas once, at construction, and
+                // AppImage sizes its pixel buffer once, at construction, and
                 // update() redraws within those bounds - so a canvas that grew
                 // (an admin expansion) would be silently cropped. Build a fresh
                 // AppImage at the new dimensions and swap it in instead;
