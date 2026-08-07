@@ -1,4 +1,9 @@
-import { FederatedPointerEvent, Point, Sprite } from "pixi.js";
+import {
+    Container,
+    FederatedPointerEvent,
+    Point,
+    type DestroyOptions,
+} from "pixi.js";
 import {
     OverlayViewMode,
     useInfoStore,
@@ -19,7 +24,18 @@ import { OverlaySprite } from "./OverlaySprite";
  * any magnification. */
 const PRESS_SLOP = 0.75;
 
-export class PlaceOverlay extends Sprite {
+/**
+ * One stencil: the picture, the "being moved" chrome, and the gestures that
+ * position it.
+ *
+ * A Container and not a Sprite. It never had a texture of its own - the picture
+ * is `this.sprite` - so all it did with its Sprite-ness was carry children,
+ * which Pixi 8 deprecates on a Sprite. Hit testing is unaffected: a Sprite on
+ * the empty texture measures nothing, so the press was already landing on
+ * `this.sprite` and bubbling up to the listeners here, and a plain Container
+ * has no `containsPoint` to test against either.
+ */
+export class PlaceOverlay extends Container {
     id: number;
     loaded = false;
     private dragging = false;
@@ -312,7 +328,7 @@ export class PlaceOverlay extends Sprite {
      * Left attached, a removed overlay's sprite kept running update() (and
      * rebuilding textures) on every store change for the life of the page.
      */
-    public override destroy(options?: Parameters<Sprite["destroy"]>[0]) {
+    public override destroy(options?: DestroyOptions) {
         this.unsubscribe?.();
         this.unsubscribe = null;
 

@@ -1,4 +1,4 @@
-import { Sprite, Texture } from "pixi.js";
+import { Container, Sprite, Texture } from "pixi.js";
 import { OverlayDragArrows } from "./OverlayDragArrows";
 
 /**
@@ -14,8 +14,12 @@ import { OverlayDragArrows } from "./OverlayDragArrows";
  * transparent background, where nothing else covers it. Sizing it correctly
  * would have laid 50% black over the full width of a square stencil on top of
  * the 75% here, burying the artwork being positioned - so it is gone instead.
+ *
+ * A Container and not a Sprite: it draws nothing itself, it only groups the
+ * backdrop and the icon. Pixi 8 deprecates adding children to a Sprite, and
+ * this was one of the two places still doing it.
  */
-export class OverlayDragAvatar extends Sprite {
+export class OverlayDragAvatar extends Container {
     background = new Sprite(Texture.WHITE);
     arrows: OverlayDragArrows;
 
