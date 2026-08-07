@@ -146,6 +146,10 @@ export class PlacePointer extends Container {
 
     public hover(point: Point) {
         const { cursorMode } = useSettingsStore.getState();
+        /* Whether this is the pointer arriving on the canvas rather than
+         * moving across it - see the snap below. */
+        const arriving = !this.hovering;
+
         this.hovering = true;
         this.visible = cursorMode === "hidden" ? false : true;
 
@@ -154,6 +158,19 @@ export class PlacePointer extends Container {
         // this.position.set(point.x + 0.5, point.y + 0.5);
         this.targetPosition.set(point.x + 0.5, point.y + 0.5);
         this.scale.set(config.hover.scale);
+
+        /* The smooth cursor is only smooth for a journey the player can see.
+         * Its position survives going out - nothing moves it while it is
+         * hidden - so coming back anywhere else on the canvas had it fly in
+         * from wherever it was left, across artwork the pointer never crossed,
+         * and the first moments after re-entering were spent watching it
+         * catch up. The same jump opened the page: the marker starts at the
+         * world's corner and the first hover is the trip out of it.
+         *
+         * So an arrival is placed rather than animated. Every move after it is
+         * a move the pointer really made, and those are what the easing is
+         * for. */
+        if (arriving) this.position.copyFrom(this.targetPosition);
 
         if (usePlaceStore.getState().image === null) {
             return;
