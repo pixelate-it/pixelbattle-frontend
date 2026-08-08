@@ -1,9 +1,15 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { Point } from "pixi.js";
 import type { AppColor, AppImage } from "@classes";
-import type { GameInfo } from "@interfaces";
+import type { GameInfo, ProfileInfo } from "@interfaces";
 import { GameStatus } from "@interfaces";
-import { useInfoStore, usePlaceStore, useTimeTravelStore } from "@stores";
+import {
+    useCooldownStore,
+    useInfoStore,
+    usePlaceStore,
+    useProfileStore,
+    useTimeTravelStore,
+} from "@stores";
 import { bus } from "@utils/events";
 
 // Registers the handlers under test on the bus (side-effect-only module).
@@ -138,5 +144,97 @@ describe("socket:batch (moderator rollback)", () => {
         expect(() =>
             bus.emit("socket:batch", { pixels: [{ id: 5, color: 0xff0000 }] }),
         ).not.toThrow();
+    });
+});
+
+describe("socket:user", () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+        useCooldownStore.setState({
+            progress: 0,
+            reqId: 0,
+            until: 0,
+            lastFrameAt: 0,
+        });
+        useProfileStore.setState({
+            user: { banned: null } as ProfileInfo,
+        });
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    it("starts the countdown a reconnecting client is still owed", () => {
+        const now = Date.now();
+
+        bus.emit("socket:user", {
+            cooldownUntil: BigInt(now + 3000),
+            serverNow: BigInt(now),
+        });
+
+        expect(useCooldownStore.getState().hasCooldown()).toBe(true);
+        expect(useCooldownStore.getState().until).toBe(now + 3000);
+    });
+
+    /* The deadline is in the server's clock, so it is only meaningful next to
+     * the timestamp it arrived with - a few seconds of skew either way is
+     * ordinary, and taking it as an instant would invent or erase a wait. */
+    it("reads the connect deadline relative to the server's clock", () => {
+        const now = Date.now();
+        const serverNow = now + 5_000;
+
+        bus.emit("socket:user", {
+            cooldownUntil: BigInt(serverNow + 500),
+            serverNow: BigInt(serverNow),
+        });
+
+        expect(useCooldownStore.getState().until).toBe(now + 500);
+    });
+
+    /* Not authoritative: it describes what the server knew at connect time,
+     * which may predate a placement this tab has already made. */
+    it("does not let the connect deadline shorten a running countdown", () => {
+        const now = Date.now();
+        useCooldownStore.getState().sync(now + 3000);
+
+        bus.emit("socket:user", {
+            cooldownUntil: BigInt(now + 500),
+            serverNow: BigInt(now),
+        });
+
+        expect(useCooldownStore.getState().until).toBe(now + 3000);
+    });
+
+    it("leaves a ban alone when the payload only carries a cooldown", () => {
+        useProfileStore.setState({
+            user: { banned: "123" } as ProfileInfo,
+        });
+
+        bus.emit("socket:user", {
+            cooldownUntil: BigInt(Date.now() + 1000),
+            serverNow: BigInt(Date.now()),
+        });
+
+        expect(useProfileStore.getState().user?.banned).toBe("123");
+    });
+
+    /* Zero is how BanService's sweep announces an expiry. It has to clear the
+     * ban and not become the string "0", which `isBanned()` reads as truthy -
+     * that left the player banned in the UI for the rest of the session. */
+    it("clears the ban when the server reports it expired", () => {
+        useProfileStore.setState({
+            user: { banned: "123" } as ProfileInfo,
+        });
+
+        bus.emit("socket:user", { banned: 0n });
+
+        expect(useProfileStore.getState().user?.banned).toBeNull();
+        expect(useProfileStore.getState().isBanned()).toBe(false);
+    });
+
+    it("records a ban the server reports", () => {
+        bus.emit("socket:user", { banned: 456n });
+
+        expect(useProfileStore.getState().user?.banned).toBe("456");
+        expect(useProfileStore.getState().isBanned()).toBe(true);
     });
 });
