@@ -16,6 +16,20 @@ export interface PixelInfo {
               role: UserRole;
           })
         | null;
+    /**
+     * Set instead of `author` when a game mode painted this pixel.
+     *
+     * Optional so this can deploy either way round: an older server never
+     * sends it, and a mode's pixel simply reads as unauthored - which is what
+     * it did before there were modes.
+     */
+    system?: {
+        id: string;
+        /** The mode's own name, in Russian - run it through `t()`. */
+        name: string;
+        /** 0x00RRGGBB, from the mode's manifest. */
+        accent: number;
+    } | null;
     color: number;
     tag:
         | (BaseResponse & {

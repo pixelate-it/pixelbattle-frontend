@@ -14,7 +14,6 @@
     "У курсора": "At cursor",
     "Очистить": "Clear",
     "Язык": "Language",
-
     "Установить пиксель": "Place pixel",
     "Добавить цвет пикселя": "Pick pixel color",
     "Открыть профиль по пикселю": "Open pixel author profile",
@@ -22,42 +21,33 @@
     "Начать/Закончить снимок холста": "Start/finish canvas snapshot",
     "Закрепить положение холста": "Lock canvas position",
     "Отключить снимок холста": "Disable canvas snapshot",
-
     "Сбросить": "Reset",
     "Не назначена": "Not assigned",
-
     "Об игре": "About the game",
     "Онлайн": "Online",
     "Кулдаун": "Cooldown",
     "Размер": "Size",
-
     "YouTube канал Pixelate It!": "Pixelate It! YouTube channel",
     "Discord-сервер Pixelate It!": "Pixelate It! Discord server",
     "Страница помощи": "Help page",
-
     "Страница не найдена": "Page not found",
     "Возможно вы перешли по неправильному адресу": "You may have followed a broken link",
     "Вернуться на главную": "Back to home",
-
     "Правила": "Rules",
     "Запрещены боты, NSFW-контент, символы ненависти (свастика, «Z» и т.п.) и ссылки не из разрешённого списка.": "Bots, NSFW content, hate symbols (swastika, the \"Z\" symbol, etc.), and links outside the approved list are all prohibited.",
     "Подробные правила": "Full rules",
-
     "Трафареты": "Overlays",
     "Удалить трафарет (удерживайте — удалить все)": "Remove overlay (hold to remove all)",
     "Режим одного трафарета": "Single overlay mode",
     "Режим всех трафаретов": "All overlays mode",
     "Трафареты скрыты": "Overlays hidden",
-
     "Координаты": "Coordinates",
     "X координата": "X coordinate",
     "Y координата": "Y coordinate",
     "Прозрачность": "Opacity",
-
     "Перетащите изображение": "Drop an image here",
     "или": "or",
     "Выберите файл": "Choose a file",
-
     "Снимок холста": "Canvas snapshot",
     "Выделить область": "Select area",
     "Закончить выделение": "Finish selection",
@@ -73,12 +63,10 @@
     "На аватарку": "Set as avatar",
     "Множитель масштаба": "Scale multiplier",
     "Кратно": "Multiplier",
-
     "Пусто": "Empty",
     "Загрузка...": "Loading...",
     "Без автора": "No author",
     "до {{date}}": "before {{date}}",
-
     "Удалить выбранный цвет": "Delete selected color",
     "Открыть профиль автора": "Open author profile",
     "Закрепить позицию холста": "Lock canvas position",
@@ -86,14 +74,12 @@
     "Готово": "Done",
     "Отмена": "Cancel",
     "Добавить цвет": "Add color",
-
     "Профиль": "Profile",
     "Войти в аккаунт": "Log in",
     "Вход в аккаунт": "Log in",
     "Поиск игроков": "Search players",
     "Поиск": "Search",
     "Настройки": "Settings",
-
     "Для начала...": "Before we begin...",
     "Я согласен с": "I agree to the",
     "Политикой конфиденциальности": "Privacy Policy",
@@ -101,11 +87,9 @@
     "Условиями использования": "Terms of Use",
     "Правилами PixelBattle": "PixelBattle Rules",
     "Войти": "Log in",
-
     "Поиск...": "Searching...",
     "Никого не найдено": "No one found",
     "Минимум 2 символа": "At least 2 characters",
-
     "1 день": "1 day",
     "3 дня": "3 days",
     "7 дней": "7 days",
@@ -117,9 +101,7 @@
     "Срок": "Duration",
     "Свой срок (дни)": "Custom duration (days)",
     "Забанить": "Ban",
-
     "Подтвердить": "Confirm",
-
     "Не удалось загрузить профиль": "Failed to load profile",
     "академия модерации": "moderation academy",
     "модератор": "moderator",
@@ -135,13 +117,10 @@
     "Выйти из аккаунта": "Log out",
     "Блокировка пользователя": "Ban user",
     "Разбанить": "Unban",
-
     "Неизвестная ошибка (С)": "Unknown error (S)",
     "Не удалось поставить пиксель (С)": "Couldn't place the pixel (S)",
     "Попробуйте ещё раз": "Please try again",
-
     "Технические неполадки": "Technical difficulties",
-
     "Кулдаун активен (С)": "Cooldown active (S)",
     "Подождите пару секунд": "Please wait a few seconds",
     "Рейт лимит (С)": "Rate limit (S)",
@@ -174,10 +153,8 @@
     "Кнопка уже зарегистрирована": "Key already assigned",
     "Не удалось вернуться в настоящее": "Couldn't return to the present",
     "На холсте всё ещё прошлое — обновите страницу": "The canvas is still showing the past — reload the page",
-
     "Слишком большое изображение": "Image too large",
     "Размер изображения больше игрового поля": "The image is larger than the game field",
-
     "Никнейм занят (С)": "Username taken (S)",
     "Придумайте другой": "Please pick another one",
     "Неверная область (С)": "Invalid selection (S)",
@@ -237,7 +214,6 @@
     "Создать новый можно будет {{time}}": "You'll be able to found another one {{time}}",
     "Неверная дата": "Invalid date",
     "Проверьте даты начала и конца": "Check the start and end dates",
-
     "изменить": "edit",
     "Изменить никнейм": "Change username",
     "Изменить никнейм игрока": "Change this player's username",
@@ -246,10 +222,7 @@
     "Минимум 3 символа": "At least 3 characters",
     "Максимум 16 символов": "At most 16 characters",
     "Только латиница, цифры, точка, дефис и подчёркивание": "Latin letters, digits, dot, dash and underscore only",
-    "Сохранить": "Save",
     "Сохранение...": "Saving...",
-    "Отмена": "Cancel",
-
     "Панель управления": "Control panel",
     "Доступ закрыт": "Access denied",
     "Эта страница доступна только администраторам": "This page is for administrators only",
@@ -257,7 +230,6 @@
     "Текущая игра": "Current game",
     "Статус": "Status",
     "Холст": "Canvas",
-    "Онлайн": "Online",
     "Начало": "Starts",
     "Конец": "Ends",
     "не задан": "not set",
@@ -296,22 +268,17 @@
     "Игра запланирована": "Game scheduled",
     "Событие появится в Discord": "The event will show up in Discord",
     "Отменить": "Cancel",
-    "мс": "ms",
-
     "Закрыть": "Close",
     "Срок в днях — целое число, не меньше 1": "A term in days must be a whole number, at least 1",
-
     "1 час": "1 hour",
     "3 часа": "3 hours",
     "6 часов": "6 hours",
     "12 часов": "12 hours",
     "24 часа": "24 hours",
-
     "Скопировать ссылку на этот пиксель": "Copy a link to this pixel",
     "Ссылка скопирована": "Link copied",
     "Она откроет холст на этом пикселе": "It opens the canvas on this pixel",
     "Не удалось скопировать": "Couldn't copy",
-
     "Удалить аватар": "Remove avatar",
     "Удалить аватар игрока": "Remove this player's avatar",
     "Удаление аватара": "Removing the avatar",
@@ -322,11 +289,9 @@
     "Аватар удалён": "Avatar removed",
     "Вы можете выбрать новый на холсте": "You can pick a new one from the canvas",
     "Аватар игрока сброшен": "The player's avatar has been reset",
-
     "разработчик": "developer",
     "спонсор": "sponsor",
     "активный игрок": "active player",
-
     "Утилиты": "Tools",
     "История": "History",
     "Сезон идёт": "The season is running",
@@ -356,7 +321,6 @@
     "Без тега": "Untagged",
     "Не удалось загрузить теги": "Couldn't load tags",
     "Не удалось загрузить тег": "Couldn't load this tag",
-
     "Обзор": "Overview",
     "Участники": "Members",
     "Участников": "Members",
@@ -367,7 +331,6 @@
     "Вступление": "Joining",
     "Свободное": "Open",
     "По заявке": "By request",
-
     "Вступить": "Join",
     "Подать заявку": "Request to join",
     "Отозвать заявку": "Cancel request",
@@ -378,11 +341,9 @@
     "Заявка отозвана": "Request withdrawn",
     "Войдите, чтобы вступить в тег": "Sign in to join a tag",
     "Передайте тег другому участнику или распустите его, чтобы выйти": "Transfer the tag to another member or disband it to leave",
-
     "Пока никого нет": "Nobody here yet",
     "Исключить": "Kick",
     "{{name}} исключён": "{{name}} was kicked",
-
     "Нет заявок": "No pending requests",
     "Принять": "Accept",
     "Отклонить": "Reject",
@@ -390,7 +351,6 @@
     "Заявка отклонена": "Request rejected",
     "Неизвестный игрок": "Unknown player",
     "Игрок уже состоит в другом теге": "That player already belongs to another tag",
-
     "Цвет": "Color",
     "Настройки сохранены": "Settings saved",
     "Способ вступления изменён": "Joining mode changed",
@@ -399,17 +359,14 @@
     "Тег распущен": "Tag disbanded",
     "Тег будет распущен, а все участники исключены. Это действие необратимо.": "The tag will be disbanded and all members removed. This cannot be undone.",
     "Распустить": "Disband",
-
     "Найти тег": "Find a tag",
     "Ничего не найдено": "Nothing found",
-
     "Откатить пиксели игрока": "Roll back their pixels",
     "Забанить и откатить": "Ban and roll back",
     "Считаем...": "Counting...",
     "В этом периоде нет его пикселей": "No pixels of theirs in this period",
     "Будет откачено {{count}} пикс.": "{{count}} px will be rolled back",
-    "Не удалось посчитать \u2014 попробуйте ещё раз": "Could not count \u2014 try again",
-
+    "Не удалось посчитать — попробуйте ещё раз": "Could not count — try again",
     "Ещё не участвовал ни в одном завершённом сезоне": "Has not taken part in a finished season yet",
     "Поставлено": "Placed",
     "Осталось": "Survived",
@@ -418,7 +375,6 @@
     "Место": "Rank",
     "Свернуть": "Show less",
     "Ещё {{count}}": "{{count}} more",
-
     "Первый пиксель": "First pixel",
     "Поставить свой первый пиксель": "Place your first pixel",
     "Сотня": "Century",
@@ -457,7 +413,27 @@
     "Передать": "Transfer",
     "Передача тега": "Transfer tag",
     "{{name}} теперь владелец": "{{name}} is now the owner",
-    "{{name}} станет владельцем тега, а вы \u2014 обычным участником. Вернуть его сможет только новый владелец.": "{{name}} becomes the tag's owner and you become an ordinary member. Only the new owner can hand it back.",
-
-    "Отыграть сезон за команду": "Play a season for a team"
+    "{{name}} станет владельцем тега, а вы — обычным участником. Вернуть его сможет только новый владелец.": "{{name}} becomes the tag's owner and you become an ordinary member. Only the new owner can hand it back.",
+    "Отыграть сезон за команду": "Play a season for a team",
+    "Режимы": "Game modes",
+    "Режимы сезона": "This season's modes",
+    "Набор для нового сезона. Идущей игре режим можно включить отдельно — ниже, в карточке текущего сезона.": "For the new season. A running game can have one switched on separately - below, in the current season's card.",
+    "«Заморозить» — пауза: пиксели остаются за режимом, и включённый снова он продолжит с того же места. «Отпустить» отдаёт пиксели никому: цвета остаются, но продолжить уже не выйдет — режим начнёт заново.": "\"Freeze\" is a pause: the pixels stay the mode's own, so switching it back on picks up where it left off. \"Release\" hands them back to nobody - the colours stay, but there is nothing to resume and the mode starts over.",
+    "Заморозить": "Freeze",
+    "Отпустить": "Release",
+    "Включить": "Switch on",
+    "остановлен": "stopped",
+    "работает": "running",
+    "обязательно": "required",
+    "Режим остановлен": "Mode stopped",
+    "Режим включён": "Mode switched on",
+    "Пикселей отпущено: ": "Pixels released: ",
+    "Пиксели остались как есть": "The pixels are left as they are",
+    "Он подхватит холст таким, какой он сейчас": "It picks the canvas up as it stands",
+    "Ограниченная палитра": "Limited palette",
+    "В этом сезоне доступен только заданный набор цветов. Всё остальное холст не примет.": "Only a fixed set of colours may be placed this season. The canvas refuses anything else.",
+    "Заражение": "Infection",
+    "По холсту расползается заражение: раз в несколько секунд оно занимает соседние пиксели. Чем больше пятно, тем медленнее оно растёт, а когда на сайте никого нет — стоит на месте. Закрасить заражённый пиксель значит вылечить его. Если вывести заражение полностью, через пару минут оно появится заново в случайном месте — так что маленькое пятно выгоднее, чем никакого.": "An infection creeps across the canvas, taking neighbouring pixels every few seconds. The bigger the blot, the slower it grows, and it stands still while nobody is online. Painting over an infected pixel cures it. Clear the infection completely and a fresh one appears somewhere else within a couple of minutes - so a small blot is worth more to you than none at all.",
+    "Энтропия": "Entropy",
+    "Пиксели, которых давно никто не касался, постепенно выцветают к белому. Рисунок, за которым следят, живёт вечно; заброшенный — медленно исчезает. Тронуть пиксель заново достаточно, чтобы отсчёт начался сначала.": "Pixels nobody has touched in a while slowly fade towards white. Art that is looked after lasts forever; art that is abandoned quietly disappears. Touching a pixel again is enough to start its count over."
 }

@@ -127,11 +127,11 @@ export function ModePicker({
                             disabled={disabled}
                             onChange={(value) => onToggle(manifest.id, value)}
                         >
-                            {manifest.name}
+                            {t(manifest.name)}
                         </Checkbox>
 
                         <span className={styles.muted}>
-                            {manifest.description}
+                            {t(manifest.description)}
                         </span>
 
                         {on && (

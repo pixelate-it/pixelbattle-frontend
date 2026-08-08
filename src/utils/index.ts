@@ -10,5 +10,10 @@ export * from "./relativeTime";
 export * from "./RttTracker";
 export * from "./snapshotScale";
 export * from "./tag";
+/* After "./tag", which it delegates to. Leading the barrel with it pulled the
+ * @classes barrel - and through it AppFetch and @config - before the modules
+ * those depend on had initialised, which surfaced as KeyEventType being
+ * undefined half a dozen files away. */
+export * from "./accent";
 export * from "./username";
 export * from "./viewParams";
