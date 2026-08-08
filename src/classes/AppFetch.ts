@@ -7,6 +7,8 @@ import type {
     GameDraft,
     GameEdit,
     GameInfo,
+    ModeManifest,
+    ModeStopBehaviour,
     PixelInfo,
     ProfileInfo,
     ProfilePatch,
@@ -114,6 +116,28 @@ export class AppFetch {
 
     public static cancelGame(id: string): Promise<ScheduledGame> {
         return AppFetch.delete<ScheduledGame>(`/game/${id}`);
+    }
+
+    /**
+     * Every mode this server can run, in the order they apply.
+     *
+     * Fetched rather than bundled even though the manifests are shared source:
+     * the server can be deployed ahead of this build, and then it knows modes
+     * this bundle has never heard of.
+     */
+    public static modeManifests(): Promise<ModeManifest[]> {
+        return AppFetch.get<ModeManifest[]>("/game/modes");
+    }
+
+    /** Stops one mode on the live season. Moderator+. */
+    public static disableMode(
+        id: string,
+        behaviour: ModeStopBehaviour,
+    ): Promise<{ game: ScheduledGame; released: number }> {
+        return AppFetch.delete<{ game: ScheduledGame; released: number }>(
+            `/game/current/modes/${id}`,
+            { behaviour },
+        );
     }
 
     public static expandCanvas(
@@ -323,8 +347,16 @@ export class AppFetch {
         return AppFetch.post("/auth/logout", {}, true);
     }
 
-    private static delete = <T extends object>(url: string) =>
-        AppFetch.fetch<T>({ url, method: "DELETE", withCredentials: true });
+    /* `body` is optional and usually absent, but stopping a mode has to say
+     * what becomes of its pixels, and that is not a path parameter - it is a
+     * choice about the action, not about the thing being acted on. */
+    private static delete = <T extends object>(url: string, body?: unknown) =>
+        AppFetch.fetch<T>({
+            url,
+            method: "DELETE",
+            withCredentials: true,
+            body,
+        });
 
     private static patch = <T extends object>(
         url: string,
