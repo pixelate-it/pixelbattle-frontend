@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { Button, TextField } from "@components";
+import { buildModes, ModePicker, type ModeDraft } from "./ModePicker";
 import { AppFetch } from "@classes";
 import { useInfoStore, useNotificationsStore, useProfileStore } from "@stores";
 import {
@@ -7,6 +8,8 @@ import {
     GameStatus,
     UserRole,
     type CanvasAnchor,
+    type ModeManifest,
+    type ModeStopBehaviour,
     type ScheduledGame,
 } from "@interfaces";
 import { useTranslation } from "@hooks";
@@ -57,6 +60,11 @@ export default function Admin() {
 
     const [schedule, setSchedule] = useState<ScheduledGame[] | null>(null);
     const [pending, setPending] = useState<string | null>(null);
+
+    // Game modes
+    const [manifests, setManifests] = useState<ModeManifest[]>([]);
+    const [draftModes, setDraftModes] = useState<string[]>([]);
+    const [draftModeFields, setDraftModeFields] = useState<ModeDraft>({});
 
     // Game settings
     const [name, setName] = useState("");
@@ -111,6 +119,15 @@ export default function Admin() {
     };
 
     useEffect(loadSchedule, [isAdmin]);
+
+    /* Fetched rather than bundled: the server can be deployed ahead of this
+     * build, and then it runs modes this bundle has never heard of. Public, so
+     * it does not wait on the admin check. */
+    useEffect(() => {
+        AppFetch.modeManifests()
+            .then(setManifests)
+            .catch(() => setManifests([]));
+    }, []);
 
     if (!isInitialized) {
         return <div className={styles.page}>{t("Загрузка...")}</div>;
@@ -239,6 +256,7 @@ export default function Admin() {
                 height: Number(draftHeight),
                 startsAt,
                 endsAt,
+                modes: buildModes(manifests, draftModes, draftModeFields),
             });
 
             setDraftName("");
@@ -248,6 +266,41 @@ export default function Admin() {
                 type: "success",
                 title: t("Игра запланирована"),
                 message: t("Событие появится в Discord"),
+            });
+        });
+
+    /**
+     * Stops one mode on the season that is running right now.
+     *
+     * Confirmed twice over: `release` rewrites every pixel the mode painted,
+     * and neither behaviour can be undone from here. The season keeps the mode
+     * on its record either way - this is a stop, not an edit.
+     */
+    const stopMode = (id: string, behaviour: ModeStopBehaviour) =>
+        run(`mode:${id}`, async () => {
+            const { released } = await AppFetch.disableMode(id, behaviour);
+
+            useInfoStore.setState((prev) =>
+                prev.info
+                    ? {
+                          info: {
+                              ...prev.info,
+                              modes: (prev.info.modes ?? []).map((mode) =>
+                                  mode.id === id
+                                      ? { ...mode, disabledAt: Date.now() }
+                                      : mode,
+                              ),
+                          },
+                      }
+                    : prev,
+            );
+
+            notify({
+                type: "success",
+                title: t("Режим остановлен"),
+                message: released
+                    ? t("Пикселей отпущено: ") + released
+                    : t("Пиксели остались как есть"),
             });
         });
 
@@ -356,6 +409,93 @@ export default function Admin() {
                                 </Button>
                             )}
                         </div>
+
+                        {!!info.modes?.length && (
+                            <>
+                                <h3 className={styles.subtitle}>
+                                    {t("Режимы сезона")}
+                                </h3>
+                                <p className={styles.muted}>
+                                    {t(
+                                        "Режим можно только остановить. «Отпустить» отдаёт его пиксели никому — цвета остаются, но расти они перестают. «Заморозить» не трогает ничего. Отменить нельзя.",
+                                    )}
+                                </p>
+
+                                <ul className={styles.list}>
+                                    {info.modes.map((mode) => {
+                                        const manifest = manifests.find(
+                                            (entry) => entry.id === mode.id,
+                                        );
+                                        const stopped = !!mode.disabledAt;
+
+                                        return (
+                                            <li
+                                                key={mode.id}
+                                                className={styles.item}
+                                            >
+                                                <div
+                                                    className={styles.itemInfo}
+                                                >
+                                                    <strong>
+                                                        {manifest?.name ??
+                                                            mode.id}
+                                                    </strong>
+                                                    <span
+                                                        className={styles.muted}
+                                                    >
+                                                        {stopped
+                                                            ? t("остановлен")
+                                                            : t("работает")}
+                                                    </span>
+                                                </div>
+
+                                                {!stopped &&
+                                                    info.status ===
+                                                        GameStatus.Running && (
+                                                        <div
+                                                            className={
+                                                                styles.actions
+                                                            }
+                                                        >
+                                                            <Button
+                                                                onClick={() =>
+                                                                    stopMode(
+                                                                        mode.id,
+                                                                        "release",
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    pending !==
+                                                                    null
+                                                                }
+                                                            >
+                                                                {t("Отпустить")}
+                                                            </Button>
+                                                            <Button
+                                                                type="danger"
+                                                                onClick={() =>
+                                                                    stopMode(
+                                                                        mode.id,
+                                                                        "freeze",
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    pending !==
+                                                                    null
+                                                                }
+                                                            >
+                                                                {t(
+                                                                    "Заморозить",
+                                                                )}
+                                                            </Button>
+                                                        </div>
+                                                    )}
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </>
+                        )}
                     </>
                 ) : (
                     <p className={styles.muted}>{t("Загрузка...")}</p>
@@ -543,6 +683,33 @@ export default function Admin() {
                         />
                     </label>
                 </div>
+
+                <h3 className={styles.subtitle}>{t("Режимы")}</h3>
+                <p className={styles.muted}>
+                    {t(
+                        "Выбираются только до старта сезона: подключить режим к идущей игре нельзя.",
+                    )}
+                </p>
+
+                <ModePicker
+                    manifests={manifests}
+                    selected={draftModes}
+                    draft={draftModeFields}
+                    disabled={pending !== null}
+                    onToggle={(id, on) =>
+                        setDraftModes((prev) =>
+                            on
+                                ? [...prev, id]
+                                : prev.filter((entry) => entry !== id),
+                        )
+                    }
+                    onField={(id, field, value) =>
+                        setDraftModeFields((prev) => ({
+                            ...prev,
+                            [id]: { ...prev[id], [field]: value },
+                        }))
+                    }
+                />
 
                 <div className={styles.actions}>
                     <Button

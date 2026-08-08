@@ -59,8 +59,53 @@ export interface GameInfo {
      * that has always meant tags were on.
      */
     tagsEnabled?: boolean;
+    /**
+     * Modes this season is played under, with the settings it was scheduled
+     * with. Not the manifests - those are the same for every season and come
+     * from `GET /game/modes`; this is what *this* one chose.
+     *
+     * Optional for the same reason `tagsEnabled` is: an older backend omits it
+     * and that means a plain season.
+     */
+    modes?: GameModeConfig[];
     canvas: CanvasSize;
 }
+
+/** One mode a season runs. `config` is shaped by that mode's schema. */
+export interface GameModeConfig {
+    id: string;
+    config: Record<string, unknown>;
+    /** Set when the mode was stopped mid-season; null while it is running. */
+    disabledAt?: number | null;
+}
+
+/** What a mode is and how it is configured - the same for every season. */
+export interface ModeManifest {
+    id: string;
+    name: string;
+    description: string;
+    traits: string[];
+    configSchema: ModeSchema;
+    defaults: Record<string, unknown>;
+}
+
+export interface ModeSchema {
+    type: "object";
+    required?: string[];
+    properties: Record<string, ModeSchemaField>;
+}
+
+export interface ModeSchemaField {
+    type: "integer" | "number" | "boolean" | "array";
+    minimum?: number;
+    maximum?: number;
+    minItems?: number;
+    maxItems?: number;
+    items?: { type: string; minimum?: number; maximum?: number };
+}
+
+/** What stopping a mode mid-season does with the pixels it painted. */
+export type ModeStopBehaviour = "freeze" | "release";
 
 /** A scheduled/past game as returned by GET /game/schedule. */
 export type ScheduledGame = Omit<GameInfo, "online">;
@@ -72,6 +117,8 @@ export interface GameDraft {
     height?: number;
     startsAt: number;
     endsAt?: number | null;
+    /** Only settable before a season starts - see the backend's PATCH /game. */
+    modes?: { id: string; config?: Record<string, unknown> }[];
 }
 
 export type GameEdit = Partial<{
