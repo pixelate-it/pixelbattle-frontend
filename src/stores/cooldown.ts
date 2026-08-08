@@ -4,11 +4,42 @@ import { useProfileStore } from "./profile";
 import { config } from "@config";
 import { useWebsocketStore } from "./websocket";
 
+export interface SyncOptions {
+    /**
+     * Whether this deadline is allowed to pull the countdown *in* as well as
+     * push it out.
+     *
+     * True only for a message that answers a placement we made - the
+     * correlated pixel ack, or the cooldown error that refused it. Both are
+     * the server's answer about this exact placement, so they are right in
+     * either direction.
+     *
+     * Everything else (a deadline handed over on connect, anything
+     * unsolicited) may only extend. A message that is not an answer cannot
+     * know about a placement still in flight, and believing it would let the
+     * client think it is ready before the server is.
+     *
+     * There is no sequence number guarding a late ack from an *earlier*
+     * placement, because there cannot be one: the client refuses to place
+     * while `hasCooldown()`, so a player has at most one placement
+     * outstanding. Staff bypass the cooldown server-side and are therefore
+     * never sent a deadline at all.
+     */
+    authoritative?: boolean;
+}
+
 export interface CooldownState {
     progress: number;
     reqId: number;
     until: number;
-    totalDuration: number;
+    /**
+     * Clock time `progress` was last advanced to.
+     *
+     * The bar is integrated frame by frame rather than derived from a fixed
+     * span, so it needs to know how much time each step covers - see
+     * `advance`.
+     */
+    lastFrameAt: number;
 
     hasCooldown: () => boolean;
 
@@ -18,17 +49,53 @@ export interface CooldownState {
      * @param serverNow `timestamp` from the same envelope. Given both, the
      * deadline is read as a duration rather than an absolute instant, which is
      * what makes it immune to clock skew between the two machines.
+     * @param options see `SyncOptions.authoritative`.
      */
-    sync: (until: number, serverNow?: number) => void;
+    sync: (until: number, serverNow?: number, options?: SyncOptions) => void;
     cancel: () => void;
     update: () => void;
 }
 
+/** Nothing owed: no deadline, no frame pending, bar at zero. */
+const IDLE = { progress: 0, reqId: 0, until: 0, lastFrameAt: 0 } as const;
+
+/**
+ * `progress` moved forward to `now`, aimed at the deadline currently in force.
+ *
+ *     p += (100 - p) * dt / remaining
+ *
+ * Read it as "cover the same fraction of what is left as this frame is of the
+ * time that was left", which is what makes a deadline that moves show up as a
+ * change of pace instead of a jump: `progress` is never recomputed from a
+ * span, only advanced, so nothing can move it backwards or forwards on its
+ * own.
+ *
+ * While the deadline holds still this is exactly the linear bar it replaces.
+ * With `q = 100 - p` the step is `dq/q = -dt/remaining`, so `q` stays
+ * proportional to `remaining` and `p = 100 * (1 - remaining / total)` - the
+ * old `elapsed / total`, arrived at by integrating rather than by dividing.
+ *
+ * `remaining` is measured from the *previous* frame, not from `now`: the step
+ * covers the interval that just elapsed, and dividing by what is left at the
+ * end of it would overshoot (with the deadline one frame away, any dt would
+ * land the bar on 100%).
+ */
+function advance(state: CooldownState, now: number): number {
+    const remaining = state.until - state.lastFrameAt;
+    if (remaining <= 0) return state.progress;
+
+    // Clamped: a frame that straddles the deadline covers the wait, not more.
+    const dt = Math.min(now - state.lastFrameAt, remaining);
+    if (dt <= 0) return state.progress;
+
+    return Math.min(
+        state.progress + (100 - state.progress) * (dt / remaining),
+        100,
+    );
+}
+
 export const useCooldownStore = create<CooldownState>((set, get) => ({
-    progress: 0,
-    reqId: 0,
-    until: 0,
-    totalDuration: 0,
+    ...IDLE,
     /**
      * Whether a placement is still owed a wait.
      *
@@ -60,12 +127,7 @@ export const useCooldownStore = create<CooldownState>((set, get) => ({
 
         get().sync(Date.now() + duration);
     },
-    // Authoritative correction from the server (the pixel ack's or a
-    // cooldown-rejection error's actual `until` timestamp). Only ever
-    // extends the local countdown, never shortens it - the client must
-    // never believe it's ready to place before the server actually is,
-    // even if its own optimistic guess undershot the real value.
-    sync: (until: number, serverNow?: number) => {
+    sync: (until: number, serverNow?: number, options?: SyncOptions) => {
         /* The server sends absolute epoch ms from its own clock. Comparing
          * that against our Date.now() turns any skew between the two machines
          * into a phantom cooldown correction - a few hundred ms of drift is
@@ -74,46 +136,55 @@ export const useCooldownStore = create<CooldownState>((set, get) => ({
          * and re-anchor it locally. */
         if (serverNow !== undefined) until = Date.now() + (until - serverNow);
 
-        const { reqId, until: currentUntil, totalDuration } = get();
+        const state = get();
+        const now = Date.now();
 
         /* Whether a countdown is still owed, asked of the clock for the same
          * reason `hasCooldown` is. A deadline that ran out while no frames
-         * were being delivered leaves the handle set but `currentUntil` in the
-         * past, and the extend branch below would then grow `totalDuration` by
-         * however long the countdown had already been over - stretching the
-         * bar to span a wait that mostly already happened. */
-        if (currentUntil > Date.now()) {
-            if (until <= currentUntil) return;
+         * were being delivered leaves the handle set but `until` in the past,
+         * and re-aiming at it would resume a countdown that is already over. */
+        if (state.until > now) {
+            if (until === state.until) return;
 
-            /* A countdown is already animating - grow the span rather than
-             * restarting it, so the bar does not snap back to 0%. Note this
-             * still lowers the raw elapsed/total ratio, since elapsed stays
-             * put while the span grows; `update`'s monotonic clamp is what
-             * turns that into a stall instead of a visible rewind. The running
-             * rAF loop picks the new values up next frame. */
+            /* Only an answer to our own placement may shorten (see
+             * SyncOptions). Anything else that comes in short is stale, or
+             * describes a moment before the placement we are waiting on. */
+            if (until < state.until && !options?.authoritative) return;
+
+            // Authoritative, and it says the wait is already over.
+            if (until <= now) {
+                if (state.reqId) cancelAnimationFrame(state.reqId);
+                set(IDLE);
+                return;
+            }
+
+            /* Bring the bar up to now against the deadline that was in force
+             * for that stretch, then re-aim. `progress` carries over
+             * untouched, so the correction is a change of pace and never a
+             * jump - in either direction. The running rAF loop picks the new
+             * deadline up on its next frame. */
             set({
                 until,
-                totalDuration: totalDuration + (until - currentUntil),
+                progress: advance(state, now),
+                lastFrameAt: now,
             });
             return;
         }
 
         /* A countdown that expired unobserved can still have a frame pending
          * against the old deadline. Drop it rather than leaving it to fire
-         * against the new one, which would read a `progress` belonging to the
-         * span that just ended. */
-        if (reqId) cancelAnimationFrame(reqId);
+         * against the new one. */
+        if (state.reqId) cancelAnimationFrame(state.reqId);
 
-        const newTotalDuration = until - Date.now();
-        if (newTotalDuration <= 0) {
-            set({ progress: 0, reqId: 0, until: 0, totalDuration: 0 });
+        if (until <= now) {
+            set(IDLE);
             return;
         }
 
         set({
             until,
-            totalDuration: newTotalDuration,
             progress: 0,
+            lastFrameAt: now,
             reqId: requestAnimationFrame(() => get().update()),
         });
     },
@@ -126,32 +197,23 @@ export const useCooldownStore = create<CooldownState>((set, get) => ({
     cancel: () => {
         const { reqId } = get();
         if (reqId) cancelAnimationFrame(reqId);
-        set({ progress: 0, reqId: 0, until: 0, totalDuration: 0 });
+        set(IDLE);
     },
     update: () => {
-        const { until, totalDuration, reqId, progress: shown } = get();
-        if (!reqId) return;
+        const state = get();
+        if (!state.reqId) return;
 
-        const remaining = until - Date.now();
+        const now = Date.now();
 
-        if (remaining <= 0) {
-            cancelAnimationFrame(reqId);
-            set({ progress: 0, reqId: 0, until: 0, totalDuration: 0 });
+        if (state.until - now <= 0) {
+            cancelAnimationFrame(state.reqId);
+            set(IDLE);
             return;
         }
 
-        const progress = Math.min(
-            ((totalDuration - remaining) / totalDuration) * 100,
-            100,
-        );
-
         set({
-            /* Monotonic within a countdown. When `sync` pushes the deadline
-             * back it grows the span while elapsed time stays put, so the raw
-             * ratio drops and the bar would visibly roll backwards. Holding
-             * the previous value instead makes it pause until real progress
-             * catches up - a stall reads as a stall, a rewind reads as a bug. */
-            progress: Math.max(shown, progress),
+            progress: advance(state, now),
+            lastFrameAt: now,
             reqId: requestAnimationFrame(() => get().update()),
         });
     },

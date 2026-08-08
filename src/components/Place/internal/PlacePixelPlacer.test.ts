@@ -37,7 +37,7 @@ function fakeView() {
 function readyToPlace() {
     // `until`, not `reqId` - the gate is the deadline, so a stale one left by
     // a previous test would keep the next one on cooldown.
-    useCooldownStore.setState({ reqId: 0, until: 0, totalDuration: 0 });
+    useCooldownStore.setState({ reqId: 0, until: 0, lastFrameAt: 0 });
     useProfileStore.setState({
         user: { banned: null } as unknown as ProfileInfo,
     });
@@ -69,7 +69,6 @@ describe("placePixel", () => {
         useCooldownStore.setState({
             reqId: 0,
             until: Date.now() + 1000,
-            totalDuration: 1000,
         });
 
         expect(placePixel(fakeView(), new Point(0, 0))).toBe("Cooldown");
@@ -140,7 +139,6 @@ describe("placePixel", () => {
         useCooldownStore.setState({
             reqId: 1,
             until: Date.now() + 1000,
-            totalDuration: 1000,
         });
         // The rollback runs in the putPixel().catch() handler, which
         // settles on a microtask after this synchronous call returns.
@@ -170,7 +168,6 @@ describe("placePixel", () => {
         const activeCooldown = {
             reqId: 1,
             until: Date.now() + 1000,
-            totalDuration: 1000,
         };
         useCooldownStore.setState(activeCooldown);
         await new Promise((resolve) => setTimeout(resolve, 0));
