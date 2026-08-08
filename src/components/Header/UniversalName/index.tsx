@@ -1,5 +1,6 @@
 import { useLocation } from "preact-iso/router";
 import { Dropdown, Icon, Parameter, type IconProps } from "@components";
+import { Modes } from "./Modes";
 import { GameStatus } from "@interfaces";
 import { useInfoStore, usePlaceStore } from "@stores";
 import { useTranslation } from "@hooks";
@@ -71,20 +72,27 @@ export function UniversalName() {
             className={styles.wrapper}
         >
             {isActive && (
-                <div className={styles.params}>
-                    <Parameter
-                        label={t("Кулдаун")}
-                        value={info.info!.cooldown + t("мс")}
-                    />
-                    <Parameter
-                        label={t("Размер")}
-                        value={place.image!.size.x + "x" + place.image!.size.y}
-                    />
-                    {/* <Parameter
-                        label="Онлайн"
-                        value={info.info!.online.toString()}
-                    /> */}
-                </div>
+                <>
+                    <div className={styles.params}>
+                        <Parameter
+                            label={t("Кулдаун")}
+                            value={info.info!.cooldown + t("мс")}
+                        />
+                        <Parameter
+                            label={t("Размер")}
+                            value={
+                                place.image!.size.x + "x" + place.image!.size.y
+                            }
+                        />
+                        {/* <Parameter
+                            label="Онлайн"
+                            value={info.info!.online.toString()}
+                        /> */}
+                    </div>
+                    {/* Draws nothing on a season without modes, so an ordinary
+                        season's dropdown is unchanged. */}
+                    <Modes />
+                </>
             )}
             <div className={styles.icons}>
                 {Object.entries(config.media).map(([name, [href, title]]) => (

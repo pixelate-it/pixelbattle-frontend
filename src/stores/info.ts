@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { AppFetch } from "@classes";
 import { GameStatus, type GameInfo } from "@interfaces";
+import { useModesStore } from "./modes";
 
 export interface InfoStore {
     info: GameInfo | null;
@@ -46,6 +47,12 @@ export const useInfoStore = create<InfoStore>((set, get) => ({
                 info: processedInfo,
                 isLoading: false,
             });
+
+            /* The season's modes ride on this response, and this response is
+             * what a client loads with: a full GameState only goes out when
+             * something changes, so on a quiet season nothing would ever say
+             * what it is being played under. */
+            useModesStore.getState().setScheduled(processedInfo.modes);
 
             return processedInfo;
         } catch (error) {

@@ -1,6 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { AppFetch } from "@classes";
-import type { ModeManifest } from "@interfaces";
+import { useModesStore } from "@stores";
 import { useDocumentTitle, useTranslation } from "@hooks";
 import { accentColor } from "@utils";
 import styles from "./index.module.css";
@@ -27,22 +26,20 @@ interface ModeViewProps {
  * the server.
  */
 export function ModeView({ id, name, accent }: ModeViewProps) {
-    const [manifest, setManifest] = useState<ModeManifest | null>(null);
-    const [loading, setLoading] = useState(true);
+    const modes = useModesStore();
+    const manifest = modes.manifest(id);
+    const [loading, setLoading] = useState(!manifest);
     const { t } = useTranslation();
 
     useDocumentTitle(t(name));
 
+    /* Through the store rather than straight at the API: the header names the
+     * season's modes off the same list, and the two asking separately was two
+     * requests for one answer that does not change. */
     useEffect(() => {
         let cancelled = false;
 
-        AppFetch.modeManifests()
-            .then((manifests) => {
-                if (cancelled) return;
-                setManifest(manifests.find((entry) => entry.id === id) ?? null);
-            })
-            .catch(() => {})
-            .finally(() => !cancelled && setLoading(false));
+        modes.fetchManifests().finally(() => !cancelled && setLoading(false));
 
         return () => {
             cancelled = true;

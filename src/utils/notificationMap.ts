@@ -230,6 +230,14 @@ export const ConnectionNotificationMap: NotificationMap = {
         title: "Необходимо авторизоваться (С)",
         message: "Вы не вошли в дискорд аккаунт",
     },
+    /* A season running the palette mode. The refusal carries the allowed set
+     * and the client resyncs from it, so by the time this is read the bar
+     * already shows the right colours - the toast is only there to say that
+     * this is why the pixel did not land. */
+    [ErrorCode.PIXEL_COLOR_NOT_ALLOWED]: {
+        title: "Цвет вне палитры (С)",
+        message: "В этом сезоне можно ставить только цвета из палитры",
+    },
 };
 
 export const ClientNotificationMap: NotificationMap = {

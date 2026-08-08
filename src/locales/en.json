@@ -446,5 +446,10 @@
     "Они подхватят холст таким, какой он сейчас": "They pick the canvas up as it stands",
     "Режим подхватит холст таким, какой он сейчас — как после перезапуска сервера. Правила при этом меняются под всеми, кто играет.": "The mode picks the canvas up as it stands, exactly as it would after a server restart. It does change the rules under everybody currently playing.",
     "Сезон идёт без режимов.": "This season is running without modes.",
-    "Описание режима": "About this mode"
+    "Описание режима": "About this mode",
+    "Режимы сезона": "Season modes",
+    "вспышка через": "outbreak in",
+    "Палитра сезона": "The season's palette",
+    "Цвет вне палитры (С)": "Colour is not in the palette (S)",
+    "В этом сезоне можно ставить только цвета из палитры": "Only colours from the season's palette can be placed"
 }

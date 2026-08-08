@@ -79,6 +79,28 @@ export interface GameModeConfig {
     disabledAt?: number | null;
 }
 
+/**
+ * What one of the season's modes is doing right now.
+ *
+ * The socket's half of the picture: `GameModeConfig` is what the season was
+ * scheduled with and comes over HTTP, this is what the modes are up to and
+ * rides on every full `GameState`. The list is also the only notice an
+ * already-connected client gets that a mode was switched on or stopped
+ * mid-season - a mode that is running is in it, and one that is not, is not.
+ */
+export interface ModeLiveState {
+    id: string;
+    /** Set by the "palette" mode: the colours this season allows. */
+    palette?: { colors: number[] };
+    /** Set by the "infection" mode. */
+    infection?: {
+        /** Pixels the blot holds - the figure its growth rate is taken from. */
+        infected: number;
+        /** Epoch ms of the next outbreak, or null while the blot is alive. */
+        respawnAt: number | null;
+    };
+}
+
 /** What a mode is and how it is configured - the same for every season. */
 export interface ModeManifest {
     id: string;
