@@ -24,13 +24,18 @@ function navigate(url: string) {
 bus.on("ui:profile_pick", async (point) => {
     const pixel = await AppFetch.getPixel(point);
 
-    /* A game mode painted this one. There is no profile behind it and never
-     * will be, and sending somebody to an empty one tells them nothing about
-     * the purple creeping across their drawing - the mode's own description is
-     * the answer they were after. */
+    /* A game mode painted this one, which the server says outright - not
+     * inferred from a missing author, since that covers a deleted account and
+     * a moderator fill too. There is no profile behind a mode and never will
+     * be, and an empty one told the player nothing about the purple creeping
+     * across their drawing; the mode's own description is what they were
+     * after. */
     if (pixel.system) {
         useModalStore.getState().open(
-            pixel.system.name,
+            /* Static: the card already names the mode, in the mode's own
+               colour. Putting the name in the title too made it the only thing
+               on screen said twice. */
+            "Описание режима",
             h(ModeView, {
                 id: pixel.system.id,
                 name: pixel.system.name,
