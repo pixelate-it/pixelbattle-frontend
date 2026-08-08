@@ -2,7 +2,7 @@ export enum WebSocketStatus {
     CONNECTING,
     ACTIVE,
     CLOSED,
-    ERRORED
+    ERRORED,
 }
 
 export enum WebSocketError {
@@ -12,7 +12,7 @@ export enum WebSocketError {
     PROTOCOL,
     INTERNAL,
     DUPLICATE,
-    RATELIMITED
+    RATELIMITED,
 }
 
 export interface WebSocketState {

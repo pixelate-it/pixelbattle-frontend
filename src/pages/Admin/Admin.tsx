@@ -13,6 +13,7 @@ import {
     type ScheduledGame,
 } from "@interfaces";
 import { useTranslation } from "@hooks";
+import { accentColor } from "@utils";
 import styles from "./index.module.css";
 
 /* datetime-local speaks local wall-clock time with no zone, so the epoch ms
@@ -304,6 +305,32 @@ export default function Admin() {
             });
         });
 
+    /**
+     * Switches a mode on for the season that is running - one that was stopped,
+     * or one it never declared at all.
+     *
+     * Safe because joining a season under way goes through the mode's
+     * `onRecover` rather than its `onStart`: "rebuild yourself from this
+     * canvas" is a question every mode can already answer, since that is what
+     * a restart asks it.
+     */
+    const startMode = (id: string) =>
+        run(`mode:${id}`, async () => {
+            const updated = await AppFetch.enableMode(id);
+
+            useInfoStore.setState((prev) =>
+                prev.info
+                    ? { info: { ...prev.info, modes: updated.modes ?? [] } }
+                    : prev,
+            );
+
+            notify({
+                type: "success",
+                title: t("Режим включён"),
+                message: t("Он подхватит холст таким, какой он сейчас"),
+            });
+        });
+
     const cancelGame = (game: ScheduledGame) =>
         run(`cancel:${game.id}`, async () => {
             await AppFetch.cancelGame(game.id);
@@ -417,7 +444,7 @@ export default function Admin() {
                                 </h3>
                                 <p className={styles.muted}>
                                     {t(
-                                        "Режим можно только остановить. «Отпустить» отдаёт его пиксели никому — цвета остаются, но расти они перестают. «Заморозить» не трогает ничего. Отменить нельзя.",
+                                        "«Заморозить» — пауза: пиксели остаются за режимом, и включённый снова он продолжит с того же места. «Отпустить» отдаёт пиксели никому: цвета остаются, но продолжить уже не выйдет — режим начнёт заново.",
                                     )}
                                 </p>
 
@@ -436,9 +463,17 @@ export default function Admin() {
                                                 <div
                                                     className={styles.itemInfo}
                                                 >
-                                                    <strong>
-                                                        {manifest?.name ??
-                                                            mode.id}
+                                                    <strong
+                                                        style={{
+                                                            color:
+                                                                accentColor(
+                                                                    manifest?.accent,
+                                                                ) ?? undefined,
+                                                        }}
+                                                    >
+                                                        {manifest
+                                                            ? t(manifest.name)
+                                                            : mode.id}
                                                     </strong>
                                                     <span
                                                         className={styles.muted}
@@ -448,6 +483,30 @@ export default function Admin() {
                                                             : t("работает")}
                                                     </span>
                                                 </div>
+
+                                                {stopped &&
+                                                    info.status ===
+                                                        GameStatus.Running && (
+                                                        <div
+                                                            className={
+                                                                styles.actions
+                                                            }
+                                                        >
+                                                            <Button
+                                                                onClick={() =>
+                                                                    startMode(
+                                                                        mode.id,
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    pending !==
+                                                                    null
+                                                                }
+                                                            >
+                                                                {t("Включить")}
+                                                            </Button>
+                                                        </div>
+                                                    )}
 
                                                 {!stopped &&
                                                     info.status ===
@@ -687,7 +746,7 @@ export default function Admin() {
                 <h3 className={styles.subtitle}>{t("Режимы")}</h3>
                 <p className={styles.muted}>
                     {t(
-                        "Выбираются только до старта сезона: подключить режим к идущей игре нельзя.",
+                        "Набор для нового сезона. Идущей игре режим можно включить отдельно — ниже, в карточке текущего сезона.",
                     )}
                 </p>
 

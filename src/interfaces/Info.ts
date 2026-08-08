@@ -85,6 +85,8 @@ export interface ModeManifest {
     name: string;
     description: string;
     traits: string[];
+    /** 0x00RRGGBB. Run through `accentColor` before rendering. */
+    accent: number;
     configSchema: ModeSchema;
     defaults: Record<string, unknown>;
 }

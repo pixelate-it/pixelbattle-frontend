@@ -1,7 +1,7 @@
 import type { PixelInfo } from "@interfaces";
 import { useRelativeTime, useTranslation } from "@hooks";
 import { config } from "@config";
-import { dateLocale, formatDate, tagColor } from "@utils";
+import { accentColor, dateLocale, formatDate, tagColor } from "@utils";
 import styles from "./index.module.css";
 
 export function Info({ info }: { info: PixelInfo | null | "loading" }) {
@@ -41,6 +41,7 @@ export function Info({ info }: { info: PixelInfo | null | "loading" }) {
     }
 
     const author = info.author;
+    const system = info.system;
     const placedAt = info.placedAt;
     /* Defaults to an exact reading so an older backend, which sends placedAt
      * without the flag, still renders "3 часа назад". */
@@ -49,15 +50,23 @@ export function Info({ info }: { info: PixelInfo | null | "loading" }) {
     return (
         <div className={styles.wrapper}>
             <p className={styles.info}>
+                {/* A mode is not a player and must not read as one: same slot,
+                    its own colour, and named rather than left blank. Without
+                    this an infected pixel says "Без автора", which is what a
+                    moderator fill says - a different thing entirely. */}
                 <strong
                     className={styles.author}
                     style={{
-                        "--color": author
-                            ? config.roleColors[author.role]
-                            : null,
+                        "--color": system
+                            ? accentColor(system.accent)
+                            : author
+                              ? config.roleColors[author.role]
+                              : null,
                     }}
                 >
-                    {author?.username ?? t("Без автора")}
+                    {system
+                        ? t(system.name)
+                        : (author?.username ?? t("Без автора"))}
                 </strong>
                 {info.tag && (
                     /* In the team's own color, run through tagColor first -

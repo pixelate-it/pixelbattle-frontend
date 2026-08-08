@@ -130,6 +130,23 @@ export class AppFetch {
     }
 
     /**
+     * Switches a mode on for the live season - adding one it never declared,
+     * or starting one again after it was stopped. Admin+.
+     *
+     * What resuming gives back depends on how it was stopped: after `freeze`
+     * the mode's pixels are still its own and it carries on, after `release`
+     * they belong to nobody and it effectively begins again.
+     */
+    public static enableMode(
+        id: string,
+        config?: Record<string, unknown>,
+    ): Promise<ScheduledGame> {
+        return AppFetch.put<ScheduledGame>(`/game/current/modes/${id}`, {
+            config,
+        });
+    }
+
+    /**
      * Stops one mode on the live season. Moderator+.
      *
      * `behaviour` rides in the query string rather than a body: `baseFetch`
@@ -355,6 +372,14 @@ export class AppFetch {
 
     private static delete = <T extends object>(url: string) =>
         AppFetch.fetch<T>({ url, method: "DELETE", withCredentials: true });
+
+    private static put = <T extends object>(url: string, body: unknown) =>
+        AppFetch.fetch<T>({
+            url,
+            method: "PUT",
+            withCredentials: true,
+            body,
+        });
 
     private static patch = <T extends object>(
         url: string,
