@@ -424,7 +424,14 @@ export class AppWebSocket {
             }
 
             if (op.case === "user") {
-                bus.emit("socket:user", op.value);
+                bus.emit("socket:user", {
+                    ...op.value,
+                    /* The deadline is in the server's clock, so it needs the
+                     * envelope's timestamp alongside it for the same reason
+                     * the ack's does - nothing downstream can re-anchor it
+                     * once the two are separated. */
+                    serverNow: envelope.timestamp,
+                });
             }
 
             if (op.case === "pixel") {
@@ -456,14 +463,20 @@ export class AppWebSocket {
             }
 
             if (payload.value.cooldown) {
-                // Paired with the envelope's own timestamp, so the deadline is
-                // read as "this long from when the server sent it" rather than
-                // as an instant on a clock we do not share.
+                /* Paired with the envelope's own timestamp, so the deadline is
+                 * read as "this long from when the server sent it" rather than
+                 * as an instant on a clock we do not share.
+                 *
+                 * Authoritative: this rides on the correlated ack for the
+                 * placement we just made, so it is the truth about that
+                 * placement in both directions. Our own guess was made before
+                 * the server had a say, and may well have been too long. */
                 useCooldownStore
                     .getState()
                     .sync(
                         Number(payload.value.cooldown.until),
                         Number(envelope.timestamp),
+                        { authoritative: true },
                     );
             }
         }
@@ -497,11 +510,15 @@ export class AppWebSocket {
                 });
 
             if (payload.value.details.case === "cooldown") {
+                // Also authoritative: a refusal names the deadline that
+                // refused us, which is as much an answer about this placement
+                // as an ack is.
                 useCooldownStore
                     .getState()
                     .sync(
                         Number(payload.value.details.value.until),
                         Number(envelope.timestamp),
+                        { authoritative: true },
                     );
             }
 

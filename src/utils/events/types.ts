@@ -29,6 +29,16 @@ export type Events = {
     };
     "socket:user": {
         banned?: bigint;
+        /**
+         * Deadline of a placement cooldown still owed, in the server's clock.
+         *
+         * Sent on connect and only when something is owed - a countdown lives
+         * in memory, so a reload loses it, and without this the client
+         * rediscovers the wait by placing a pixel and being refused.
+         */
+        cooldownUntil?: bigint;
+        /** `timestamp` of the envelope this arrived on, to re-anchor the above. */
+        serverNow?: bigint;
     };
     "socket:pixel": { id: number; color: number };
     /* Many scattered pixels at once - a moderator rollback today. Separate
