@@ -129,14 +129,20 @@ export class AppFetch {
         return AppFetch.get<ModeManifest[]>("/game/modes");
     }
 
-    /** Stops one mode on the live season. Moderator+. */
+    /**
+     * Stops one mode on the live season. Moderator+.
+     *
+     * `behaviour` rides in the query string rather than a body: `baseFetch`
+     * only sends bodies on PATCH/POST/PUT, and that is the right call - a body
+     * on DELETE has no defined semantics and anything in the path is free to
+     * drop it.
+     */
     public static disableMode(
         id: string,
         behaviour: ModeStopBehaviour,
     ): Promise<{ game: ScheduledGame; released: number }> {
         return AppFetch.delete<{ game: ScheduledGame; released: number }>(
-            `/game/current/modes/${id}`,
-            { behaviour },
+            `/game/current/modes/${id}?behaviour=${behaviour}`,
         );
     }
 
@@ -347,16 +353,8 @@ export class AppFetch {
         return AppFetch.post("/auth/logout", {}, true);
     }
 
-    /* `body` is optional and usually absent, but stopping a mode has to say
-     * what becomes of its pixels, and that is not a path parameter - it is a
-     * choice about the action, not about the thing being acted on. */
-    private static delete = <T extends object>(url: string, body?: unknown) =>
-        AppFetch.fetch<T>({
-            url,
-            method: "DELETE",
-            withCredentials: true,
-            body,
-        });
+    private static delete = <T extends object>(url: string) =>
+        AppFetch.fetch<T>({ url, method: "DELETE", withCredentials: true });
 
     private static patch = <T extends object>(
         url: string,
