@@ -1,5 +1,6 @@
 import { bus } from "@utils/events";
 import {
+    useCooldownStore,
     useInfoStore,
     usePlaceStore,
     useProfileStore,
@@ -110,21 +111,49 @@ async function resyncCanvas(size?: CanvasSize) {
     // previous request has settled, gets the real one.
     if (stale) await usePlaceStore.getState().fetchImage();
 }
-bus.on("socket:user", (state) =>
+bus.on("socket:user", (state) => {
+    if (state.cooldownUntil !== undefined) {
+        /* Deliberately not authoritative: this is what the server knew when
+         * the socket came up, not an answer to a placement. It may only
+         * extend - a countdown this tab is already running belongs to a
+         * placement the server had not necessarily processed yet, and letting
+         * an older deadline pull it in would have the client believe it is
+         * ready before the server is. */
+        useCooldownStore
+            .getState()
+            .sync(
+                Number(state.cooldownUntil),
+                state.serverNow === undefined
+                    ? undefined
+                    : Number(state.serverNow),
+            );
+    }
+
+    /* Absent is "not mentioned", which is not "not banned" - the same payload
+     * carries nothing but a cooldown on connect. Reading that as an unban
+     * would clear a real one on every reconnect.
+     *
+     * Read out here rather than off `state` inside the updater: narrowing a
+     * property does not survive into a closure. */
+    const { banned } = state;
+    if (banned === undefined) return;
+
     useProfileStore.setState((prev) => {
         if (!prev.user) return prev;
 
         return {
             user: {
-                ...useProfileStore.getState().user!,
-                banned:
-                    typeof state.banned === "bigint"
-                        ? state.banned.toString()
-                        : null,
+                ...prev.user,
+                /* Zero is how an expiry announces itself - "the ban you had is
+                 * over", see BanService's sweep. `isBanned()` reads this field
+                 * for truthiness and the string "0" is truthy, so an expiring
+                 * ban used to leave the player banned in the UI for the rest
+                 * of the session. */
+                banned: banned > 0n ? banned.toString() : null,
             },
         };
-    }),
-);
+    });
+});
 // Incoming pixels can arrive in bursts (e.g. a moderator fill replayed
 // pixel-by-pixel, or a busy canvas region), each of which would otherwise
 // trigger its own full-texture upload. Write them into the shared pixel
