@@ -2,7 +2,7 @@ import { h } from "preact";
 import { useNotificationsStore, useModalStore } from "@stores";
 import { bus } from "@utils/events";
 import { AppFetch } from "@classes";
-import { ProfileView } from "@components";
+import { ModeView, ProfileView } from "@components";
 import { MODAL_ENTRY } from "@utils";
 
 bus.on("ui:notify", ({ message, title, type, duration }) => {
@@ -23,6 +23,22 @@ function navigate(url: string) {
 
 bus.on("ui:profile_pick", async (point) => {
     const pixel = await AppFetch.getPixel(point);
+
+    /* A game mode painted this one. There is no profile behind it and never
+     * will be, and sending somebody to an empty one tells them nothing about
+     * the purple creeping across their drawing - the mode's own description is
+     * the answer they were after. */
+    if (pixel.system) {
+        useModalStore.getState().open(
+            pixel.system.name,
+            h(ModeView, {
+                id: pixel.system.id,
+                name: pixel.system.name,
+                accent: pixel.system.accent,
+            }),
+        );
+        return;
+    }
 
     if (!pixel.author) {
         useModalStore

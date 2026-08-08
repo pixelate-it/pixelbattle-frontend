@@ -66,6 +66,9 @@ export default function Admin() {
     const [manifests, setManifests] = useState<ModeManifest[]>([]);
     const [draftModes, setDraftModes] = useState<string[]>([]);
     const [draftModeFields, setDraftModeFields] = useState<ModeDraft>({});
+    // Same picker again, for switching one on mid-season.
+    const [liveModes, setLiveModes] = useState<string[]>([]);
+    const [liveModeFields, setLiveModeFields] = useState<ModeDraft>({});
 
     // Game settings
     const [name, setName] = useState("");
@@ -314,9 +317,9 @@ export default function Admin() {
      * canvas" is a question every mode can already answer, since that is what
      * a restart asks it.
      */
-    const startMode = (id: string) =>
+    const startMode = (id: string, config?: Record<string, unknown>) =>
         run(`mode:${id}`, async () => {
-            const updated = await AppFetch.enableMode(id);
+            const updated = await AppFetch.enableMode(id, config);
 
             useInfoStore.setState((prev) =>
                 prev.info
@@ -328,6 +331,31 @@ export default function Admin() {
                 type: "success",
                 title: t("Режим включён"),
                 message: t("Он подхватит холст таким, какой он сейчас"),
+            });
+        });
+
+    /** Adds modes the season never declared, one request each. */
+    const addModes = () =>
+        run("modes:add", async () => {
+            const requested = buildModes(manifests, liveModes, liveModeFields);
+
+            for (const mode of requested) {
+                const updated = await AppFetch.enableMode(mode.id, mode.config);
+
+                useInfoStore.setState((prev) =>
+                    prev.info
+                        ? { info: { ...prev.info, modes: updated.modes ?? [] } }
+                        : prev,
+                );
+            }
+
+            setLiveModes([]);
+            setLiveModeFields({});
+
+            notify({
+                type: "success",
+                title: t("Режимы подключены"),
+                message: t("Они подхватят холст таким, какой он сейчас"),
             });
         });
 
@@ -437,7 +465,7 @@ export default function Admin() {
                             )}
                         </div>
 
-                        {!!info.modes?.length && (
+                        {info.status === GameStatus.Running && (
                             <>
                                 <h3 className={styles.subtitle}>
                                     {t("Режимы сезона")}
@@ -448,8 +476,14 @@ export default function Admin() {
                                     )}
                                 </p>
 
+                                {!info.modes?.length && (
+                                    <p className={styles.muted}>
+                                        {t("Сезон идёт без режимов.")}
+                                    </p>
+                                )}
+
                                 <ul className={styles.list}>
-                                    {info.modes.map((mode) => {
+                                    {(info.modes ?? []).map((mode) => {
                                         const manifest = manifests.find(
                                             (entry) => entry.id === mode.id,
                                         );
@@ -553,6 +587,74 @@ export default function Admin() {
                                         );
                                     })}
                                 </ul>
+
+                                {(() => {
+                                    const available = manifests.filter(
+                                        (manifest) =>
+                                            !info.modes?.some(
+                                                (mode) =>
+                                                    mode.id === manifest.id,
+                                            ),
+                                    );
+
+                                    if (!available.length) return null;
+
+                                    return (
+                                        <>
+                                            <h3 className={styles.subtitle}>
+                                                {t("Подключить режим")}
+                                            </h3>
+                                            <p className={styles.muted}>
+                                                {t(
+                                                    "Режим подхватит холст таким, какой он сейчас — как после перезапуска сервера. Правила при этом меняются под всеми, кто играет.",
+                                                )}
+                                            </p>
+
+                                            <ModePicker
+                                                manifests={available}
+                                                selected={liveModes}
+                                                draft={liveModeFields}
+                                                disabled={pending !== null}
+                                                onToggle={(id, on) =>
+                                                    setLiveModes((prev) =>
+                                                        on
+                                                            ? [...prev, id]
+                                                            : prev.filter(
+                                                                  (entry) =>
+                                                                      entry !==
+                                                                      id,
+                                                              ),
+                                                    )
+                                                }
+                                                onField={(id, field, value) =>
+                                                    setLiveModeFields(
+                                                        (prev) => ({
+                                                            ...prev,
+                                                            [id]: {
+                                                                ...prev[id],
+                                                                [field]: value,
+                                                            },
+                                                        }),
+                                                    )
+                                                }
+                                            />
+
+                                            <div className={styles.actions}>
+                                                <Button
+                                                    onClick={addModes}
+                                                    disabled={
+                                                        pending !== null ||
+                                                        !liveModes.length
+                                                    }
+                                                >
+                                                    {pending === "modes:add"
+                                                        ? t("Подключение...")
+                                                        : t("Подключить")}
+                                                </Button>
+                                            </div>
+                                        </>
+                                    );
+                                })()}
                             </>
                         )}
                     </>
