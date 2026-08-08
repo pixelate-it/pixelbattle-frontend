@@ -435,5 +435,16 @@
     "Заражение": "Infection",
     "По холсту расползается заражение: раз в несколько секунд оно занимает соседние пиксели. Чем больше пятно, тем медленнее оно растёт, а когда на сайте никого нет — стоит на месте. Закрасить заражённый пиксель значит вылечить его. Если вывести заражение полностью, через пару минут оно появится заново в случайном месте — так что маленькое пятно выгоднее, чем никакого.": "An infection creeps across the canvas, taking neighbouring pixels every few seconds. The bigger the blot, the slower it grows, and it stands still while nobody is online. Painting over an infected pixel cures it. Clear the infection completely and a fresh one appears somewhere else within a couple of minutes - so a small blot is worth more to you than none at all.",
     "Энтропия": "Entropy",
-    "Пиксели, которых давно никто не касался, постепенно выцветают к белому. Рисунок, за которым следят, живёт вечно; заброшенный — медленно исчезает. Тронуть пиксель заново достаточно, чтобы отсчёт начался сначала.": "Pixels nobody has touched in a while slowly fade towards white. Art that is looked after lasts forever; art that is abandoned quietly disappears. Touching a pixel again is enough to start its count over."
+    "Пиксели, которых давно никто не касался, постепенно выцветают к белому. Рисунок, за которым следят, живёт вечно; заброшенный — медленно исчезает. Тронуть пиксель заново достаточно, чтобы отсчёт начался сначала.": "Pixels nobody has touched in a while slowly fade towards white. Art that is looked after lasts forever; art that is abandoned quietly disappears. Touching a pixel again is enough to start its count over.",
+    "режим сезона": "season mode",
+    "Пиксели режима не принадлежат никому из игроков и не идут в статистику. Их можно закрашивать как обычные.": "A mode's pixels belong to no player and count towards nobody's stats. You can paint over them like any other.",
+    "Этот пиксель поставил игровой режим, а не игрок. Описание недоступно.": "A game mode placed this pixel, not a player. No description available.",
+    "Подключить режим": "Switch a mode on",
+    "Подключить": "Switch on",
+    "Подключение...": "Switching on...",
+    "Режимы подключены": "Modes switched on",
+    "Они подхватят холст таким, какой он сейчас": "They pick the canvas up as it stands",
+    "Режим подхватит холст таким, какой он сейчас — как после перезапуска сервера. Правила при этом меняются под всеми, кто играет.": "The mode picks the canvas up as it stands, exactly as it would after a server restart. It does change the rules under everybody currently playing.",
+    "Сезон идёт без режимов.": "This season is running without modes.",
+    "Описание режима": "About this mode"
 }

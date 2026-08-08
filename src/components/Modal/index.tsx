@@ -148,5 +148,6 @@ export function Modal() {
 
 export * from "./BanForm";
 export * from "./ConfirmDialog";
+export * from "./ModeView";
 export * from "./ProfileView";
 export * from "./TagView";
