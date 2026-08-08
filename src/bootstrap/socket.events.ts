@@ -2,6 +2,7 @@ import { bus } from "@utils/events";
 import {
     useCooldownStore,
     useInfoStore,
+    useModesStore,
     usePlaceStore,
     useProfileStore,
     useTimeTravelStore,
@@ -27,6 +28,11 @@ bus.on("socket:state", (state) => {
      * mentioned". Without the distinction an admin clearing the end time
      * never reaches connected clients. */
     const full = state.canvas !== undefined;
+
+    /* Read off a full payload only, and for exactly that reason: a repeated
+     * field cannot be optional on the wire, so a heartbeat's empty list would
+     * read as every mode having just been stopped. */
+    if (full) useModesStore.getState().setLive(state.modes ?? []);
 
     useInfoStore.setState((prev) => {
         if (!prev.info) return prev;

@@ -6,6 +6,7 @@ import {
     type CanvasSize,
     type FillArea,
     type GameStatus,
+    type ModeLiveState,
 } from "@interfaces";
 import type { AppImage } from "@classes";
 import type { Point } from "pixi.js";
@@ -26,6 +27,15 @@ export type Events = {
         // Sent whenever the canvas is expanded, so clients can resync the
         // image at its new size without a reload.
         canvas?: CanvasSize;
+        /**
+         * The modes running right now, and what each has to say for itself.
+         *
+         * Only meaningful on a full payload: a repeated field cannot be
+         * optional on the wire, so an empty list on the heartbeat is
+         * indistinguishable from a season without modes. Read where `canvas`
+         * is read.
+         */
+        modes?: ModeLiveState[];
     };
     "socket:user": {
         banned?: bigint;

@@ -1,0 +1,39 @@
+.modes {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+}
+
+.title {
+    opacity: 0.6;
+    font-size: 13px;
+}
+
+.mode {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+}
+
+/* The mode's own colour - on Infection literally the colour spreading across
+   the canvas, which is what connects the line here to the thing being seen. */
+.swatch {
+    width: 10px;
+    height: 10px;
+    flex: none;
+    border-radius: 3px;
+    background: var(--accent, #555);
+}
+
+.name {
+    color: var(--accent, inherit);
+    font-weight: 500;
+}
+
+.detail {
+    margin-left: auto;
+    opacity: 0.7;
+    font-variant-numeric: tabular-nums;
+}

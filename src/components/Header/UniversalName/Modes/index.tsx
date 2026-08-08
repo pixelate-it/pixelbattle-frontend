@@ -1,0 +1,107 @@
+import { useEffect } from "preact/hooks";
+import { useInfoStore, useModesStore } from "@stores";
+import { useNow, useTranslation } from "@hooks";
+import { accentColor } from "@utils";
+import styles from "./index.module.css";
+
+/**
+ * What the season is being played under, in the "about the game" dropdown.
+ *
+ * A season with modes does not behave like a season without them, and until
+ * this existed the only notice of that was the canvas misbehaving: a colour
+ * refused for no stated reason, art fading, something purple eating a drawing.
+ * The rules belong somewhere a player can read them without being told where
+ * to look, and next to the cooldown and the canvas size is where they already
+ * look for how this season works.
+ */
+export function Modes() {
+    const modes = useModesStore();
+    const info = useInfoStore((state) => state.info);
+    const { t } = useTranslation();
+
+    const states = modes.states();
+
+    useEffect(() => {
+        if (states.length) void modes.fetchManifests();
+    }, [states.length]);
+
+    /* One clock for the block, ticking only while something counts down. A
+     * respawn deadline is the one figure here that goes stale on its own -
+     * everything else changes when the server says so. */
+    const counting = states.some((mode) => mode.infection?.respawnAt);
+    const now = useNow(counting ? 1000 : 0);
+
+    if (!states.length) return null;
+
+    const area = info ? info.canvas.width * info.canvas.height : 0;
+
+    return (
+        <div className={styles.modes}>
+            <p className={styles.title}>{t("Режимы сезона")}</p>
+
+            {states.map((mode) => {
+                const manifest = modes.manifest(mode.id);
+                const detail = describe(mode, now, area, t);
+
+                return (
+                    <div
+                        key={mode.id}
+                        className={styles.mode}
+                        style={{
+                            "--accent": accentColor(manifest?.accent ?? 0),
+                        }}
+                        /* The full description on hover rather than on screen:
+                           it is a paragraph, and the dropdown is not where
+                           someone reads one. The mode's own card has it in
+                           full - a click on any pixel it painted. */
+                        title={manifest ? t(manifest.description) : undefined}
+                    >
+                        <span className={styles.swatch} />
+                        <span className={styles.name}>
+                            {t(manifest?.name ?? mode.id)}
+                        </span>
+                        {detail && (
+                            <span className={styles.detail}>{detail}</span>
+                        )}
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
+/** The one live figure a mode has, or nothing if it has none. */
+function describe(
+    mode: { infection?: { infected: number; respawnAt: number | null } },
+    now: number,
+    area: number,
+    t: (key: string) => string,
+): string | null {
+    const infection = mode.infection;
+    if (!infection) return null;
+
+    if (infection.respawnAt !== null) {
+        /* Clamped at zero: the outbreak is placed by a tick, so the deadline
+           passes a moment before anything happens, and a countdown that goes
+           negative reads as a bug rather than as "any second now". */
+        const left = Math.max(0, infection.respawnAt - now);
+
+        return `${t("вспышка через")} ${countdown(left)}`;
+    }
+
+    if (!infection.infected) return null;
+
+    const share = area ? Math.round((infection.infected / area) * 100) : 0;
+
+    /* The share is what a player is actually deciding against - a thousand
+       pixels is alarming on a small canvas and invisible on a large one - so
+       it leads, with the count behind it for anyone who wants the figure. */
+    return `${share}% (${infection.infected})`;
+}
+
+function countdown(ms: number): string {
+    const total = Math.ceil(ms / 1000);
+    const seconds = total % 60;
+
+    return `${Math.floor(total / 60)}:${seconds.toString().padStart(2, "0")}`;
+}

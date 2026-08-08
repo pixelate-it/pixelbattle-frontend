@@ -7,11 +7,17 @@ import {
     ConnectionNotificationMap,
     RttTracker,
     gameStatusFromProto,
+    modeStateFromProto,
 } from "@utils";
 import { bus } from "@utils/events";
 import { solvePoW } from "@utils/pow";
 import { config } from "@config";
-import { usePlaceStore, useCooldownStore, useProfileStore } from "@stores";
+import {
+    usePlaceStore,
+    useCooldownStore,
+    useModesStore,
+    useProfileStore,
+} from "@stores";
 import { SocketCloseCode } from "@protocol";
 
 interface PendingAck {
@@ -412,7 +418,7 @@ export class AppWebSocket {
             }
 
             if (op.case === "state") {
-                const { status, ...state } = op.value;
+                const { status, modes, ...state } = op.value;
 
                 // The protobuf enum reserves 0 for UNSPECIFIED and is
                 // therefore offset by one from the REST/database numbering the
@@ -420,6 +426,7 @@ export class AppWebSocket {
                 bus.emit("socket:state", {
                     ...state,
                     status: gameStatusFromProto(status),
+                    modes: modes.map(modeStateFromProto),
                 });
             }
 
@@ -520,6 +527,17 @@ export class AppWebSocket {
                         Number(envelope.timestamp),
                         { authoritative: true },
                     );
+            }
+
+            if (payload.value.details.case === "palette") {
+                /* The refusal carries the set that refused us, so a palette
+                 * that has drifted - a tab open from before the season
+                 * started, a mode switched on while this client was asleep -
+                 * corrects itself here rather than letting the player keep
+                 * picking colours that cannot land. */
+                useModesStore
+                    .getState()
+                    .setPaletteColors([...payload.value.details.value.colors]);
             }
 
             this.settlePending(envelope.correlationId, payload.value);
