@@ -160,14 +160,24 @@ export class AppFetch {
      * only sends bodies on PATCH/POST/PUT, and that is the right call - a body
      * on DELETE has no defined semantics and anything in the path is free to
      * drop it.
+     *
+     * `revert` refuses outright rather than falling back to `release` when the
+     * canvas was resized inside the rollback window - so a rejection here has
+     * changed nothing, and the mode is still running.
      */
     public static disableMode(
         id: string,
         behaviour: ModeStopBehaviour,
-    ): Promise<{ game: ScheduledGame; released: number }> {
-        return AppFetch.delete<{ game: ScheduledGame; released: number }>(
-            `/game/current/modes/${id}?behaviour=${behaviour}`,
-        );
+    ): Promise<{
+        game: ScheduledGame;
+        released: number;
+        reverted: number;
+    }> {
+        return AppFetch.delete<{
+            game: ScheduledGame;
+            released: number;
+            reverted: number;
+        }>(`/game/current/modes/${id}?behaviour=${behaviour}`);
     }
 
     public static expandCanvas(
