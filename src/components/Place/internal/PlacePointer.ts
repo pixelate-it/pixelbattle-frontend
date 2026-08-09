@@ -6,7 +6,7 @@ import {
     Ticker,
     type DestroyOptions,
 } from "pixi.js";
-import { usePlaceStore, usePaletteStore, useSettingsStore } from "@stores";
+import { usePlaceStore, activeColor, useSettingsStore } from "@stores";
 import { config } from "@config";
 
 function getRandomArbitrary(min: number, max: number) {
@@ -176,7 +176,7 @@ export class PlacePointer extends Container {
             return;
         }
 
-        const color = usePaletteStore.getState().selected;
+        const color = activeColor();
         this.background.tint = color;
         this.border.tint = color.getReadableColor();
     }

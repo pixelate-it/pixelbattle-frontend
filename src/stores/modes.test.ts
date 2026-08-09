@@ -1,8 +1,14 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { useModesStore } from "./modes";
+import { activeColor, usePaletteStore } from "./palette";
 
 const reset = () =>
-    useModesStore.setState({ live: null, scheduled: [], manifests: [] });
+    useModesStore.setState({
+        live: null,
+        scheduled: [],
+        manifests: [],
+        seasonColor: null,
+    });
 
 describe("useModesStore", () => {
     beforeEach(reset);
@@ -13,7 +19,7 @@ describe("useModesStore", () => {
             .setScheduled([{ id: "infection", config: {} }]);
 
         expect(useModesStore.getState().states()).toEqual([
-            { id: "infection" }
+            { id: "infection" },
         ]);
     });
 
@@ -35,7 +41,7 @@ describe("useModesStore", () => {
     it("leaves a stopped mode out of the scheduled list", () => {
         useModesStore.getState().setScheduled([
             { id: "infection", config: {}, disabledAt: 1_700_000_000_000 },
-            { id: "decay", config: {} }
+            { id: "decay", config: {} },
         ]);
 
         expect(useModesStore.getState().states()).toEqual([{ id: "decay" }]);
@@ -45,11 +51,11 @@ describe("useModesStore", () => {
         useModesStore
             .getState()
             .setScheduled([
-                { id: "palette", config: { colors: [0xff0000, 0x00ff00] } }
+                { id: "palette", config: { colors: [0xff0000, 0x00ff00] } },
             ]);
 
         expect(useModesStore.getState().allowedColors()).toEqual([
-            0xff0000, 0x00ff00
+            0xff0000, 0x00ff00,
         ]);
     });
 
@@ -64,7 +70,7 @@ describe("useModesStore", () => {
     it("takes the allowed set from a refusal", () => {
         useModesStore.getState().setLive([
             { id: "palette", palette: { colors: [1, 2] } },
-            { id: "infection", infection: { infected: 4, respawnAt: null } }
+            { id: "infection", infection: { infected: 4, respawnAt: null } },
         ]);
 
         useModesStore.getState().setPaletteColors([7, 8, 9]);
@@ -76,7 +82,7 @@ describe("useModesStore", () => {
             useModesStore
                 .getState()
                 .states()
-                .map((mode) => mode.id)
+                .map((mode) => mode.id),
         ).toEqual(["palette", "infection"]);
     });
 
@@ -87,5 +93,30 @@ describe("useModesStore", () => {
         useModesStore.getState().setPaletteColors([3]);
 
         expect(useModesStore.getState().allowedColors()).toEqual([3]);
+    });
+});
+
+describe("the season colour layer", () => {
+    beforeEach(reset);
+
+    /* The player's own palette is persisted and outlives the season. A rule
+       that lasts a fortnight has no business editing it, so the season's
+       choice sits in a layer above it and `activeColor` reads through. */
+    it("leaves the player's own selection alone", () => {
+        const own = usePaletteStore.getState().selected;
+
+        useModesStore.getState().setSeasonColor(0x123456);
+
+        expect(activeColor().toNumber()).toBe(0x123456);
+        expect(usePaletteStore.getState().selected).toBe(own);
+    });
+
+    it("gives the player's colour back when the restriction lifts", () => {
+        const own = usePaletteStore.getState().selected;
+
+        useModesStore.getState().setSeasonColor(0x123456);
+        useModesStore.getState().setSeasonColor(null);
+
+        expect(activeColor()).toBe(own);
     });
 });

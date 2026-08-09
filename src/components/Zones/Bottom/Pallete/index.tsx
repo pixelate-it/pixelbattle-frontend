@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import {
     ColorCreate,
     ColorDelete,
@@ -7,7 +7,7 @@ import {
     ColorSelect,
 } from "./Color";
 import { PaletteGroup } from "./Group";
-import { useModesStore, usePaletteStore } from "@stores";
+import { activeColor, useModesStore, usePaletteStore } from "@stores";
 import { AppColor } from "@classes";
 import { useIsMobile, useTranslation } from "@hooks";
 import styles from "./index.module.css";
@@ -34,37 +34,39 @@ export const Palette = () => {
         [allowed?.join(",")],
     );
 
-    /* The last selection that was actually placeable, so a colour picked off
-     * something a mode painted puts the player back where they were rather
-     * than at the front of the row. */
-    const lastAllowed = useRef<AppColor | null>(null);
-
-    /* A restricted season has to open with something placeable selected. The
-     * personal palette is persisted, so without this a player arrives on the
-     * colour they left the last season holding and finds out it is not allowed
-     * by being refused. */
+    /**
+     * Keeps the season layer pointed at something placeable.
+     *
+     * The player's own selection is never written: it is persisted and it
+     * outlives the season, so a rule that lasts a fortnight has no business
+     * editing it. When the restriction lifts the layer is dropped and their
+     * choice is simply there again, because nothing overwrote it.
+     *
+     * Their colour is preferred while the season happens to allow it, so a
+     * player who already paints in one of the season's colours never notices
+     * there was a layer at all.
+     */
     useEffect(() => {
-        if (!seasonColors?.length) return;
-
-        if (seasonColors.some((color) => color.equals(palette.selected))) {
-            lastAllowed.current = palette.selected;
+        if (!allowed?.length) {
+            if (modes.seasonColor !== null) modes.setSeasonColor(null);
             return;
         }
 
-        const remembered = lastAllowed.current;
-        /* Checked against the *current* set, not just remembered: a mode
-         * switched on mid-season can narrow it, and reselecting something no
-         * longer in it would leave this effect setting the same disallowed
-         * colour on every render. */
-        const fallback =
-            remembered && seasonColors.some((c) => c.equals(remembered))
-                ? remembered
-                : seasonColors[0]!;
+        /* Re-checked against the current set rather than trusted: a mode
+         * switched on mid-season can narrow it under a colour already
+         * chosen. */
+        if (modes.seasonColor !== null && allowed.includes(modes.seasonColor))
+            return;
 
-        palette.setCurrentColor(fallback);
-    }, [seasonColors, palette.selected]);
+        const own = palette.selected.toNumber();
+        modes.setSeasonColor(allowed.includes(own) ? own : allowed[0]!);
+    }, [allowed?.join(","), palette.selected, modes.seasonColor]);
 
     const colors = seasonColors ?? palette.colors;
+    const selected = seasonColors ? activeColor() : palette.selected;
+    const select = seasonColors
+        ? (color: AppColor) => modes.setSeasonColor(color.toNumber())
+        : palette.setCurrentColor;
 
     // On mobile the color-picker popup is a full-width bottom sheet
     // covering the whole bar (see Create/index.css) - the swatches and
@@ -93,7 +95,8 @@ export const Palette = () => {
                             <ColorSelect
                                 key={color.toHex()}
                                 color={color}
-                                selected={palette.selected}
+                                selected={selected}
+                                onSelect={select}
                             />
                         ))}
                     </PaletteGroup>
@@ -104,8 +107,8 @@ export const Palette = () => {
                 {/* Adding and removing colours is meaningless while the season
                     decides them, and a button that silently does nothing is
                     worse than one that is not there. Picking from the canvas
-                    stays: everything on a restricted canvas is placeable,
-                    except what a mode painted - and that one snaps back. */}
+                    stays: a pick that lands on something a mode painted snaps
+                    to the nearest colour the season does allow. */}
                 {!seasonColors && <ColorCreate onToggle={setPickerOpen} />}
                 {!hideRestOfBar && (
                     <>

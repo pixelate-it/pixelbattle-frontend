@@ -5,9 +5,21 @@ import styles from "./index.module.css";
 interface ColorSelectProps {
     color: AppColor;
     selected: AppColor;
+    /**
+     * Where the choice is recorded, defaulting to the player's own palette.
+     *
+     * A season that restricts its colours hands in its own setter: the choice
+     * then lives in a layer over the persisted store rather than in it, so a
+     * player's colour is still theirs once the season is over.
+     */
+    onSelect?: (color: AppColor) => void;
 }
 
-export const ColorSelect = ({ color, selected }: ColorSelectProps) => {
+export const ColorSelect = ({
+    color,
+    selected,
+    onSelect,
+}: ColorSelectProps) => {
     const palette = usePaletteStore();
     const isSelected = color.equals(selected);
 
@@ -34,7 +46,7 @@ export const ColorSelect = ({ color, selected }: ColorSelectProps) => {
                 backgroundColor: color.toHex(),
             }}
             checked={isSelected}
-            onChange={() => palette.setCurrentColor(color)}
+            onChange={() => (onSelect ?? palette.setCurrentColor)(color)}
         />
     );
 };
