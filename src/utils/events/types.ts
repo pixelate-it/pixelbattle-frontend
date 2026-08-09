@@ -75,6 +75,16 @@ export type Events = {
      * next time the camera happened to move. The camera is the source of
      * truth here and the URL is its mirror, so re-hanging it is all this
      * needs to be. */
+    /**
+     * The artwork moved under the camera, by this many canvas pixels.
+     *
+     * A resize keeps the art still and moves the *coordinate system* around it:
+     * a centred grow pushes everything down and right, a cut pulls it back. The
+     * camera lives in those coordinates, so without following the shift it ends
+     * up looking somewhere else - which is the canvas sliding out from under
+     * the cursor while somebody is drawing.
+     */
+    "place:shift": { x: number; y: number };
     "place:sync_url": void;
     //"canvas:put-pixel": { x: number; y: number; color: AppColor };
 };

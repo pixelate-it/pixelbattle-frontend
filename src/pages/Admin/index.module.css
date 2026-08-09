@@ -142,10 +142,25 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    /* Wraps so an editor can take a line of its own below the row. */
+    flex-wrap: wrap;
     gap: 12px;
     padding: 10px 12px;
     border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
     border-radius: 6px;
+}
+
+/* An editor opened inside a mode's row. The row itself is a space-between
+   flex line - name on the left, buttons on the right - so a form dropped into
+   it becomes a third column squeezed between them. This takes the whole width
+   underneath instead, which is where a form belongs. */
+.itemEditor {
+    flex-basis: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
 }
 
 .itemInfo {
@@ -160,4 +175,14 @@
         flex-direction: column;
         align-items: stretch;
     }
+}
+
+/* Toasts on a page that is one long column. Taken out of the flow, or the
+   stack's own top margin pushes the whole panel down by the height of a
+   notification that is not even showing. */
+.notices {
+    position: fixed;
+    top: 20px;
+    right: 24px;
+    z-index: var(--notifications-z);
 }

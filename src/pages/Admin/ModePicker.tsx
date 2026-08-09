@@ -77,6 +77,28 @@ export function buildModes(
     });
 }
 
+/**
+ * Fills a draft from settings a season is already running under.
+ *
+ * The same formatting the placeholders use, because the boxes have to come up
+ * showing what the mode is actually configured with - an editor seeded with
+ * blanks reads as "no settings" and saves as "reset everything to defaults".
+ */
+export function seedDraft(
+    manifest: ModeManifest,
+    config: Record<string, unknown>,
+): Record<string, string> {
+    const draft: Record<string, string> = {};
+
+    for (const [name, field] of Object.entries(
+        manifest.configSchema.properties,
+    )) {
+        draft[name] = placeholder(field, config[name]) ?? "";
+    }
+
+    return draft;
+}
+
 /** Placeholder that shows what the mode would use if the box is left alone. */
 function placeholder(
     field: ModeSchemaField,
@@ -135,56 +157,74 @@ export function ModePicker({
                         </span>
 
                         {on && (
-                            <div className={styles.fields}>
-                                {Object.entries(
-                                    manifest.configSchema.properties,
-                                ).map(([name, field]) => {
-                                    const required =
-                                        manifest.configSchema.required?.includes(
-                                            name,
-                                        );
-
-                                    return (
-                                        <label
-                                            key={name}
-                                            className={styles.field}
-                                        >
-                                            <span>
-                                                {name}
-                                                {required ? " *" : ""}
-                                            </span>
-                                            <TextField
-                                                placeholder={
-                                                    placeholder(
-                                                        field,
-                                                        manifest.defaults[name],
-                                                    ) ??
-                                                    (required
-                                                        ? t("обязательно")
-                                                        : "")
-                                                }
-                                                value={
-                                                    draft[manifest.id]?.[
-                                                        name
-                                                    ] ?? ""
-                                                }
-                                                onInput={(value: string) =>
-                                                    onField(
-                                                        manifest.id,
-                                                        name,
-                                                        value,
-                                                    )
-                                                }
-                                                disabled={disabled}
-                                            />
-                                        </label>
-                                    );
-                                })}
-                            </div>
+                            <ModeFields
+                                manifest={manifest}
+                                draft={draft[manifest.id] ?? {}}
+                                disabled={disabled}
+                                onField={(field, value) =>
+                                    onField(manifest.id, field, value)
+                                }
+                            />
                         )}
                     </div>
                 );
             })}
+        </div>
+    );
+}
+
+interface ModeFieldsProps {
+    manifest: ModeManifest;
+    /** Raw text per field, so a half-typed number is not thrown away. */
+    draft: Record<string, string>;
+    disabled?: boolean;
+    onField: (field: string, value: string) => void;
+}
+
+/**
+ * One mode's settings, generated from its own schema.
+ *
+ * Its own component because two places need it: choosing what a season will be
+ * played under, and changing what a season already running is played under.
+ */
+export function ModeFields({
+    manifest,
+    draft,
+    disabled,
+    onField,
+}: ModeFieldsProps) {
+    const { t } = useTranslation();
+
+    return (
+        <div className={styles.fields}>
+            {Object.entries(manifest.configSchema.properties).map(
+                ([name, field]) => {
+                    const required =
+                        manifest.configSchema.required?.includes(name);
+
+                    return (
+                        <label key={name} className={styles.field}>
+                            <span>
+                                {name}
+                                {required ? " *" : ""}
+                            </span>
+                            <TextField
+                                placeholder={
+                                    placeholder(
+                                        field,
+                                        manifest.defaults[name],
+                                    ) ?? (required ? t("обязательно") : "")
+                                }
+                                value={draft[name] ?? ""}
+                                onInput={(value: string) =>
+                                    onField(name, value)
+                                }
+                                disabled={disabled}
+                            />
+                        </label>
+                    );
+                },
+            )}
         </div>
     );
 }
