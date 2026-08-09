@@ -146,8 +146,15 @@ export interface ModeSchemaField {
     items?: { type: string; minimum?: number; maximum?: number };
 }
 
-/** What stopping a mode mid-season does with the pixels it painted. */
-export type ModeStopBehaviour = "freeze" | "release";
+/**
+ * What stopping a mode mid-season does with the pixels it painted.
+ *
+ * - `freeze` - leaves them where they are, still the mode's own.
+ * - `release` - hands them back to nobody: colours stay, ownership goes.
+ * - `revert` - puts back what the mode painted *over*, as far as the recording
+ *   reaches, and releases whatever it could not reach.
+ */
+export type ModeStopBehaviour = "freeze" | "release" | "revert";
 
 /** A scheduled/past game as returned by GET /game/schedule. */
 export type ScheduledGame = Omit<GameInfo, "online">;

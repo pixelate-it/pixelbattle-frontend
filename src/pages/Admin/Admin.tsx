@@ -674,6 +674,28 @@ export default function Admin() {
                                                                     "Заморозить",
                                                                 )}
                                                             </Button>
+                                                            {/* The only way
+                                                                back for art a
+                                                                mode painted
+                                                                over, and it
+                                                                only reaches as
+                                                                far as
+                                                                ROLLBACK_MAX_HOURS. */}
+                                                            <Button
+                                                                type="danger"
+                                                                onClick={() =>
+                                                                    stopMode(
+                                                                        mode.id,
+                                                                        "revert",
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    pending !==
+                                                                    null
+                                                                }
+                                                            >
+                                                                {t("Откатить")}
+                                                            </Button>
                                                             {manifest && (
                                                                 <Button
                                                                     onClick={() => {
