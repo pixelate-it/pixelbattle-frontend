@@ -32,5 +32,19 @@ export function modeStateFromProto(state: ModeState): ModeLiveState {
         };
     }
 
+    if (state.state.case === "inflation") {
+        const { side, maxSide, share, shrinkAt } = state.state.value;
+
+        live.inflation = {
+            side,
+            maxSide,
+            share,
+            /* Absent means the share is holding, which is a different thing
+               from "no cut is due" and has to stay distinguishable - the
+               countdown is what a player reacts to. */
+            shrinkAt: shrinkAt === undefined ? null : Number(shrinkAt),
+        };
+    }
+
     return live;
 }

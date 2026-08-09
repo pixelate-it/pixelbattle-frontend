@@ -100,6 +100,16 @@ export interface ModeLiveState {
     id: string;
     /** Set by the "palette" mode: the colours this season allows. */
     palette?: { colors: number[] };
+    /** Set by the "inflation" mode: the canvas that has to be held up. */
+    inflation?: {
+        /** Current side, and the frame it may never grow past. Always square. */
+        side: number;
+        maxSide: number;
+        /** Largest single holding, in tenths of a percent of the canvas. */
+        share: number;
+        /** Epoch ms of the next cut, or null while the share is holding. */
+        shrinkAt: number | null;
+    };
     /** Set by the "infection" mode. */
     infection?: {
         /** Pixels the blot holds - the figure its growth rate is taken from. */
