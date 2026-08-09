@@ -194,6 +194,17 @@ export class PlaceContainer extends Container {
             local.x + overlay.image.size.x / 2,
             local.y + overlay.image.size.y / 2,
         );
+
+        /* pixi-viewport raises "moved" from its input plugins and not from
+         * `moveCenter`, so a camera moved by code goes unnoticed by everything
+         * watching it - including the writer that keeps the address bar
+         * pointed at what is on screen. Without this the URL, and so the next
+         * link copied or shared, still names wherever the player was before
+         * they pressed the key. */
+        this.viewport.emit("moved", {
+            viewport: this.viewport,
+            type: "animate",
+        });
     }
 
     public setup() {
