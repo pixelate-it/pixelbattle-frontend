@@ -26,9 +26,11 @@ export function Modes() {
     }, [states.length]);
 
     /* One clock for the block, ticking only while something counts down. A
-     * respawn deadline is the one figure here that goes stale on its own -
-     * everything else changes when the server says so. */
-    const counting = states.some((mode) => mode.infection?.respawnAt);
+     * deadline is the one figure here that goes stale on its own - everything
+     * else changes when the server says so. */
+    const counting = states.some(
+        (mode) => mode.infection?.respawnAt || mode.inflation?.shrinkAt,
+    );
     const now = useNow(counting ? 1000 : 0);
 
     if (!states.length) return null;
@@ -72,11 +74,29 @@ export function Modes() {
 
 /** The one live figure a mode has, or nothing if it has none. */
 function describe(
-    mode: { infection?: { infected: number; respawnAt: number | null } },
+    mode: {
+        infection?: { infected: number; respawnAt: number | null };
+        inflation?: { share: number; shrinkAt: number | null };
+    },
     now: number,
     area: number,
     t: (key: string) => string,
 ): string | null {
+    const inflation = mode.inflation;
+
+    if (inflation) {
+        /* The share always, because it is the thing being held up and the
+           number every decision is made against; the countdown beside it only
+           while the canvas is actually falling. */
+        const held = `${(inflation.share / 10).toFixed(1)}%`;
+
+        if (inflation.shrinkAt === null) return held;
+
+        const left = Math.max(0, inflation.shrinkAt - now);
+
+        return `${held} · ${t("сжатие через")} ${countdown(left)}`;
+    }
+
     const infection = mode.infection;
     if (!infection) return null;
 

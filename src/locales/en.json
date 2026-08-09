@@ -466,6 +466,9 @@
     "Камеру на текущий трафарет": "Camera to the current stencil",
     "Режимы сезона": "Season modes",
     "вспышка через": "outbreak in",
+    "сжатие через": "shrinks in",
+    "Инфляция": "Inflation",
+    "Холст растёт, только пока кто-то один держит четверть его пикселей. Как только это происходит, он мгновенно расширяется на два пикселя во все стороны — и четверть от новой площади становится дороже. Если доли не хватает, через пару минут холст сжимается обратно, а всё, что осталось за краем, пропадает навсегда. Держать четверть может только один человек, так что договоритесь, кто это будет, и не закрашивайте его. И рисуйте ближе к середине: у края небезопасно.": "The canvas only grows while one person holds a quarter of its pixels. The moment they do it expands two pixels on every side - and a quarter of the new area costs more. Fall short and a couple of minutes later it shrinks back, taking everything past the edge with it, for good. Only one person can hold the quarter, so agree on who that is and do not paint over them. And keep to the middle: the edge is not safe.",
     "Палитра сезона": "The season's palette",
     "Цвет вне палитры (С)": "Colour is not in the palette (S)",
     "В этом сезоне можно ставить только цвета из палитры": "Only colours from the season's palette can be placed"

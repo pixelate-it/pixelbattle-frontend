@@ -30,6 +30,7 @@ import { PlaceView } from "./PlaceView";
 import { PlaceSnapshot } from "./PlaceSnapshot/index";
 import { PlaceOverlays } from "./PlaceOverlays";
 import { PlaceHeatmap } from "./PlaceHeatmap";
+import { PlaceFrame } from "./PlaceFrame";
 import { PlaceNotice } from "./PlaceNotice";
 import { config } from "@config";
 import { PlaceLongPress } from "./PlaceLongPress";
@@ -45,6 +46,7 @@ export class PlaceContainer extends Container {
     private place: PlaceView;
     private overlay: PlaceOverlays;
     private heatmap = new PlaceHeatmap(config.time.update.heatmap);
+    private frame = new PlaceFrame();
     private notice: PlaceNotice;
     public snapshot: PlaceSnapshot;
 
@@ -228,6 +230,9 @@ export class PlaceContainer extends Container {
         /* Above the canvas but below the stencils and the pointer - it is a
          * reading of the canvas, not something you draw against. */
         this.addChild(this.heatmap);
+        /* Above the canvas and below the stencils: it is a boundary drawn
+         * around the artwork, not something anybody draws against. */
+        this.addChild(this.frame);
         this.addChild(this.overlay);
         this.addChild(this.snapshot);
         this.addChild(this.pointer);
@@ -245,6 +250,7 @@ export class PlaceContainer extends Container {
         bus.off("place:key_down", this.onKeyDown);
 
         this.notice.destroy();
+        this.frame.destroy();
         this.longPressPicker.destroy();
         this.pixelInfoTracker.destroy();
 
