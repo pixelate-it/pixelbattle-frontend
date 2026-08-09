@@ -296,7 +296,10 @@ export default function Admin() {
      */
     const stopMode = (id: string, behaviour: ModeStopBehaviour) =>
         run(`mode:${id}`, async () => {
-            const { released } = await AppFetch.disableMode(id, behaviour);
+            const { released, reverted } = await AppFetch.disableMode(
+                id,
+                behaviour,
+            );
 
             useInfoStore.setState((prev) =>
                 prev.info
@@ -315,10 +318,12 @@ export default function Admin() {
 
             notify({
                 type: "success",
-                title: t("Режим остановлен"),
-                message: released
-                    ? t("Пикселей отпущено: ") + released
-                    : t("Пиксели остались как есть"),
+                title: reverted ? t("Режим откачен") : t("Режим остановлен"),
+                message: reverted
+                    ? t("Пикселей возвращено: ") + reverted
+                    : released
+                      ? t("Пикселей отпущено: ") + released
+                      : t("Пиксели остались как есть"),
             });
         });
 

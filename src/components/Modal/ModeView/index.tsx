@@ -55,7 +55,7 @@ export function ModeView({ id, name, accent }: ModeViewProps) {
         setReverting(true);
 
         try {
-            const { released } = await AppFetch.disableMode(id, "revert");
+            const { reverted } = await AppFetch.disableMode(id, "revert");
 
             /* The card is about a mode that has just been switched off, so the
                list it was read from has to catch up - otherwise the button
@@ -68,9 +68,7 @@ export function ModeView({ id, name, accent }: ModeViewProps) {
             notify({
                 type: "success",
                 title: t("Режим откачен"),
-                message: released
-                    ? t("Пикселей отпущено: ") + released
-                    : t("Холст восстановлен, насколько хватило записи"),
+                message: t("Пикселей возвращено: ") + reverted,
             });
         } catch {
             /* AppFetch already reported it. */
@@ -128,7 +126,7 @@ export function ModeView({ id, name, accent }: ModeViewProps) {
                 <>
                     <p className={styles.note}>
                         {t(
-                            "Откат остановит режим и вернёт то, что он закрасил — настолько далеко, насколько хватает записи. Всё, до чего откат не дотянулся, останется на холсте ничьим.",
+                            "Откат остановит режим и вернёт то, что он закрасил — настолько далеко, насколько хватает записи. Если холст за это время менял размер, откат невозможен: режим останется работать, и его придётся останавливать обычным способом.",
                         )}
                     </p>
                     <Button type="danger" onClick={revert}>
