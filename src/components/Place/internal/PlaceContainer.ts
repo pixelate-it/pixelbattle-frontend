@@ -22,6 +22,7 @@ import {
     KeyEventType,
     canvasOrigin,
     copyPixelLink,
+    toLocal,
     type PlaceKeyEvent,
 } from "@utils";
 import { PlacePointer } from "./PlacePointer";
@@ -133,6 +134,14 @@ export class PlaceContainer extends Container {
             useOverlayStore.getState().cycleImage();
             return;
         }
+        if (key === KeyEventType.TOGGLE_OVERLAY_VISIBLE) {
+            useOverlayStore.getState().toggleVisible();
+            return;
+        }
+        if (key === KeyEventType.CENTER_ON_OVERLAY) {
+            this.centerOnOverlay();
+            return;
+        }
 
         /* The pixel the mouse is over, as the canvas last reported it - not
          * `pointer.position`, which is where the cursor *sprite* has got to.
@@ -158,6 +167,34 @@ export class PlaceContainer extends Container {
             this.onWillPlace(position);
         }
     };
+
+    /**
+     * Puts the camera on the middle of the stencil being worked on.
+     *
+     * A stencil is placed once and then referred to for days, and finding it
+     * again after panning away is a hunt across a canvas where it may not even
+     * be visible - the view mode could be Nothing, or it could be behind the
+     * artwork it is a plan for.
+     *
+     * The stored position is canonical, so it has to be converted: after an
+     * expansion the local coordinate names a different pixel, and the camera
+     * would go to where the stencil used to be.
+     */
+    private centerOnOverlay() {
+        const { overlays, current } = useOverlayStore.getState();
+        const overlay = overlays[current];
+        if (!overlay) return;
+
+        const local = toLocal(
+            overlay.position,
+            canvasOrigin(useInfoStore.getState().info?.canvas),
+        );
+
+        this.viewport.moveCenter(
+            local.x + overlay.image.size.x / 2,
+            local.y + overlay.image.size.y / 2,
+        );
+    }
 
     public setup() {
         this.on("cant-place", this.onCantPlace.bind(this));

@@ -63,7 +63,8 @@ vi.mock("@classes", async (importOriginal) => {
     };
 });
 
-const { useOverlayStore, OVERLAY_STORE_VERSION } = await import("./overlays");
+const { useOverlayStore, OverlayViewMode, OVERLAY_STORE_VERSION } =
+    await import("./overlays");
 const { useInfoStore } = await import("./info");
 
 function stored(imageName: string, x = 0, y = 0) {
@@ -221,5 +222,28 @@ describe("cycleImage", () => {
         useOverlayStore.getState().cycleImage();
 
         expect(useOverlayStore.getState().current).toBe(-1);
+    });
+});
+
+describe("toggleVisible", () => {
+    beforeEach(() => {
+        useOverlayStore.setState({
+            viewMode: OverlayViewMode.Single,
+            lastViewMode: OverlayViewMode.Single,
+        });
+    });
+
+    it("hides the stencils and brings them back the way they were", () => {
+        useOverlayStore.setState({ viewMode: OverlayViewMode.All });
+
+        useOverlayStore.getState().toggleVisible();
+        expect(useOverlayStore.getState().viewMode).toBe(
+            OverlayViewMode.Nothing,
+        );
+
+        /* Back to All, not to a fixed mode: someone showing one stencil out of
+           six on purpose should not get the other five back. */
+        useOverlayStore.getState().toggleVisible();
+        expect(useOverlayStore.getState().viewMode).toBe(OverlayViewMode.All);
     });
 });

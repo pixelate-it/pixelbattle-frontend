@@ -16,6 +16,8 @@ export enum KeyEventType {
     TOGGLE_HEATMAP,
     COPY_LINK,
     NEXT_OVERLAY,
+    TOGGLE_OVERLAY_VISIBLE,
+    CENTER_ON_OVERLAY,
 }
 
 export const KeyEventNames = Object.keys(KeyEventType);
@@ -37,6 +39,8 @@ export const keyElementToUiName: Record<KeyEventType, string> = {
     [KeyEventType.TOGGLE_HEATMAP]: "Включить/выключить тепловую карту",
     [KeyEventType.COPY_LINK]: "Скопировать ссылку на пиксель",
     [KeyEventType.NEXT_OVERLAY]: "Следующий трафарет",
+    [KeyEventType.TOGGLE_OVERLAY_VISIBLE]: "Показать/скрыть трафареты",
+    [KeyEventType.CENTER_ON_OVERLAY]: "Камеру на текущий трафарет",
 };
 
 export const keyElementToUiNameKeys = Object.keys(keyElementToUiName);

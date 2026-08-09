@@ -48,6 +48,8 @@ export const config = {
                 [KeyEventType.TOGGLE_HEATMAP]: "",
                 [KeyEventType.COPY_LINK]: "",
                 [KeyEventType.NEXT_OVERLAY]: "",
+                [KeyEventType.TOGGLE_OVERLAY_VISIBLE]: "",
+                [KeyEventType.CENTER_ON_OVERLAY]: "",
             },
             enableByDefault: false,
         },
