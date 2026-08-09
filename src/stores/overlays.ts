@@ -38,6 +38,8 @@ export interface OverlayState {
     overlays: Array<AppOverlay>;
     current: number;
     viewMode: OverlayViewMode;
+    /** How they were shown before being hidden - see `toggleVisible`. */
+    lastViewMode: OverlayViewMode;
     draggingMode: boolean;
     oldPosition: Point;
 
@@ -61,6 +63,15 @@ export interface OverlayState {
      * stencils should not have to notice which end they are at.
      */
     cycleImage: () => void;
+    /**
+     * Hides the stencils, or brings back whichever way they were shown.
+     *
+     * Not the same as stepping the view mode: `nextMode` cycles Single -> All
+     * -> Nothing, so getting them off screen and back is two or three presses
+     * and lands on a mode nobody asked for. Someone checking their drawing
+     * against the canvas underneath does that constantly.
+     */
+    toggleVisible: () => void;
     nextMode: () => void;
     setOpacity: (opacity: number) => void;
     setPosition: (position: Point) => void;
@@ -76,6 +87,7 @@ export const useOverlayStore = create<OverlayState>()(
             overlays: [],
             current: -1,
             viewMode: 0,
+            lastViewMode: OverlayViewMode.Single,
             draggingMode: false,
             oldPosition: new Point(),
             isSet: () => {
@@ -141,6 +153,23 @@ export const useOverlayStore = create<OverlayState>()(
                 if (!state.overlays.length) return;
 
                 set({ current: (state.current + 1) % state.overlays.length });
+            },
+            toggleVisible: () => {
+                const { viewMode, lastViewMode } = get();
+
+                if (viewMode !== OverlayViewMode.Nothing) {
+                    set({
+                        lastViewMode: viewMode,
+                        viewMode: OverlayViewMode.Nothing,
+                    });
+                    return;
+                }
+
+                /* Back to how they were being shown, not to a fixed mode: a
+                 * player with one stencil out of six is showing Single on
+                 * purpose, and All would bury the canvas under the other
+                 * five. */
+                set({ viewMode: lastViewMode });
             },
             nextMode: () => {
                 const oldMode = get().viewMode;
