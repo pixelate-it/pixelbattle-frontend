@@ -6,11 +6,17 @@ import {
     useInfoStore,
     usePlaceStore,
     useCooldownStore,
+    useTimeTravelStore,
 } from "@stores";
 import type { PlaceView } from "./PlaceView";
 
 export type Reason =
-    "Cooldown" | "Not logged" | "Game ended" | "Banned" | "NoConnection";
+    | "Cooldown"
+    | "Not logged"
+    | "Game ended"
+    | "Banned"
+    | "NoConnection"
+    | "TimeTravel";
 
 export function placePixel(view: PlaceView, point: Point): Reason | undefined {
     const cooldownStore = useCooldownStore.getState();
@@ -27,6 +33,20 @@ export function placePixel(view: PlaceView, point: Point): Reason | undefined {
 
     if (!profileStore.isAuthenticated()) {
         return "Not logged";
+    }
+
+    /* The past is for looking at.
+     *
+     * The canvas on screen while the scrubber is open is a rendering of a
+     * moment that has been and gone, and placing into it does not place there:
+     * the pixel goes to the live canvas, at coordinates that named something
+     * else at the time, while the preview draws it onto the historical image
+     * where it will vanish on the next seek. A player who scrubbed back, walked
+     * away and came back to their screen has no way to tell which canvas they
+     * are looking at - and the mistake costs them a cooldown and a pixel
+     * somewhere they never looked. */
+    if (useTimeTravelStore.getState().active) {
+        return "TimeTravel";
     }
 
     if (!info || !image) return;

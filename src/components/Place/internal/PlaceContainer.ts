@@ -14,10 +14,14 @@ import {
     useCooldownStore,
     useSnapshotStore,
     useOverlayStore,
+    useHeatmapStore,
+    useInfoStore,
 } from "@stores";
 import {
     ClientNotificationMap,
     KeyEventType,
+    canvasOrigin,
+    copyPixelLink,
     type PlaceKeyEvent,
 } from "@utils";
 import { PlacePointer } from "./PlacePointer";
@@ -117,6 +121,19 @@ export class PlaceContainer extends Container {
     }
 
     private onKeyDown = ({ key }: PlaceKeyEvent) => {
+        /* Ahead of the hover check, because none of these act on a pixel.
+         * Behind it they would only have worked with the cursor over the
+         * canvas, which is not a rule anybody would guess from a keybind that
+         * toggles a whole overlay. */
+        if (key === KeyEventType.TOGGLE_HEATMAP) {
+            useHeatmapStore.getState().toggle();
+            return;
+        }
+        if (key === KeyEventType.NEXT_OVERLAY) {
+            useOverlayStore.getState().cycleImage();
+            return;
+        }
+
         /* The pixel the mouse is over, as the canvas last reported it - not
          * `pointer.position`, which is where the cursor *sprite* has got to.
          * Under the smooth cursor that is still travelling towards the pixel,
@@ -125,6 +142,12 @@ export class PlaceContainer extends Container {
         const position = this.hovered;
         if (!position) return;
 
+        if (key === KeyEventType.COPY_LINK) {
+            void copyPixelLink(
+                position,
+                canvasOrigin(useInfoStore.getState().info?.canvas),
+            );
+        }
         if (key === KeyEventType.COLOR_PICK) {
             applyColorPick(this.pointer, pickColorAt(position));
         }

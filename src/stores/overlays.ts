@@ -52,6 +52,15 @@ export interface OverlayState {
     removeAll: () => void;
     prevImage: () => void;
     nextImage: () => void;
+    /**
+     * The next stencil, wrapping round at the end.
+     *
+     * Separate from `nextImage`, which stops at the last one: the arrows are a
+     * position in a list and running off the end of one is meant to feel like
+     * a wall, but a keybind is a cycle - a player leaning on it to compare two
+     * stencils should not have to notice which end they are at.
+     */
+    cycleImage: () => void;
     nextMode: () => void;
     setOpacity: (opacity: number) => void;
     setPosition: (position: Point) => void;
@@ -126,6 +135,12 @@ export const useOverlayStore = create<OverlayState>()(
                             ? state.current + 1
                             : state.current,
                 });
+            },
+            cycleImage: () => {
+                const state = get();
+                if (!state.overlays.length) return;
+
+                set({ current: (state.current + 1) % state.overlays.length });
             },
             nextMode: () => {
                 const oldMode = get().viewMode;

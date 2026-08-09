@@ -77,6 +77,14 @@ export interface GameModeConfig {
     config: Record<string, unknown>;
     /** Set when the mode was stopped mid-season; null while it is running. */
     disabledAt?: number | null;
+    /**
+     * When the mode switches itself back off, or null if it runs until it is
+     * stopped by hand.
+     *
+     * A trial: how a combination of modes gets tried on real players without
+     * scheduling a season to do it, which would end the one being played.
+     */
+    trialUntil?: number | null;
 }
 
 /**

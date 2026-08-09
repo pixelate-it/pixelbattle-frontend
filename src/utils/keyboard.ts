@@ -1,3 +1,10 @@
+/**
+ * The actions a key can be bound to.
+ *
+ * **Append only.** The numbers are the persisted format: a player's binds are
+ * stored under them (see `normalizeAliases`), so renumbering hands somebody
+ * else's key to an action they never chose.
+ */
 export enum KeyEventType {
     PUT_PIXEL = 1,
     COLOR_PICK,
@@ -5,7 +12,10 @@ export enum KeyEventType {
     TOGGLE_OVERLAYS,
     TOGGLE_SNAPSHOT,
     TOGGLE_LOCK,
-    DISABLE_SNAPSHOT
+    DISABLE_SNAPSHOT,
+    TOGGLE_HEATMAP,
+    COPY_LINK,
+    NEXT_OVERLAY,
 }
 
 export const KeyEventNames = Object.keys(KeyEventType);
@@ -23,7 +33,10 @@ export const keyElementToUiName: Record<KeyEventType, string> = {
     [KeyEventType.TOGGLE_OVERLAYS]: "Следующий режим трафаретов",
     [KeyEventType.TOGGLE_SNAPSHOT]: "Начать/Закончить снимок холста",
     [KeyEventType.TOGGLE_LOCK]: "Закрепить положение холста",
-    [KeyEventType.DISABLE_SNAPSHOT]: "Отключить снимок холста"
+    [KeyEventType.DISABLE_SNAPSHOT]: "Отключить снимок холста",
+    [KeyEventType.TOGGLE_HEATMAP]: "Включить/выключить тепловую карту",
+    [KeyEventType.COPY_LINK]: "Скопировать ссылку на пиксель",
+    [KeyEventType.NEXT_OVERLAY]: "Следующий трафарет",
 };
 
 export const keyElementToUiNameKeys = Object.keys(keyElementToUiName);

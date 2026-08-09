@@ -190,3 +190,36 @@ describe("overlay persistence", () => {
         expect(useOverlayStore.getState().current).toBe(1);
     });
 });
+
+describe("cycleImage", () => {
+    beforeEach(() => {
+        useOverlayStore.setState({
+            overlays: [{}, {}, {}] as never,
+            current: 0,
+        });
+    });
+
+    it("steps to the next stencil", () => {
+        useOverlayStore.getState().cycleImage();
+        expect(useOverlayStore.getState().current).toBe(1);
+    });
+
+    /* The difference from `nextImage`, which stops: a keybind is a cycle, and
+       a player leaning on it to compare two stencils should not have to notice
+       which end of the list they are at. */
+    it("wraps round at the end", () => {
+        useOverlayStore.setState({ current: 2 });
+        useOverlayStore.getState().cycleImage();
+
+        expect(useOverlayStore.getState().current).toBe(0);
+    });
+
+    /* `current` is -1 with nothing loaded, and 0 would name a stencil that is
+       not there. */
+    it("does nothing without stencils", () => {
+        useOverlayStore.setState({ overlays: [], current: -1 });
+        useOverlayStore.getState().cycleImage();
+
+        expect(useOverlayStore.getState().current).toBe(-1);
+    });
+});
