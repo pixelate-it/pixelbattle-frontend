@@ -1,5 +1,13 @@
 import { useEffect, useState } from "preact/hooks";
-import { useModesStore } from "@stores";
+import { AppFetch } from "@classes";
+import { Button } from "@components";
+import {
+    useInfoStore,
+    useModesStore,
+    useNotificationsStore,
+    useProfileStore,
+} from "@stores";
+import { UserRole } from "@interfaces";
 import { useDocumentTitle, useTranslation } from "@hooks";
 import { accentColor } from "@utils";
 import styles from "./index.module.css";
@@ -29,7 +37,47 @@ export function ModeView({ id, name, accent }: ModeViewProps) {
     const modes = useModesStore();
     const manifest = modes.manifest(id);
     const [loading, setLoading] = useState(!manifest);
+    const [reverting, setReverting] = useState(false);
     const { t } = useTranslation();
+
+    const user = useProfileStore((state) => state.user);
+    const notify = useNotificationsStore((state) => state.addNotification);
+
+    /* Only a moderator, and only while the mode is actually running - there is
+     * nothing to stop otherwise, and the endpoint would refuse anyway. */
+    const canRevert =
+        !!user &&
+        user.role >= UserRole.Moderator &&
+        !!modes.find(id) &&
+        !reverting;
+
+    const revert = async () => {
+        setReverting(true);
+
+        try {
+            const { released } = await AppFetch.disableMode(id, "revert");
+
+            /* The card is about a mode that has just been switched off, so the
+               list it was read from has to catch up - otherwise the button
+               stays offering to stop something that is already stopped. */
+            useInfoStore
+                .getState()
+                .fetchInfo(true)
+                .catch(() => {});
+
+            notify({
+                type: "success",
+                title: t("Режим откачен"),
+                message: released
+                    ? t("Пикселей отпущено: ") + released
+                    : t("Холст восстановлен, насколько хватило записи"),
+            });
+        } catch {
+            /* AppFetch already reported it. */
+        } finally {
+            setReverting(false);
+        }
+    };
 
     useDocumentTitle(t(name));
 
@@ -75,6 +123,19 @@ export function ModeView({ id, name, accent }: ModeViewProps) {
                     "Пиксели режима не принадлежат никому из игроков и не идут в статистику. Их можно закрашивать как обычные.",
                 )}
             </p>
+
+            {canRevert && (
+                <>
+                    <p className={styles.note}>
+                        {t(
+                            "Откат остановит режим и вернёт то, что он закрасил — настолько далеко, насколько хватает записи. Всё, до чего откат не дотянулся, останется на холсте ничьим.",
+                        )}
+                    </p>
+                    <Button type="danger" onClick={revert}>
+                        {t("Откатить режим")}
+                    </Button>
+                </>
+            )}
         </div>
     );
 }
