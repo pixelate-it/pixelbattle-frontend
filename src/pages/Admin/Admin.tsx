@@ -1,6 +1,12 @@
 import { useEffect, useState } from "preact/hooks";
-import { Button, TextField } from "@components";
-import { buildModes, ModePicker, type ModeDraft } from "./ModePicker";
+import { Button, Notifications, TextField } from "@components";
+import {
+    buildModes,
+    ModeFields,
+    ModePicker,
+    seedDraft,
+    type ModeDraft,
+} from "./ModePicker";
 import { AppFetch } from "@classes";
 import { useInfoStore, useNotificationsStore, useProfileStore } from "@stores";
 import {
@@ -72,6 +78,11 @@ export default function Admin() {
     /* How long to run the modes being switched on, in hours. Blank leaves them
        on indefinitely - see AppFetch.enableMode. */
     const [trialHours, setTrialHours] = useState("");
+    /* The running mode whose settings are open for editing, and the text in
+       its boxes. One at a time: two half-edited forms is two ways to lose an
+       edit by clicking the wrong Save. */
+    const [editing, setEditing] = useState<string | null>(null);
+    const [editDraft, setEditDraft] = useState<Record<string, string>>({});
 
     // Game settings
     const [name, setName] = useState("");
@@ -337,6 +348,47 @@ export default function Admin() {
             });
         });
 
+    /**
+     * Saves new settings for a mode the season is already running.
+     *
+     * The same endpoint that switches one on, because that is what changing a
+     * running mode's settings *is* on the server: the entry is rebuilt through
+     * the same validation a scheduled season goes through, and the mode is
+     * handed the canvas again through `onRecover`.
+     *
+     * The trial window is re-sent as the time still left on it. Without that
+     * this would quietly cancel it - the endpoint reads "no window" as "leave
+     * it on indefinitely", which is right for switching a mode on and wrong
+     * for editing one.
+     */
+    const saveMode = (id: string, config: Record<string, unknown>) =>
+        run(`mode:${id}`, async () => {
+            const entry = info?.modes?.find((mode) => mode.id === id);
+            const left = entry?.trialUntil
+                ? entry.trialUntil - Date.now()
+                : undefined;
+
+            const updated = await AppFetch.enableMode(
+                id,
+                config,
+                left && left > 0 ? left : undefined,
+            );
+
+            useInfoStore.setState((prev) =>
+                prev.info
+                    ? { info: { ...prev.info, modes: updated.modes ?? [] } }
+                    : prev,
+            );
+
+            setEditing(null);
+
+            notify({
+                type: "success",
+                title: t("Настройки режима сохранены"),
+                message: t("Он подхватит холст таким, какой он сейчас"),
+            });
+        });
+
     /** Adds modes the season never declared, one request each. */
     const addModes = () =>
         run("modes:add", async () => {
@@ -401,6 +453,16 @@ export default function Admin() {
 
     return (
         <div className={styles.page}>
+            {/* Everything on this page reports through the notification store,
+                and until this was here nothing rendered it: a save refused by
+                the server - a mode config the validation would not take, a
+                cancelled game that had already started - failed in complete
+                silence. The game view has its own copy inside the sidebar,
+                which the admin page does not have. */}
+            <div className={styles.notices}>
+                <Notifications />
+            </div>
+
             <header className={styles.head}>
                 <h1 className={styles.title}>{t("Панель управления")}</h1>
                 <Button href="/">{t("На холст")}</Button>
@@ -612,6 +674,133 @@ export default function Admin() {
                                                                     "Заморозить",
                                                                 )}
                                                             </Button>
+                                                            {manifest && (
+                                                                <Button
+                                                                    onClick={() => {
+                                                                        /* Seeded from what the
+                                                                           season is actually
+                                                                           running under - an
+                                                                           editor that opens
+                                                                           blank saves as
+                                                                           "reset everything". */
+                                                                        const open =
+                                                                            editing ===
+                                                                            mode.id;
+
+                                                                        setEditing(
+                                                                            open
+                                                                                ? null
+                                                                                : mode.id,
+                                                                        );
+                                                                        if (
+                                                                            !open
+                                                                        )
+                                                                            setEditDraft(
+                                                                                seedDraft(
+                                                                                    manifest,
+                                                                                    mode.config,
+                                                                                ),
+                                                                            );
+                                                                    }}
+                                                                    disabled={
+                                                                        pending !==
+                                                                        null
+                                                                    }
+                                                                >
+                                                                    {editing ===
+                                                                    mode.id
+                                                                        ? t(
+                                                                              "Отмена",
+                                                                          )
+                                                                        : t(
+                                                                              "Настроить",
+                                                                          )}
+                                                                </Button>
+                                                            )}
+                                                        </div>
+                                                    )}
+
+                                                {manifest &&
+                                                    editing === mode.id && (
+                                                        <div
+                                                            className={
+                                                                styles.itemEditor
+                                                            }
+                                                        >
+                                                            <p
+                                                                className={
+                                                                    styles.muted
+                                                                }
+                                                            >
+                                                                {t(
+                                                                    "Режим подхватит холст таким, какой он сейчас, уже с новыми настройками. Пустое поле означает значение по умолчанию.",
+                                                                )}
+                                                            </p>
+                                                            <ModeFields
+                                                                manifest={
+                                                                    manifest
+                                                                }
+                                                                draft={
+                                                                    editDraft
+                                                                }
+                                                                disabled={
+                                                                    pending !==
+                                                                    null
+                                                                }
+                                                                onField={(
+                                                                    field,
+                                                                    value,
+                                                                ) =>
+                                                                    setEditDraft(
+                                                                        (
+                                                                            prev,
+                                                                        ) => ({
+                                                                            ...prev,
+                                                                            [field]:
+                                                                                value,
+                                                                        }),
+                                                                    )
+                                                                }
+                                                            />
+                                                            <div
+                                                                className={
+                                                                    styles.actions
+                                                                }
+                                                            >
+                                                                <Button
+                                                                    onClick={() =>
+                                                                        saveMode(
+                                                                            mode.id,
+                                                                            buildModes(
+                                                                                [
+                                                                                    manifest,
+                                                                                ],
+                                                                                [
+                                                                                    mode.id,
+                                                                                ],
+                                                                                {
+                                                                                    [mode.id]:
+                                                                                        editDraft,
+                                                                                },
+                                                                            )[0]!
+                                                                                .config,
+                                                                        )
+                                                                    }
+                                                                    disabled={
+                                                                        pending !==
+                                                                        null
+                                                                    }
+                                                                >
+                                                                    {pending ===
+                                                                    `mode:${mode.id}`
+                                                                        ? t(
+                                                                              "Сохранение...",
+                                                                          )
+                                                                        : t(
+                                                                              "Сохранить настройки",
+                                                                          )}
+                                                                </Button>
+                                                            </div>
                                                         </div>
                                                     )}
                                             </li>

@@ -193,6 +193,28 @@ export const ServerNotificationMap: NotificationMap = {
         message: "Создать новый можно будет через некоторое время",
     },
 
+    /* Game modes. The message the server sends is the useful half - it names
+       the setting and the bound it broke - so these titles only have to say
+       which kind of refusal it was. Without an entry the toast reads "Unknown
+       error" over that message, which is how the mode config editor first
+       looked when a save was refused. */
+    InvalidModeConfig: {
+        title: "Настройки режима не приняты (С)",
+        message: "Проверьте поля формы",
+    },
+    UnknownMode: {
+        title: "Неизвестный режим (С)",
+        message: "Сервер не знает режима с таким идентификатором",
+    },
+    DuplicateMode: {
+        title: "Режим уже в списке (С)",
+        message: "Один режим нельзя добавить дважды",
+    },
+    IncompatibleModes: {
+        title: "Режимы несовместимы (С)",
+        message: "Два таких режима не могут работать в одном сезоне",
+    },
+
     // Moderator rollback - see src/core/errors/api/canvas in the backend.
     RollbackUnavailable: {
         title: "Откат недоступен (С)",

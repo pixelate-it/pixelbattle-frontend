@@ -10,6 +10,7 @@ import {
 } from "@stores";
 import { AppColor } from "@classes";
 import { GameStatus, type CanvasSize } from "@interfaces";
+import { canvasOrigin } from "@utils";
 import { Point } from "pixi.js";
 
 bus.on("socket:status", (status) => useWebsocketStore.setState({ status }));
@@ -100,6 +101,26 @@ bus.on("socket:state", (state) => {
         previous?.status !== GameStatus.Running;
 
     if (resized || restarted) void resyncCanvas(state.canvas);
+
+    /* The origin is exactly how far the artwork moved: a canonical point sits
+     * at `canonical + origin`, so a change in the origin is the shift every
+     * pixel on screen just took. Following it keeps the camera on the same art
+     * across a resize instead of leaving it staring at whatever slid into that
+     * spot - which, on a season whose canvas is resized every couple of
+     * minutes, is the canvas running away from under the cursor mid-stroke.
+     *
+     * Not on a restart: a new season resets the origin to zero from wherever
+     * the last one ended, and that difference describes nothing. */
+    if (full && previous && !restarted) {
+        const before = canvasOrigin(previous.canvas);
+        const after = canvasOrigin(state.canvas);
+
+        if (before.x !== after.x || before.y !== after.y)
+            bus.emit("place:shift", {
+                x: after.x - before.x,
+                y: after.y - before.y,
+            });
+    }
 });
 
 async function resyncCanvas(size?: CanvasSize) {

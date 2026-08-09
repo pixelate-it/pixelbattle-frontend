@@ -34,6 +34,29 @@ export class PlaceApp {
     private urlSync?: () => void;
     private unlisten: (() => void) | null = null;
 
+    /**
+     * Follows the artwork when a resize moves it under the camera.
+     *
+     * A resize does not move the art - it moves the coordinate system around
+     * it, by exactly the change in the canvas origin. The camera is addressed
+     * in those coordinates, so leaving it where it was means it is now looking
+     * at whatever slid into that spot. On a season that resizes every couple
+     * of minutes that reads as the canvas running away mid-stroke.
+     */
+    private readonly onShift = ({ x, y }: { x: number; y: number }) => {
+        const center = this.viewport.center;
+
+        this.viewport.moveCenter(center.x + x, center.y + y);
+
+        /* pixi-viewport raises "moved" from its input plugins only, so a
+         * camera moved by code leaves the address bar - and the next link
+         * shared from it - naming where the player used to be. */
+        this.viewport.emit("moved", {
+            viewport: this.viewport,
+            type: "animate",
+        });
+    };
+
     private readonly onReload = (image: AppImage) => {
         // The world *is* the canvas, so an expansion has to widen the
         // viewport's bounds too - otherwise drag/clamp keep confining the user
@@ -61,6 +84,7 @@ export class PlaceApp {
         });
         usePickerStore.getState().subOnKeyboard();
         bus.on("place:reload", this.onReload);
+        bus.on("place:shift", this.onShift);
     }
 
     public static async create(
@@ -297,6 +321,7 @@ export class PlaceApp {
     destroy() {
         window.removeEventListener("resize", this.onResize);
         bus.off("place:reload", this.onReload);
+        bus.off("place:shift", this.onShift);
 
         /* Left subscribed, this outlives the viewport it closes over and
          * pauses plugins on a destroyed one after the next remount. */
