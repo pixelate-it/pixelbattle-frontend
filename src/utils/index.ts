@@ -9,6 +9,7 @@ export * from "./nearestColor";
 export * from "./notificationMap";
 export * from "./numericField";
 export * from "./relativeTime";
+export * from "./share";
 export * from "./RttTracker";
 export * from "./snapshotScale";
 export * from "./tag";

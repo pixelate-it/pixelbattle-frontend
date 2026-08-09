@@ -69,6 +69,9 @@ export default function Admin() {
     // Same picker again, for switching one on mid-season.
     const [liveModes, setLiveModes] = useState<string[]>([]);
     const [liveModeFields, setLiveModeFields] = useState<ModeDraft>({});
+    /* How long to run the modes being switched on, in hours. Blank leaves them
+       on indefinitely - see AppFetch.enableMode. */
+    const [trialHours, setTrialHours] = useState("");
 
     // Game settings
     const [name, setName] = useState("");
@@ -338,9 +341,22 @@ export default function Admin() {
     const addModes = () =>
         run("modes:add", async () => {
             const requested = buildModes(manifests, liveModes, liveModeFields);
+            /* Blank means "leave them on". A trial is what lets a combination
+               be tried on real players without scheduling a season to do it -
+               and, more to the point, without anyone having to remember to
+               switch it back off. */
+            const hours = Number(trialHours);
+            const trialMs =
+                trialHours.trim() && Number.isFinite(hours) && hours > 0
+                    ? Math.round(hours * 3_600_000)
+                    : undefined;
 
             for (const mode of requested) {
-                const updated = await AppFetch.enableMode(mode.id, mode.config);
+                const updated = await AppFetch.enableMode(
+                    mode.id,
+                    mode.config,
+                    trialMs,
+                );
 
                 useInfoStore.setState((prev) =>
                     prev.info
@@ -351,11 +367,14 @@ export default function Admin() {
 
             setLiveModes([]);
             setLiveModeFields({});
+            setTrialHours("");
 
             notify({
                 type: "success",
                 title: t("Режимы подключены"),
-                message: t("Они подхватят холст таким, какой он сейчас"),
+                message: trialMs
+                    ? t("Выключатся сами через {{hours}} ч", { hours })
+                    : t("Они подхватят холст таким, какой он сейчас"),
             });
         });
 
@@ -515,6 +534,18 @@ export default function Admin() {
                                                         {stopped
                                                             ? t("остановлен")
                                                             : t("работает")}
+                                                        {/* A trial switches
+                                                            itself off, so the
+                                                            deadline is the
+                                                            only place it is
+                                                            written down. */}
+                                                        {!stopped &&
+                                                            mode.trialUntil &&
+                                                            ` · ${t("до")} ${new Date(
+                                                                mode.trialUntil,
+                                                            ).toLocaleString(
+                                                                dateLocale,
+                                                            )}`}
                                                     </span>
                                                 </div>
 
@@ -638,6 +669,24 @@ export default function Admin() {
                                                     )
                                                 }
                                             />
+
+                                            <div className={styles.fields}>
+                                                <label className={styles.field}>
+                                                    <span>
+                                                        {t(
+                                                            "Пробное окно, ч (пусто — бессрочно)",
+                                                        )}
+                                                    </span>
+                                                    <TextField
+                                                        type="number"
+                                                        placeholder="2"
+                                                        value={trialHours}
+                                                        onInput={setTrialHours}
+                                                        min={0.02}
+                                                        max={168}
+                                                    />
+                                                </label>
+                                            </div>
 
                                             <div className={styles.actions}>
                                                 <Button

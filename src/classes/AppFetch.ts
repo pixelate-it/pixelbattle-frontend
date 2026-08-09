@@ -136,13 +136,20 @@ export class AppFetch {
      * What resuming gives back depends on how it was stopped: after `freeze`
      * the mode's pixels are still its own and it carries on, after `release`
      * they belong to nobody and it effectively begins again.
+     *
+     * `trialMs` runs it for a window and then switches it off by itself,
+     * releasing its pixels - how a combination of modes gets tried on real
+     * players without scheduling a season, which would end the one being
+     * played. Absent leaves it on, and clears any window it was already under.
      */
     public static enableMode(
         id: string,
         config?: Record<string, unknown>,
+        trialMs?: number,
     ): Promise<ScheduledGame> {
         return AppFetch.put<ScheduledGame>(`/game/current/modes/${id}`, {
             config,
+            trialMs,
         });
     }
 

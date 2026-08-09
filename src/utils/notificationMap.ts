@@ -261,6 +261,10 @@ export const ClientNotificationMap: NotificationMap = {
         title: "Нет подключения",
         message: "Попробуйте перезагрузить страницу",
     },
+    TimeTravel: {
+        title: "Вы смотрите прошлое",
+        message: "Вернитесь в настоящее, чтобы ставить пиксели",
+    },
     RateLimited: {
         title: "Временная блокировка",
         message: "Слишком много запросов, подождите немного",
