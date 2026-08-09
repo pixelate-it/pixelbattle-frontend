@@ -39,6 +39,21 @@ export interface ModesStore {
     allowedColors: () => number[] | null;
 
     /**
+     * The colour chosen out of the season's palette, or null when no season
+     * restricts them.
+     *
+     * A layer over the player's own selection, never a replacement for it.
+     * `usePaletteStore` is persisted and the palette in it is something players
+     * build up and keep across seasons, so a restriction that wrote into it
+     * would spend a season's rule on data that outlives the season - and
+     * `reset()` restores the app defaults, not what they had. Kept here, the
+     * player's choice comes back untouched the moment the restriction lifts,
+     * because nothing ever overwrote it.
+     */
+    seasonColor: number | null;
+    setSeasonColor: (color: number | null) => void;
+
+    /**
      * Corrects the allowed set from a refusal, which carries it.
      *
      * The one update that does not come from a broadcast, and it is the one
@@ -103,6 +118,9 @@ export const useModesStore = create<ModesStore>((set, get) => ({
 
     allowedColors: () => get().find("palette")?.palette?.colors ?? null,
 
+    seasonColor: null,
+    setSeasonColor: (seasonColor) => set({ seasonColor }),
+
     setPaletteColors: (colors) => {
         const entry: ModeLiveState = { id: "palette", palette: { colors } };
 
@@ -147,7 +165,7 @@ export const useModesStore = create<ModesStore>((set, get) => ({
 
     manifest: (id) => get().manifests.find((entry) => entry.id === id),
 
-    clear: () => set({ live: null, scheduled: [] }),
+    clear: () => set({ live: null, scheduled: [], seasonColor: null }),
 }));
 
 /**

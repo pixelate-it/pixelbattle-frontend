@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { AppColor } from "@classes";
 import { config } from "@config";
+import { useModesStore } from "./modes";
 
 export interface PaletteState {
     colors: AppColor[];
@@ -117,3 +118,30 @@ export const usePaletteStore = create<PaletteState>()(
         },
     ),
 );
+
+/* One AppColor per season colour rather than one per call: `activeColor` is
+ * read on the pointer's animation frame, and a fresh object every frame is a
+ * lot of garbage for a value that changes when somebody clicks a swatch. */
+let cached: { value: number; color: AppColor } | null = null;
+
+/**
+ * The colour a placement actually uses.
+ *
+ * The player's own selection, unless the season restricts its palette - then
+ * it is whichever of the season's colours they picked. Two layers rather than
+ * one written over the other, so that a restriction never reaches the
+ * persisted store; see `ModesStore.seasonColor`.
+ *
+ * Everything that places, previews or tints by "the selected colour" has to go
+ * through this. Reading `usePaletteStore().selected` directly means placing a
+ * colour the season will refuse while the bar shows something else.
+ */
+export function activeColor(): AppColor {
+    const season = useModesStore.getState().seasonColor;
+    if (season === null) return usePaletteStore.getState().selected;
+
+    if (cached?.value !== season)
+        cached = { value: season, color: new AppColor(season) };
+
+    return cached.color;
+}

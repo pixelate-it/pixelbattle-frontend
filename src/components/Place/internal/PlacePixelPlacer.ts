@@ -1,7 +1,7 @@
 import { Point } from "pixi.js";
 import { appWebSocket } from "@classes";
 import {
-    usePaletteStore,
+    activeColor,
     useProfileStore,
     useInfoStore,
     usePlaceStore,
@@ -17,7 +17,6 @@ export function placePixel(view: PlaceView, point: Point): Reason | undefined {
     const profileStore = useProfileStore.getState();
     const infoStore = useInfoStore.getState();
     const placeStore = usePlaceStore.getState();
-    const paletteStore = usePaletteStore.getState();
 
     const image = placeStore.image;
     const info = infoStore.info;
@@ -61,10 +60,15 @@ export function placePixel(view: PlaceView, point: Point): Reason | undefined {
 
     const color = image.getPixel(point);
 
-    view.setSquare(point, paletteStore.selected);
+    /* Not `paletteStore.selected`: while a season restricts its palette the
+       choice lives in the mode layer, and placing the player's own colour
+       here would send one the server is about to refuse. */
+    const placing = activeColor();
+
+    view.setSquare(point, placing);
 
     appWebSocket
-        .putPixel(point.x + point.y * image.size.x, paletteStore.selected)
+        .putPixel(point.x + point.y * image.size.x, placing)
         .catch((err) => {
             view.revertSquare(point, color);
 
