@@ -1,8 +1,14 @@
+/* The dropdown around this is `inline-flex`, so it is only as wide as its
+   widest child asks to be. `width: 100%` of that is circular - it resolves
+   against a width this block is itself supposed to influence - so the rows
+   collapsed to the narrowest thing that fits and the figures wrapped under the
+   mode names. `max-content` states the real requirement: as wide as a row
+   needs, and the dropdown grows to it. */
 .modes {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    width: 100%;
+    min-width: max-content;
 }
 
 .title {
@@ -32,8 +38,13 @@
     font-weight: 500;
 }
 
+/* Pushed to the right edge of the row, and never wrapped: "13% (4759)" broken
+   across two lines put the count under the percentage and left every row a
+   different height. */
 .detail {
     margin-left: auto;
+    padding-left: 12px;
+    white-space: nowrap;
     opacity: 0.7;
     font-variant-numeric: tabular-nums;
 }
