@@ -66,9 +66,28 @@ vi.mock("@classes", async (importOriginal) => {
 const { useOverlayStore, OverlayViewMode, OVERLAY_STORE_VERSION } =
     await import("./overlays");
 const { useInfoStore } = await import("./info");
+const { AppOverlay } = await import("@classes");
 
 function stored(imageName: string, x = 0, y = 0) {
     return { imageName, position: { x, y }, opacity: 100, blob: new Blob() };
+}
+
+/**
+ * A decoded stencil, which is what the store holds - `AppOverlay` here is the
+ * mock above.
+ *
+ * A test that only cares how many stencils there are still has to build real
+ * ones: the store is persisted, so every `setState` runs the whole list
+ * through `toJSON()`, and a plain object throws there rather than in the test.
+ * `image` is left unset because nothing on this path reads it.
+ */
+function decoded(imageName: string) {
+    return new AppOverlay(
+        null as never,
+        imageName,
+        new Point(0, 0),
+        new Blob(),
+    );
 }
 
 function seed(
@@ -195,7 +214,7 @@ describe("overlay persistence", () => {
 describe("cycleImage", () => {
     beforeEach(() => {
         useOverlayStore.setState({
-            overlays: [{}, {}, {}] as never,
+            overlays: [decoded("a.png"), decoded("b.png"), decoded("c.png")],
             current: 0,
         });
     });
