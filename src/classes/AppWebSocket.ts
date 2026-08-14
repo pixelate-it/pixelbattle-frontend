@@ -286,7 +286,7 @@ export class AppWebSocket {
     }
 
     private createWebSocket() {
-        const url = new URL("/socket", config.url.api.origin);
+        const url = new URL("/socket", config.url.socket.origin);
 
         url.protocol = url.protocol.replace("http", "ws");
 
