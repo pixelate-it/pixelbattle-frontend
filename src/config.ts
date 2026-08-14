@@ -112,6 +112,17 @@ export const config = {
     },
     url: {
         api: new URL(import.meta.env.VITE_BACKEND as string),
+        /* The socket is served from its own host, so that the realtime
+         * transport and the API can be scaled and routed apart.
+         *
+         * Falling back to the API rather than being required: one build then
+         * works against a deployment that has moved the socket and against one
+         * that has not, which is what keeps the frontend and the backend from
+         * having to be released in the same breath. */
+        socket: new URL(
+            (import.meta.env.VITE_SOCKET as string | undefined) ??
+                (import.meta.env.VITE_BACKEND as string),
+        ),
     },
     snow: {
         size: 2,
