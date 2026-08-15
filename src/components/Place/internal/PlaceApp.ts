@@ -90,6 +90,14 @@ export class PlaceApp {
     public static async create(
         canvasRef: RefObject<HTMLCanvasElement>,
     ): Promise<PlaceApp> {
+        /* Before anything reads the canvas' corner. `<Place>` mounts from its
+         * own effect and races `bootstrap()`'s fetches, so without this the
+         * camera aimed a shared `?x=&y=` link against a corner of (0, 0) -
+         * right for a season that never moved, wrong by the whole expansion
+         * for one that did - and every stencil drew in the wrong place and
+         * then jumped once the real corner arrived. */
+        await useInfoStore.getState().whenSettled();
+
         const app = new Application();
         const rect = canvasRef.current!.getBoundingClientRect();
 
