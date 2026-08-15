@@ -63,6 +63,26 @@
     }
 }
 
+/* The dot doubles as the connection lamp, and it is the right place for one:
+   the number beside it is only as live as the socket feeding it, so a count
+   that has stopped updating says so in colour instead of quietly being wrong.
+   Amber while a reconnect is in flight, because a second of red on every
+   routine session rotation would cry wolf. */
+.online_icon_connecting {
+    --color: #fbbf24;
+}
+
+.online_icon_offline {
+    --color: #f87171;
+
+    /* The rings are a heartbeat. There isn't one. */
+    &::before,
+    &::after {
+        animation: none;
+        opacity: 0;
+    }
+}
+
 @keyframes pulse {
     0% {
         transform: scale(1);

@@ -4,7 +4,7 @@ import {
     EnvelopeSchema,
     ServerMessageSchema,
     ErrorSchema,
-    ErrorCode
+    ErrorCode,
 } from "@proto";
 import { AppWebSocket } from "./AppWebSocket";
 import { AppFetch } from "./AppFetch";
@@ -18,7 +18,7 @@ import { config } from "@config";
 import { SocketCloseCode } from "@protocol";
 
 vi.mock("@utils/pow", () => ({
-    solvePoW: vi.fn()
+    solvePoW: vi.fn(),
 }));
 
 import { solvePoW } from "@utils/pow";
@@ -114,9 +114,9 @@ function serverEnvelope(op: any, correlationId?: number) {
             correlationId,
             payload: {
                 case: "server",
-                value: create(ServerMessageSchema, { op })
-            }
-        })
+                value: create(ServerMessageSchema, { op }),
+            },
+        }),
     );
 }
 
@@ -132,7 +132,9 @@ describe("AppWebSocket", () => {
         // vi.spyOn on an already-spied method reuses the existing spy rather
         // than resetting it, so its call count would otherwise leak across
         // tests - mockClear() first keeps each test's assertions isolated.
-        vi.spyOn(AppFetch, "refreshToken").mockClear().mockResolvedValue(undefined);
+        vi.spyOn(AppFetch, "refreshToken")
+            .mockClear()
+            .mockResolvedValue(undefined);
         usePlaceStore.setState({ fetchImage: vi.fn() });
         vi.mocked(solvePoW).mockReset();
     });
@@ -142,7 +144,10 @@ describe("AppWebSocket", () => {
         vi.useRealTimers();
     });
 
-    it("opens a socket at /socket derived from the configured backend origin", () => {
+    /* The socket origin, not the API one. They are the same until a deployment
+       sets VITE_SOCKET, which is exactly why this asserted the wrong one for a
+       while without anybody noticing: the fallback made the two identical. */
+    it("opens a socket at /socket derived from the configured socket origin", () => {
         const ws = new AppWebSocket();
 
         ws.connect();
@@ -150,8 +155,8 @@ describe("AppWebSocket", () => {
         expect(latestSocket().url).toBe(
             new URL(
                 "/socket",
-                config.url.api.origin.replace("http", "ws")
-            ).toString()
+                config.url.socket.origin.replace("http", "ws"),
+            ).toString(),
         );
         expect(latestSocket().binaryType).toBe("arraybuffer");
     });
@@ -179,7 +184,7 @@ describe("AppWebSocket", () => {
 
         expect(solvePoW).toHaveBeenCalledWith("abc", 4);
         expect(socket.sent).toContainEqual(
-            JSON.stringify({ nonce: "deadbeef" })
+            JSON.stringify({ nonce: "deadbeef" }),
         );
     });
 
@@ -221,9 +226,9 @@ describe("AppWebSocket", () => {
                     name: "round-1",
                     cooldown: 5,
                     ended: false,
-                    online: 42
-                }
-            })
+                    online: 42,
+                },
+            }),
         );
 
         expect(states).toHaveLength(1);
@@ -231,7 +236,7 @@ describe("AppWebSocket", () => {
             name: "round-1",
             cooldown: 5,
             ended: false,
-            online: 42
+            online: 42,
         });
     });
 
@@ -244,8 +249,8 @@ describe("AppWebSocket", () => {
         socket.receive(
             serverEnvelope({
                 case: "pixel",
-                value: { id: 7, color: 0xff0000 }
-            })
+                value: { id: 7, color: 0xff0000 },
+            }),
         );
 
         expect(pixels).toEqual([{ id: 7, color: 0xff0000 }]);
@@ -265,13 +270,13 @@ describe("AppWebSocket", () => {
                     startY: 2,
                     endX: 10,
                     endY: 20,
-                    color: 0x00ff00
-                }
-            })
+                    color: 0x00ff00,
+                },
+            }),
         );
 
         expect(fills).toEqual([
-            { startX: 1, startY: 2, endX: 10, endY: 20, color: 0x00ff00 }
+            { startX: 1, startY: 2, endX: 10, endY: 20, color: 0x00ff00 },
         ]);
     });
 
@@ -287,10 +292,10 @@ describe("AppWebSocket", () => {
                 value: {
                     pixels: [
                         { id: 3, color: 0x112233 },
-                        { id: 9, color: 0xffffff }
-                    ]
-                }
-            })
+                        { id: 9, color: 0xffffff },
+                    ],
+                },
+            }),
         );
 
         /* One event carrying every pixel, not one per pixel - the painter
@@ -299,9 +304,9 @@ describe("AppWebSocket", () => {
             {
                 pixels: [
                     { id: 3, color: 0x112233 },
-                    { id: 9, color: 0xffffff }
-                ]
-            }
+                    { id: 9, color: 0xffffff },
+                ],
+            },
         ]);
     });
 
@@ -320,11 +325,11 @@ describe("AppWebSocket", () => {
                     payload: {
                         case: "error",
                         value: create(ErrorSchema, {
-                            code: ErrorCode.USER_COOLDOWN
-                        })
-                    }
-                })
-            )
+                            code: ErrorCode.USER_COOLDOWN,
+                        }),
+                    },
+                }),
+            ),
         );
 
         expect(notifications).toHaveLength(1);
@@ -345,16 +350,16 @@ describe("AppWebSocket", () => {
                         payload: {
                             case: "error",
                             value: create(ErrorSchema, {
-                                code: ErrorCode.USER_NOT_FOUND
-                            })
-                        }
-                    })
-                )
+                                code: ErrorCode.USER_NOT_FOUND,
+                            }),
+                        },
+                    }),
+                ),
             );
 
         it("refreshes the token and reconnects, saying nothing", async () => {
             useProfileStore.setState({
-                user: {} as unknown as ProfileInfo
+                user: {} as unknown as ProfileInfo,
             });
 
             const ws = new AppWebSocket();
@@ -374,10 +379,10 @@ describe("AppWebSocket", () => {
 
         it("says so instead when the refresh fails", async () => {
             useProfileStore.setState({
-                user: {} as unknown as ProfileInfo
+                user: {} as unknown as ProfileInfo,
             });
             vi.mocked(AppFetch.refreshToken).mockRejectedValueOnce(
-                new Error("Session expired")
+                new Error("Session expired"),
             );
 
             const ws = new AppWebSocket();
@@ -391,8 +396,8 @@ describe("AppWebSocket", () => {
             expect(notifications).toEqual([
                 {
                     ...ConnectionNotificationMap[ErrorCode.USER_NOT_FOUND],
-                    type: "error"
-                }
+                    type: "error",
+                },
             ]);
             expect(FakeWebSocket.instances).toHaveLength(1);
         });
@@ -418,7 +423,7 @@ describe("AppWebSocket", () => {
          * every click would buy another reconnect. */
         it("does not retry again inside the cooldown", async () => {
             useProfileStore.setState({
-                user: {} as unknown as ProfileInfo
+                user: {} as unknown as ProfileInfo,
             });
 
             const ws = new AppWebSocket();
@@ -460,18 +465,18 @@ describe("AppWebSocket", () => {
                         // Cast because that is the point: a code no
                         // generated enum in this build knows about.
                         value: create(ErrorSchema, {
-                            code: 999 as ErrorCode
-                        })
-                    }
-                })
-            )
+                            code: 999 as ErrorCode,
+                        }),
+                    },
+                }),
+            ),
         );
 
         expect(notifications).toEqual([
             {
                 ...ConnectionNotificationMap[ErrorCode.UNSPECIFIED],
-                type: "error"
-            }
+                type: "error",
+            },
         ]);
     });
 
@@ -592,7 +597,7 @@ describe("AppWebSocket", () => {
             await vi.advanceTimersByTimeAsync(0);
 
             expect(FakeWebSocket.instances).toHaveLength(1);
-        }
+        },
     );
 
     it.each([1003, 1007, 1008])(
@@ -775,10 +780,13 @@ describe("AppWebSocket", () => {
         expect(socket.sent).toHaveLength(sentBeforePixel + 1);
 
         const sentId = decodeSentEnvelope(
-            socket.sent[socket.sent.length - 1]
+            socket.sent[socket.sent.length - 1],
         ).id;
         socket.receive(
-            serverEnvelope({ case: "pixel", value: { id: 5, color: 0xff0000 } }, sentId)
+            serverEnvelope(
+                { case: "pixel", value: { id: 5, color: 0xff0000 } },
+                sentId,
+            ),
         );
 
         await expect(pixelPromise).resolves.toBeUndefined();
@@ -790,7 +798,7 @@ describe("AppWebSocket", () => {
 
         const pixelPromise = ws.putPixel(5, new AppColor("#ff0000"));
         const sentId = decodeSentEnvelope(
-            socket.sent[socket.sent.length - 1]
+            socket.sent[socket.sent.length - 1],
         ).id;
 
         socket.receive(
@@ -803,11 +811,11 @@ describe("AppWebSocket", () => {
                     payload: {
                         case: "error",
                         value: create(ErrorSchema, {
-                            code: ErrorCode.USER_COOLDOWN
-                        })
-                    }
-                })
-            )
+                            code: ErrorCode.USER_COOLDOWN,
+                        }),
+                    },
+                }),
+            ),
         );
 
         await expect(pixelPromise).rejects.toBeTruthy();

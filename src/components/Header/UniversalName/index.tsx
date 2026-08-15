@@ -1,8 +1,8 @@
 import { useLocation } from "preact-iso/router";
 import { Dropdown, Icon, Parameter, type IconProps } from "@components";
 import { Modes } from "./Modes";
-import { GameStatus } from "@interfaces";
-import { useInfoStore, usePlaceStore } from "@stores";
+import { GameStatus, WebSocketStatus } from "@interfaces";
+import { useInfoStore, usePlaceStore, useWebsocketStore } from "@stores";
 import { useTranslation } from "@hooks";
 import { config } from "@config";
 import styles from "./index.module.css";
@@ -21,6 +21,7 @@ export function UniversalName() {
     const { path } = useLocation();
     const info = useInfoStore();
     const place = usePlaceStore();
+    const socket = useWebsocketStore();
     const { t } = useTranslation();
 
     // "/users/:id" and "/tags/:id" are also served by Home (each overlays a
@@ -33,6 +34,12 @@ export function UniversalName() {
             path.startsWith("/tags/")) &&
         info.info &&
         place.image;
+
+    /* The online count is only true while the socket that feeds it is up, so
+     * the dot beside it carries the connection's state rather than a second
+     * indicator competing for the same corner. */
+    const connecting = socket.status === WebSocketStatus.CONNECTING;
+    const live = socket.status === WebSocketStatus.ACTIVE;
 
     const isRunning = info.isRunning();
     /* "Not running" is what the flag stands for, so an unknown status - a
@@ -62,8 +69,25 @@ export function UniversalName() {
                         {isActive ? info.info!.name : "Pixel Battle"}
                     </h1>
                     {isActive && (
-                        <div title={t("Онлайн")} className={styles.online}>
-                            <div className={styles.online_icon} />
+                        <div
+                            title={t(
+                                live
+                                    ? "Онлайн"
+                                    : connecting
+                                      ? "Подключение…"
+                                      : "Нет соединения",
+                            )}
+                            className={styles.online}
+                        >
+                            <div
+                                className={`${styles.online_icon} ${
+                                    live
+                                        ? ""
+                                        : connecting
+                                          ? styles.online_icon_connecting
+                                          : styles.online_icon_offline
+                                }`}
+                            />
                             {info.info!.online.toString()}
                         </div>
                     )}
