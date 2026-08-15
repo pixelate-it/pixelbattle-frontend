@@ -48,10 +48,4 @@ export interface PixelInfo {
      * omits the field, and the line is hidden either way.
      */
     placedAt?: number | null;
-    /**
-     * False when `placedAt` is only an *upper bound* - the pixel came back from
-     * a canvas-expansion keyframe, which proves it already existed by then but
-     * not when it was painted.
-     */
-    placedAtExact?: boolean;
 }
