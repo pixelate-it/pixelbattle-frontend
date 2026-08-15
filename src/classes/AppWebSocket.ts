@@ -307,7 +307,10 @@ export class AppWebSocket {
         }
     }
 
-    public putPixel(id: number, color: AppColor): Promise<void> {
+    public putPixel(
+        point: { x: number; y: number },
+        color: AppColor,
+    ): Promise<void> {
         // Not ready to send at all (closed, or PoW not solved yet) - nothing
         // will ever come back to correlate an ack against, so resolve as a
         // no-op rather than leaving the caller waiting on a promise that can
@@ -345,7 +348,11 @@ export class AppWebSocket {
                             value: create(ClientMessageSchema, {
                                 op: {
                                     case: "pixel",
-                                    value: { id, color: color.toNumber() },
+                                    value: {
+                                        x: point.x,
+                                        y: point.y,
+                                        color: color.toNumber(),
+                                    },
                                 },
                             }),
                         },
@@ -443,7 +450,8 @@ export class AppWebSocket {
 
             if (op.case === "pixel") {
                 bus.emit("socket:pixel", {
-                    id: op.value.id,
+                    x: op.value.x,
+                    y: op.value.y,
                     color: op.value.color,
                 });
 
@@ -453,7 +461,8 @@ export class AppWebSocket {
             if (op.case === "batch") {
                 bus.emit("socket:batch", {
                     pixels: op.value.pixels.map((pixel) => ({
-                        id: pixel.id,
+                        x: pixel.x,
+                        y: pixel.y,
                         color: pixel.color,
                     })),
                 });

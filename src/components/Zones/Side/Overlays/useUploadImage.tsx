@@ -5,9 +5,9 @@ import {
     useInfoStore,
     useNotificationsStore,
     useOverlayStore,
-    usePlaceStore
+    usePlaceStore,
 } from "@stores";
-import { canvasOrigin, toCanonical } from "@utils";
+import { canvasCorner, fromRender } from "@utils";
 
 export const useUploadImage = () => {
     const [fileInput, setFileInput] = useState<HTMLInputElement>();
@@ -27,24 +27,24 @@ export const useUploadImage = () => {
             notifications.addNotification({
                 title: "Слишком большое изображение",
                 message: "Размер изображения больше игрового поля",
-                type: "error"
+                type: "error",
             });
 
             return;
         }
 
-        /* A fresh stencil lands on the canvas' top-left corner - local (0, 0) -
-         * but the store keeps positions canonically, and on an expanded canvas
-         * that corner is not the origin. */
-        const start = toCanonical(
+        /* A fresh stencil lands on the canvas' top-left corner - (0, 0) of
+         * the image - but the store keeps positions as pixel coordinates, and
+         * on a canvas expanded left or up that corner is not the origin. */
+        const start = fromRender(
             { x: 0, y: 0 },
-            canvasOrigin(useInfoStore.getState().info?.canvas)
+            canvasCorner(useInfoStore.getState().info?.canvas),
         );
 
         overlays.addImage(
             decodedImage,
             image.name,
-            new Point(start.x, start.y)
+            new Point(start.x, start.y),
         );
     }
 

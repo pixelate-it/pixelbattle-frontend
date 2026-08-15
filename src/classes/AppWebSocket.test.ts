@@ -249,11 +249,11 @@ describe("AppWebSocket", () => {
         socket.receive(
             serverEnvelope({
                 case: "pixel",
-                value: { id: 7, color: 0xff0000 },
+                value: { x: 7, y: 2, color: 0xff0000 },
             }),
         );
 
-        expect(pixels).toEqual([{ id: 7, color: 0xff0000 }]);
+        expect(pixels).toEqual([{ x: 7, y: 2, color: 0xff0000 }]);
     });
 
     it("decodes server 'fill' messages onto the bus", async () => {
@@ -291,8 +291,12 @@ describe("AppWebSocket", () => {
                 case: "batch",
                 value: {
                     pixels: [
-                        { id: 3, color: 0x112233 },
-                        { id: 9, color: 0xffffff },
+                        { x: 3, y: 0, color: 0x112233 },
+                        /* Negative, which is where a season expanded left or
+                         * up keeps a good part of its artwork - and a sint32
+                         * on the wire, so it has to survive the round trip
+                         * rather than decode as four billion. */
+                        { x: -9, y: -1, color: 0xffffff },
                     ],
                 },
             }),
@@ -303,8 +307,8 @@ describe("AppWebSocket", () => {
         expect(batches).toEqual([
             {
                 pixels: [
-                    { id: 3, color: 0x112233 },
-                    { id: 9, color: 0xffffff },
+                    { x: 3, y: 0, color: 0x112233 },
+                    { x: -9, y: -1, color: 0xffffff },
                 ],
             },
         ]);
@@ -760,11 +764,11 @@ describe("AppWebSocket", () => {
         ws.connect();
         const socket = latestSocket();
 
-        await ws.putPixel(5, new AppColor("#ff0000"));
+        await ws.putPixel({ x: 5, y: 1 }, new AppColor("#ff0000"));
         expect(socket.sent).toHaveLength(0);
 
         socket.open();
-        await ws.putPixel(5, new AppColor("#ff0000"));
+        await ws.putPixel({ x: 5, y: 1 }, new AppColor("#ff0000"));
         expect(socket.sent).toHaveLength(0); // open but PoW not solved yet
 
         vi.mocked(solvePoW).mockResolvedValueOnce("deadbeef");
@@ -776,7 +780,10 @@ describe("AppWebSocket", () => {
         // call), so compare against the count right before this putPixel
         // rather than an absolute number.
         const sentBeforePixel = socket.sent.length;
-        const pixelPromise = ws.putPixel(5, new AppColor("#ff0000"));
+        const pixelPromise = ws.putPixel(
+            { x: 5, y: 1 },
+            new AppColor("#ff0000"),
+        );
         expect(socket.sent).toHaveLength(sentBeforePixel + 1);
 
         const sentId = decodeSentEnvelope(
@@ -784,7 +791,7 @@ describe("AppWebSocket", () => {
         ).id;
         socket.receive(
             serverEnvelope(
-                { case: "pixel", value: { id: 5, color: 0xff0000 } },
+                { case: "pixel", value: { x: 5, y: 1, color: 0xff0000 } },
                 sentId,
             ),
         );
@@ -796,7 +803,10 @@ describe("AppWebSocket", () => {
         const ws = new AppWebSocket();
         const socket = await connectAndSolve(ws);
 
-        const pixelPromise = ws.putPixel(5, new AppColor("#ff0000"));
+        const pixelPromise = ws.putPixel(
+            { x: 5, y: 1 },
+            new AppColor("#ff0000"),
+        );
         const sentId = decodeSentEnvelope(
             socket.sent[socket.sent.length - 1],
         ).id;
@@ -825,7 +835,10 @@ describe("AppWebSocket", () => {
         const ws = new AppWebSocket();
         const socket = await connectAndSolve(ws);
 
-        const pixelPromise = ws.putPixel(5, new AppColor("#ff0000"));
+        const pixelPromise = ws.putPixel(
+            { x: 5, y: 1 },
+            new AppColor("#ff0000"),
+        );
         socket.close(SocketCloseCode.DUPLICATE_SESSION);
 
         await expect(pixelPromise).rejects.toBeTruthy();
@@ -835,7 +848,10 @@ describe("AppWebSocket", () => {
         const ws = new AppWebSocket();
         const socket = await connectAndSolve(ws);
 
-        const pixelPromise = ws.putPixel(5, new AppColor("#ff0000"));
+        const pixelPromise = ws.putPixel(
+            { x: 5, y: 1 },
+            new AppColor("#ff0000"),
+        );
         // Swallow the rejection assertion below settles it - this just
         // stops the test runner from also flagging an unhandled rejection
         // while the timer is still pending.

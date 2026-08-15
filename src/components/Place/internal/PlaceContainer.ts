@@ -20,9 +20,9 @@ import {
 import {
     ClientNotificationMap,
     KeyEventType,
-    canvasOrigin,
+    canvasCorner,
     copyPixelLink,
-    toLocal,
+    toRender,
     type PlaceKeyEvent,
 } from "@utils";
 import { PlacePointer } from "./PlacePointer";
@@ -156,7 +156,7 @@ export class PlaceContainer extends Container {
         if (key === KeyEventType.COPY_LINK) {
             void copyPixelLink(
                 position,
-                canvasOrigin(useInfoStore.getState().info?.canvas),
+                canvasCorner(useInfoStore.getState().info?.canvas),
             );
         }
         if (key === KeyEventType.COLOR_PICK) {
@@ -178,18 +178,18 @@ export class PlaceContainer extends Container {
      * be visible - the view mode could be Nothing, or it could be behind the
      * artwork it is a plan for.
      *
-     * The stored position is canonical, so it has to be converted: after an
-     * expansion the local coordinate names a different pixel, and the camera
-     * would go to where the stencil used to be.
+     * The stored position is a pixel coordinate, so it has to be converted:
+     * after an expansion the same offset into the image names a different
+     * pixel, and the camera would go to where the stencil used to be.
      */
     private centerOnOverlay() {
         const { overlays, current } = useOverlayStore.getState();
         const overlay = overlays[current];
         if (!overlay) return;
 
-        const local = toLocal(
+        const local = toRender(
             overlay.position,
-            canvasOrigin(useInfoStore.getState().info?.canvas),
+            canvasCorner(useInfoStore.getState().info?.canvas),
         );
 
         this.viewport.moveCenter(

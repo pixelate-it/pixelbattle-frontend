@@ -14,8 +14,8 @@ const GAP = 2;
  * misbehaving rather than like a game with a ceiling. The frame is the promise
  * - this far, and the canvas is nowhere near it yet.
  *
- * Positioned from the canvas rather than from canonical coordinates, and it can
- * be: the mode always resizes centred, so the frame is simply `maxSide` square
+ * Drawn in the image's own coordinates rather than the canvas', and it can be:
+ * the mode always resizes centred, so the frame is simply `maxSide` square
  * about the middle of whatever the canvas currently is. Nothing to convert, and
  * nothing to go stale after a resize.
  */

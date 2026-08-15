@@ -3,25 +3,30 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { createStore, get, set, del } from "idb-keyval";
 import { AppImage, AppOverlay } from "@classes";
-import { canvasOrigin, toCanonical } from "@utils";
+import { canvasCorner, fromRender } from "@utils";
 import { useInfoStore } from "./info";
 
 /**
  * Persisted schema version for the overlay store.
  *
- * 1 -> 2: `position` became canonical rather than local. A stencil outlives
- * canvas expansions, and a local position stops naming the same spot the
- * moment one happens (see `@utils/canonical`).
+ * 1 -> 2: `position` became the pixel's own coordinate rather than a position
+ * in the rendered image. A stencil outlives canvas expansions, and a render
+ * position stops naming the same spot the moment one happens (see
+ * `@utils/coordinates`).
+ *
+ * The migration still reads correctly after the coordinate change: it was
+ * `local - origin` and is now `render + corner`, and the corner is the origin
+ * negated, so it computes the same number it always did.
  */
 export const OVERLAY_STORE_VERSION = 2;
 
 export interface StoredOverlay {
     imageName: string;
     /**
-     * Canonical position of the stencil's top-left corner, from
-     * `OVERLAY_STORE_VERSION` 2 on. The pixi sprite converts it to a local one
-     * for rendering and back on drop; nothing in between should hold the local
-     * value.
+     * The stencil's top-left corner, as a pixel coordinate, from
+     * `OVERLAY_STORE_VERSION` 2 on. The pixi sprite converts it to a render
+     * position on the way out and back on drop; nothing in between should hold
+     * the render value.
      */
     position: Point;
     opacity: number;
@@ -254,19 +259,19 @@ export const useOverlayStore = create<OverlayState>()(
                 if (version >= OVERLAY_STORE_VERSION)
                     return persisted as OverlayState;
 
-                const origin = canvasOrigin(
+                const corner = canvasCorner(
                     useInfoStore.getState().info?.canvas,
                 );
 
                 for (const overlay of state.overlays ?? []) {
                     if (!overlay?.position) continue;
 
-                    const canonical = toCanonical(overlay.position, origin);
+                    const point = fromRender(overlay.position, corner);
 
                     /* `.set()` rather than assignment: the position is a Point
                      * by now, and replacing it with a plain object would leave
                      * every later `.clone()`/`.set()` on it throwing. */
-                    overlay.position.set(canonical.x, canonical.y);
+                    overlay.position.set(point.x, point.y);
                 }
 
                 return persisted as OverlayState;

@@ -10,10 +10,10 @@ import {
 } from "@stores";
 import type { AppImage } from "@classes";
 import {
-    canvasOrigin,
+    canvasCorner,
     readViewParams,
-    toCanonical,
-    toLocal,
+    fromRender,
+    toRender,
     writeViewParams,
 } from "@utils";
 import { bus } from "@utils/events";
@@ -204,25 +204,25 @@ export class PlaceApp {
          * one - still lands somewhere real instead of off in empty space. */
         const shared = readViewParams(window.location.search);
 
-        /* The link carries canonical coordinates, so it keeps pointing at the
-         * same artwork after an expansion moves it. Converted first and
-         * clamped second: a canonical coordinate is legitimately negative for
-         * anything in space an expansion added on the left or top, and
-         * clamping before the conversion would fold that onto zero and drop
-         * the camera in the corner. */
-        const local = shared
-            ? toLocal(
+        /* The link carries a pixel coordinate, so it keeps pointing at the
+         * same artwork after an expansion moves the canvas around it.
+         * Converted first and clamped second: a coordinate is legitimately
+         * negative for anything in space an expansion added on the left or
+         * top, and clamping before the conversion would fold that onto zero
+         * and drop the camera in the corner. */
+        const render = shared
+            ? toRender(
                   shared,
-                  canvasOrigin(useInfoStore.getState().info?.canvas),
+                  canvasCorner(useInfoStore.getState().info?.canvas),
               )
             : null;
 
-        const center = local
+        const center = render
             ? {
                   // +0.5 centres the camera on the tile itself rather than on
                   // its top-left corner.
-                  x: clamp(local.x, 0, size.x - 1) + 0.5,
-                  y: clamp(local.y, 0, size.y - 1) + 0.5,
+                  x: clamp(render.x, 0, size.x - 1) + 0.5,
+                  y: clamp(render.y, 0, size.y - 1) + 0.5,
               }
             : { x: size.x / 2, y: size.y / 2 };
 
@@ -250,22 +250,22 @@ export class PlaceApp {
             const size = usePlaceStore.getState().image?.size;
             if (!size) return;
 
-            /* Clamped in local coordinates - the camera is always somewhere on
-             * the canvas that exists - and converted to canonical only on the
-             * way into the URL, which is where the value has to outlive the
-             * current size. */
-            const local = {
+            /* Clamped in render coordinates - the camera is always somewhere
+             * on the canvas that exists - and converted only on the way into
+             * the URL, which is where the value has to outlive the canvas it
+             * was read off. */
+            const render = {
                 x: clamp(Math.floor(center.x), 0, size.x - 1),
                 y: clamp(Math.floor(center.y), 0, size.y - 1),
             };
 
-            const canonical = toCanonical(
-                local,
-                canvasOrigin(useInfoStore.getState().info?.canvas),
+            const point = fromRender(
+                render,
+                canvasCorner(useInfoStore.getState().info?.canvas),
             );
 
             const next = writeViewParams(
-                { ...canonical, zoom: this.viewport.scale.x },
+                { ...point, zoom: this.viewport.scale.x },
                 window.location.search,
             );
             if (next === window.location.search) return;
@@ -300,20 +300,21 @@ export class PlaceApp {
     /**
      * The current camera position, for the "copy link" control.
      *
-     * Canonical, like everything else that goes into a URL - the control feeds
-     * it straight to `viewParamsUrl`, and a link is worth nothing if it stops
-     * pointing at the same artwork after the next expansion.
+     * A pixel coordinate, like everything else that goes into a URL - the
+     * control feeds it straight to `viewParamsUrl`, and a link is worth
+     * nothing if it stops pointing at the same artwork after the next
+     * expansion.
      */
     public get view() {
         const center = this.viewport.center;
 
-        const canonical = toCanonical(
+        const point = fromRender(
             { x: Math.floor(center.x), y: Math.floor(center.y) },
-            canvasOrigin(useInfoStore.getState().info?.canvas),
+            canvasCorner(useInfoStore.getState().info?.canvas),
         );
 
         return {
-            ...canonical,
+            ...point,
             zoom: this.viewport.scale.x,
         };
     }

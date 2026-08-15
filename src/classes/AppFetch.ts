@@ -1,4 +1,3 @@
-import type { Point } from "pixi.js";
 import type {
     Ban,
     CanvasExpansion,
@@ -211,10 +210,12 @@ export class AppFetch {
         return AppFetch.get<ProfileSearch>(`/users/search?q=${query}`);
     }
 
-    public static getPixel(coordinates: Point): Promise<PixelInfo> {
-        return AppFetch.get<PixelInfo>(
-            `/pixels?x=${coordinates.x}&y=${coordinates.y}`,
-        );
+    /** `point` is the pixel's own coordinate, so it may be negative. */
+    public static getPixel(point: {
+        x: number;
+        y: number;
+    }): Promise<PixelInfo> {
+        return AppFetch.get<PixelInfo>(`/pixels?x=${point.x}&y=${point.y}`);
     }
 
     public static banUser(
