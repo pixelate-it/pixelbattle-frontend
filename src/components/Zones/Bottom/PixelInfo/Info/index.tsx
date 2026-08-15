@@ -1,7 +1,7 @@
 import type { PixelInfo } from "@interfaces";
 import { useRelativeTime, useTranslation } from "@hooks";
 import { config } from "@config";
-import { accentColor, dateLocale, formatDate, tagColor } from "@utils";
+import { accentColor, dateLocale, tagColor } from "@utils";
 import styles from "./index.module.css";
 
 export function Info({ info }: { info: PixelInfo | null | "loading" }) {
@@ -13,11 +13,7 @@ export function Info({ info }: { info: PixelInfo | null | "loading" }) {
      * empty, loading and loaded renders. */
     const loaded = info !== null && info !== "loading" ? info : null;
 
-    // Null for a bounded time: "до 12 июля" is a fixed date, nothing to tick.
-    const relative = useRelativeTime(
-        loaded?.placedAtExact === false ? null : loaded?.placedAt,
-        locale,
-    );
+    const relative = useRelativeTime(loaded?.placedAt, locale);
 
     if (info === null) {
         return (
@@ -43,9 +39,6 @@ export function Info({ info }: { info: PixelInfo | null | "loading" }) {
     const author = info.author;
     const system = info.system;
     const placedAt = info.placedAt;
-    /* Defaults to an exact reading so an older backend, which sends placedAt
-     * without the flag, still renders "3 часа назад". */
-    const exact = info.placedAtExact ?? true;
 
     return (
         <div className={styles.wrapper}>
@@ -92,14 +85,7 @@ export function Info({ info }: { info: PixelInfo | null | "loading" }) {
                         dateLocale(locale),
                     )}
                 >
-                    {exact
-                        ? relative
-                        : /* Only an upper bound: the pixel survived a canvas
-                           * expansion, so all the server can prove is that it
-                           * was already there by then. */
-                          t("до {{date}}", {
-                              date: formatDate(placedAt, locale),
-                          })}
+                    {relative}
                 </time>
             )}
         </div>
