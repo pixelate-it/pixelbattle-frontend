@@ -163,6 +163,17 @@ export interface GameDraft {
     cooldown?: number;
     width?: number;
     height?: number;
+    /**
+     * Where the canvas starts, in the coordinates a pixel is named by.
+     *
+     * Zero for almost every season - the origin is *defined* as the corner the
+     * canvas starts on - and settable only because "the corner is at zero" is
+     * the state almost every season is in, which makes code that wrongly
+     * assumes it work almost always. A dev season that starts somewhere else
+     * makes that class of mistake fail on the first run.
+     */
+    minX?: number;
+    minY?: number;
     startsAt: number;
     endsAt?: number | null;
     /** Only settable before a season starts - see the backend's PATCH /game. */
