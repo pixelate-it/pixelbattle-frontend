@@ -98,6 +98,10 @@ export default function Admin() {
     const [draftCooldown, setDraftCooldown] = useState("500");
     const [draftWidth, setDraftWidth] = useState("100");
     const [draftHeight, setDraftHeight] = useState("100");
+    /* Blank rather than "0": the corner is a thing you almost never set, and a
+     * pre-filled zero invites reading it as a field that needs an answer. */
+    const [draftMinX, setDraftMinX] = useState("");
+    const [draftMinY, setDraftMinY] = useState("");
     const [draftStart, setDraftStart] = useState(() =>
         toLocalInput(Date.now() + 60 * 60 * 1000),
     );
@@ -272,6 +276,10 @@ export default function Admin() {
                 cooldown: Number(draftCooldown),
                 width: Number(draftWidth),
                 height: Number(draftHeight),
+                /* Omitted when blank, so the backend's own default of zero is
+                 * what a season gets rather than a zero this form invented. */
+                minX: draftMinX === "" ? undefined : Number(draftMinX),
+                minY: draftMinY === "" ? undefined : Number(draftMinY),
                 startsAt,
                 endsAt,
                 modes: buildModes(manifests, draftModes, draftModeFields),
@@ -1087,6 +1095,33 @@ export default function Admin() {
                             value={draftHeight}
                             onInput={setDraftHeight}
                             min={8}
+                            max={4096}
+                        />
+                    </label>
+                    {/* The canvas' top-left corner. Left blank the season
+                        starts on the origin, which is what every season does -
+                        this is here so a test season can start somewhere else,
+                        because "the corner is at zero" holding almost always
+                        is exactly what let a corner bug hide on the client. */}
+                    <label className={styles.field}>
+                        <span>{t("Угол X (необязательно)")}</span>
+                        <TextField
+                            type="number"
+                            placeholder="0"
+                            value={draftMinX}
+                            onInput={setDraftMinX}
+                            min={-4096}
+                            max={4096}
+                        />
+                    </label>
+                    <label className={styles.field}>
+                        <span>{t("Угол Y (необязательно)")}</span>
+                        <TextField
+                            type="number"
+                            placeholder="0"
+                            value={draftMinY}
+                            onInput={setDraftMinY}
+                            min={-4096}
                             max={4096}
                         />
                     </label>
