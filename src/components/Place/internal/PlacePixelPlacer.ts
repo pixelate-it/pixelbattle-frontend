@@ -8,6 +8,7 @@ import {
     useCooldownStore,
     useTimeTravelStore,
 } from "@stores";
+import { canvasCorner, fromRender } from "@utils";
 import type { PlaceView } from "./PlaceView";
 
 export type Reason =
@@ -53,9 +54,9 @@ export function placePixel(view: PlaceView, point: Point): Reason | undefined {
 
     /* Nothing downstream survives a coordinate that is not a real number: the
      * canvas write poisons its dirty rectangle and stops repainting, and the
-     * id sent to the server - x + y * width - is not a pixel anyone pointed
-     * at. It reaches here from a pointer position that has gone NaN, which is
-     * rare and not the player's doing either way. */
+     * coordinate sent to the server is not a pixel anyone pointed at. It
+     * reaches here from a pointer position that has gone NaN, which is rare
+     * and not the player's doing either way. */
     if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
 
     if (
@@ -88,7 +89,14 @@ export function placePixel(view: PlaceView, point: Point): Reason | undefined {
     view.setSquare(point, placing);
 
     appWebSocket
-        .putPixel(point.x + point.y * image.size.x, placing)
+        /* `point` is where the pixel sits in the image; the server is told
+         * the pixel's own coordinate. The same conversion the incoming
+         * direction does, and the only two places on the socket path that
+         * need it. */
+        .putPixel(
+            fromRender(point, canvasCorner(infoStore.info?.canvas)),
+            placing,
+        )
         .catch((err) => {
             view.revertSquare(point, color);
 

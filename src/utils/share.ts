@@ -1,26 +1,27 @@
 import { bus } from "./events";
-import { toCanonical, type Coordinate, type Origin } from "./canonical";
+import { fromRender, type Coordinate, type Corner } from "./coordinates";
 import { readViewParams, viewParamsUrl } from "./viewParams";
 
 /**
  * Puts a link to one pixel on the clipboard, and says so.
  *
  * Shared by the coordinate readout and the keybind, because the interesting
- * part is the same either way and easy to get wrong in only one of them: the
- * link has to name the pixel *canonically*. `point` is where it sits on the
- * canvas right now, and an expansion moves every one of those - a link built
- * from the local coordinate quietly re-points at whatever slid into that slot.
+ * part is the same either way and easy to get wrong in only one of them:
+ * `render` is where the pixel sits in the image on screen, and a link has to
+ * carry the pixel's own coordinate. On a canvas that has been expanded left or
+ * up the two are not the same number, and a link built from the wrong one
+ * points at whatever happens to be that far into the image next season.
  *
  * Zoom is lifted from the current URL, which the viewport keeps in step, so a
  * link opens at the framing it was shared from.
  */
-export async function copyPixelLink(point: Coordinate, origin: Origin) {
+export async function copyPixelLink(render: Coordinate, corner: Corner) {
     const zoom = readViewParams(window.location.search)?.zoom;
-    const canonical = toCanonical(point, origin);
+    const point = fromRender(render, corner);
 
     try {
         await navigator.clipboard.writeText(
-            viewParamsUrl({ ...canonical, zoom }, window.location),
+            viewParamsUrl({ ...point, zoom }, window.location),
         );
 
         bus.emit("ui:notify", {

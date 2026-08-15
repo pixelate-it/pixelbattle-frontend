@@ -10,7 +10,7 @@ import {
     useOverlayStore,
     type OverlayState,
 } from "@stores";
-import { canvasOrigin, toCanonical, toLocal } from "@utils";
+import { canvasCorner, fromRender, toRender } from "@utils";
 import type { Viewport } from "pixi-viewport";
 import { applyViewportLock } from "../viewportLock";
 import { OverlayDragAvatar } from "./OverlayDragAvatar";
@@ -119,22 +119,20 @@ export class PlaceOverlay extends Container {
         this.position.x = Math.round(this.x);
         this.position.y = Math.round(this.y);
 
-        /* The drag worked in local coordinates - that is what the pointer
-         * gives - but the store keeps stencils canonically so they stay on
-         * their artwork across an expansion. This is the write half of that
-         * boundary; `update` below is the read half. */
+        /* The drag worked in render coordinates - that is what the pointer
+         * gives - but the store keeps stencils by pixel coordinate so they
+         * stay on their artwork across an expansion. This is the write half of
+         * that boundary; `update` below is the read half. */
         if (this.isCurrent) {
-            const canonical = toCanonical(this.position, this.seasonOrigin());
+            const point = fromRender(this.position, this.corner());
 
-            useOverlayStore
-                .getState()
-                .setPosition(new Point(canonical.x, canonical.y));
+            useOverlayStore.getState().setPosition(new Point(point.x, point.y));
         }
     }
 
-    /** The season's canonical origin, for the two conversions below. */
-    private seasonOrigin() {
-        return canvasOrigin(useInfoStore.getState().info?.canvas);
+    /** The canvas' corner, for the two conversions below. */
+    private corner() {
+        return canvasCorner(useInfoStore.getState().info?.canvas);
     }
 
     private onPointerMove(ev: FederatedPointerEvent) {
@@ -217,13 +215,14 @@ export class PlaceOverlay extends Container {
             this.sprite.alpha = 0;
         } else curr.opacity && (this.sprite.alpha = curr.opacity / 100);
         if (curr.position) {
-            /* Stored canonical, drawn local. Converted on every sync rather
-             * than migrated once, which is what makes an expansion arriving
-             * while the page is open a no-op here: the origin moves, the next
-             * sync puts the stencil back on its artwork. */
-            const local = toLocal(curr.position, this.seasonOrigin());
+            /* Stored as a coordinate, drawn at an offset into the image.
+             * Converted on every sync rather than migrated once, which is what
+             * makes an expansion arriving while the page is open a no-op here:
+             * the corner moves, the next sync puts the stencil back on its
+             * artwork. */
+            const render = toRender(curr.position, this.corner());
 
-            this.position.set(local.x, local.y);
+            this.position.set(render.x, render.y);
         }
         this.loaded = true;
         if (this.loaded) this.sprite.show();
@@ -302,14 +301,15 @@ export class PlaceOverlay extends Container {
 
         const unsubOverlays = useOverlayStore.subscribe(this.update);
 
-        /* An expansion moves the origin without touching the overlay store, so
-         * without this the stencil would keep drawing at the old local
-         * position until something unrelated happened to nudge the store -
-         * i.e. the exact failure this whole change is about, just deferred. */
+        /* An expansion moves the canvas' corner without touching the overlay
+         * store, so without this the stencil would keep drawing at the old
+         * render position until something unrelated happened to nudge the
+         * store - i.e. the exact failure this whole change is about, just
+         * deferred. */
         const unsubInfo = useInfoStore.subscribe((state, previous) => {
             if (
-                state.info?.canvas.originX === previous.info?.canvas.originX &&
-                state.info?.canvas.originY === previous.info?.canvas.originY
+                state.info?.canvas.minX === previous.info?.canvas.minX &&
+                state.info?.canvas.minY === previous.info?.canvas.minY
             )
                 return;
 

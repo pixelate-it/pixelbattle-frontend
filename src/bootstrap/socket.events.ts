@@ -10,7 +10,7 @@ import {
 } from "@stores";
 import { AppColor } from "@classes";
 import { GameStatus, type CanvasSize } from "@interfaces";
-import { canvasOrigin } from "@utils";
+import { canvasCorner } from "@utils";
 import { Point } from "pixi.js";
 
 bus.on("socket:status", (status) => useWebsocketStore.setState({ status }));
@@ -70,11 +70,11 @@ bus.on("socket:state", (state) => {
                         width: state.canvas!.width,
                         height: state.canvas!.height,
                         /* Carried on the same payload as the size, and it has
-                         * to be: an expansion changes both at once, and a
-                         * stencil converted against a stale origin is exactly
-                         * as wrong as one never converted at all. */
-                        originX: state.canvas!.originX,
-                        originY: state.canvas!.originY,
+                         * to be: an expansion changes both at once, and an
+                         * image drawn against a stale corner is exactly as
+                         * wrong as one drawn against no corner at all. */
+                        minX: state.canvas!.minX,
+                        minY: state.canvas!.minY,
                     },
                 }),
             },
@@ -90,7 +90,13 @@ bus.on("socket:state", (state) => {
         state.canvas &&
         previous &&
         (previous.canvas.width !== state.canvas.width ||
-            previous.canvas.height !== state.canvas.height);
+            previous.canvas.height !== state.canvas.height ||
+            /* The corner counts as much as the size: a mode that cuts one
+             * side and grows another can land on the same dimensions over a
+             * different part of the plane, and the artwork under every pixel
+             * would have moved without a single number here changing. */
+            canvasCorner(previous.canvas).x !== canvasCorner(state.canvas).x ||
+            canvasCorner(previous.canvas).y !== canvasCorner(state.canvas).y);
 
     // Size alone is not enough: a new season usually keeps the same
     // dimensions, and the server blanks the canvas when it starts one. Without
@@ -102,23 +108,26 @@ bus.on("socket:state", (state) => {
 
     if (resized || restarted) void resyncCanvas(state.canvas);
 
-    /* The origin is exactly how far the artwork moved: a canonical point sits
-     * at `canonical + origin`, so a change in the origin is the shift every
-     * pixel on screen just took. Following it keeps the camera on the same art
-     * across a resize instead of leaving it staring at whatever slid into that
-     * spot - which, on a season whose canvas is resized every couple of
-     * minutes, is the canvas running away from under the cursor mid-stroke.
+    /* The artwork does not move any more - the canvas moves around it - but
+     * the *camera* is aimed in render space, so a canvas whose corner shifted
+     * leaves it pointing at whatever slid into that spot. A coordinate draws
+     * at `point - corner`, so the shift on screen is `before - after`: the
+     * corner moving out by 50 puts every pixel 50 further into the image.
      *
-     * Not on a restart: a new season resets the origin to zero from wherever
-     * the last one ended, and that difference describes nothing. */
+     * Following it is what keeps the view still across a resize which, on a
+     * season whose canvas moves every couple of minutes, is the difference
+     * between a game and the canvas running away under the cursor mid-stroke.
+     *
+     * Not on a restart: a new season puts the corner back on the origin from
+     * wherever the last one ended, and that difference describes nothing. */
     if (full && previous && !restarted) {
-        const before = canvasOrigin(previous.canvas);
-        const after = canvasOrigin(state.canvas);
+        const before = canvasCorner(previous.canvas);
+        const after = canvasCorner(state.canvas);
 
         if (before.x !== after.x || before.y !== after.y)
             bus.emit("place:shift", {
-                x: after.x - before.x,
-                y: after.y - before.y,
+                x: before.x - after.x,
+                y: before.y - after.y,
             });
     }
 });
@@ -207,15 +216,16 @@ function schedulePixelFlush() {
 }
 
 /**
- * Whether the rendered image still agrees with the size the server last told
+ * Whether the rendered image still agrees with the canvas the server last told
  * us about.
  *
- * Pixel ids are `y * width + x`, so they only decode correctly against the
- * width they were numbered with. Between an expansion broadcast and the
- * snapshot swap that follows it, the store already knows the new size while
- * the image is still the old one - decoding there would scatter pixels at the
- * wrong coordinates. Dropping them costs nothing: the snapshot being fetched
- * is rendered from the server's canvas and already contains them.
+ * A coordinate no longer changes meaning across an expansion, so this is not
+ * about decoding any more - it is about *where the image draws*. Between an
+ * expansion broadcast and the snapshot swap that follows it, the store already
+ * knows the new window while the image is still the old one, so a pixel landing
+ * in the space the expansion added would be drawn at the wrong offset into it.
+ * Dropping them costs nothing: the snapshot being fetched is rendered from the
+ * server's canvas and already contains them.
  */
 function imageMatchesCanvas() {
     const { image } = usePlaceStore.getState();
@@ -235,13 +245,17 @@ function imageMatchesCanvas() {
     );
 }
 
-bus.on("socket:pixel", ({ id, color }) => {
+bus.on("socket:pixel", ({ x, y, color }) => {
     const place = usePlaceStore.getState();
 
     if (place.image && imageMatchesCanvas()) {
-        const sizex = place.image.size.x;
+        /* The one conversion on this path, and the only reason the canvas'
+         * corner is on the wire at all: what arrives is a coordinate, and an
+         * image is indexed from its own top-left. */
+        const corner = canvasCorner(useInfoStore.getState().info?.canvas);
+
         place.image.setPixelPending(
-            new Point(id % sizex, (id / sizex) | 0),
+            new Point(x - corner.x, y - corner.y),
             new AppColor(color),
         );
         schedulePixelFlush();
@@ -254,11 +268,12 @@ bus.on("socket:batch", ({ pixels }) => {
      * costs one putImageData and one texture upload rather than one each. */
     if (!place.image || !imageMatchesCanvas()) return;
 
-    const sizex = place.image.size.x;
+    // Read once for the whole frame rather than per pixel.
+    const corner = canvasCorner(useInfoStore.getState().info?.canvas);
 
-    for (const { id, color } of pixels) {
+    for (const { x, y, color } of pixels) {
         place.image.setPixelPending(
-            new Point(id % sizex, (id / sizex) | 0),
+            new Point(x - corner.x, y - corner.y),
             new AppColor(color),
         );
     }
@@ -268,12 +283,12 @@ bus.on("socket:batch", ({ pixels }) => {
 bus.on("socket:fill", ({ startX, startY, endX, endY, color }) => {
     const place = usePlaceStore.getState();
 
-    // Coordinates rather than ids, but a fill can still overrun an image that
-    // has not caught up to a shrunken-looking canvas - same resync applies.
     if (place.image && imageMatchesCanvas()) {
+        const corner = canvasCorner(useInfoStore.getState().info?.canvas);
+
         place.image.fillRect(
-            new Point(startX, startY),
-            new Point(endX, endY),
+            new Point(startX - corner.x, startY - corner.y),
+            new Point(endX - corner.x, endY - corner.y),
             new AppColor(color),
         );
     }

@@ -176,9 +176,11 @@ describe("overlay persistence", () => {
         expect(names()).toEqual(["a.png"]);
     });
 
-    it("migrates a v1 position to canonical and leaves it a Point", async () => {
+    it("migrates a v1 position to a coordinate and leaves it a Point", async () => {
+        /* A canvas that has grown left and up by 5 and 7: a stencil stored at
+         * render (10, 20) is on the pixel at (5, 13). */
         useInfoStore.setState({
-            info: { canvas: { originX: 5, originY: 7 } },
+            info: { canvas: { minX: -5, minY: -7 } },
         } as never);
         seed(1, [stored("a.png", 10, 20)]);
 

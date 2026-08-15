@@ -31,11 +31,20 @@ function fakeImage(width: number, height: number) {
 
 type FakeImage = ReturnType<typeof fakeImage>;
 
-function install(image: FakeImage, canvas = image.size) {
+function install(
+    image: FakeImage,
+    canvas = image.size,
+    corner = { x: 0, y: 0 },
+) {
     usePlaceStore.setState({ image: image as unknown as AppImage });
     useInfoStore.setState({
         info: {
-            canvas: { width: canvas.x, height: canvas.y },
+            canvas: {
+                width: canvas.x,
+                height: canvas.y,
+                minX: corner.x,
+                minY: corner.y,
+            },
             status: GameStatus.Running,
         } as GameInfo,
     });
@@ -59,17 +68,16 @@ describe("socket:batch (moderator rollback)", () => {
         useTimeTravelStore.setState({ active: false });
     });
 
-    it("paints every reverted pixel, decoding ids against the image width", async () => {
+    it("paints every reverted pixel at its own coordinate", async () => {
         const image = fakeImage(100, 50);
         install(image);
 
-        // id = y * width + x: (5,0), (0,1) and (99,49) - including both edges,
-        // since an off-by-one in the decode only shows up there.
+        // Both edges included, since an off-by-one only shows up there.
         bus.emit("socket:batch", {
             pixels: [
-                { id: 5, color: 0xff0000 },
-                { id: 100, color: 0x00ff00 },
-                { id: 4999, color: 0x0000ff },
+                { x: 5, y: 0, color: 0xff0000 },
+                { x: 0, y: 1, color: 0x00ff00 },
+                { x: 99, y: 49, color: 0x0000ff },
             ],
         });
 
@@ -97,7 +105,8 @@ describe("socket:batch (moderator rollback)", () => {
 
         bus.emit("socket:batch", {
             pixels: Array.from({ length: 500 }, (_, index) => ({
-                id: index,
+                x: index % 100,
+                y: Math.floor(index / 100),
                 color: 0x000000,
             })),
         });
@@ -115,7 +124,7 @@ describe("socket:batch (moderator rollback)", () => {
         install(image);
         useTimeTravelStore.setState({ active: true });
 
-        bus.emit("socket:batch", { pixels: [{ id: 5, color: 0xff0000 }] });
+        bus.emit("socket:batch", { pixels: [{ x: 5, y: 0, color: 0xff0000 }] });
 
         await nextFrame();
 
@@ -130,19 +139,48 @@ describe("socket:batch (moderator rollback)", () => {
         // The server already announced 200 wide; the new snapshot is in flight.
         install(image, new Point(200, 50));
 
-        bus.emit("socket:batch", { pixels: [{ id: 5, color: 0xff0000 }] });
+        bus.emit("socket:batch", { pixels: [{ x: 5, y: 0, color: 0xff0000 }] });
 
         await nextFrame();
 
-        // Ids numbered against 200 would scatter if decoded against 100.
+        // The image is still the old one, so this would be drawn at an offset
+        // into a canvas that is no longer the canvas the server is describing.
         expect(image.setPixelPending).not.toHaveBeenCalled();
+    });
+
+    /* The whole reason the canvas' corner is on the wire. A season expanded
+     * left or up has artwork at negative coordinates, and the image still
+     * starts at its own (0, 0) - so a pixel at (-4, -4) on a canvas cornered
+     * there is the top-left pixel of the image. */
+    it("draws against the canvas' corner, not against the origin", async () => {
+        const image = fakeImage(100, 50);
+        install(image, image.size, { x: -4, y: -4 });
+
+        bus.emit("socket:batch", {
+            pixels: [
+                { x: -4, y: -4, color: 0xff0000 },
+                { x: 0, y: 0, color: 0x00ff00 },
+            ],
+        });
+
+        const calls = image.setPixelPending.mock.calls as unknown as [
+            Point,
+            AppColor,
+        ][];
+
+        expect(calls.map(([point]) => [point.x, point.y])).toEqual([
+            [0, 0],
+            [4, 4],
+        ]);
     });
 
     it("is a no-op with no image loaded yet", () => {
         usePlaceStore.setState({ image: null });
 
         expect(() =>
-            bus.emit("socket:batch", { pixels: [{ id: 5, color: 0xff0000 }] }),
+            bus.emit("socket:batch", {
+                pixels: [{ x: 5, y: 0, color: 0xff0000 }],
+            }),
         ).not.toThrow();
     });
 });

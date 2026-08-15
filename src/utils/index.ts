@@ -1,4 +1,4 @@
-export * from "./canonical";
+export * from "./coordinates";
 export * from "./dateTimeInput";
 export * from "./gameStatus";
 export * from "./history";

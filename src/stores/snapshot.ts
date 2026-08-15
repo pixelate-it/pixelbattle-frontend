@@ -2,11 +2,17 @@ import { Point, type Size } from "pixi.js";
 import { create } from "zustand";
 import { usePlaceStore } from "./place";
 import { useNotificationsStore } from "./notifications";
-import { ClientNotificationMap, clampSnapshotScale } from "@utils";
+import {
+    ClientNotificationMap,
+    canvasCorner,
+    clampSnapshotScale,
+    fromRender,
+} from "@utils";
 import type { NotificationsState } from "./notifications";
 import { AppFetch } from "@classes";
 import { config } from "@config";
 import { useProfileStore } from "./profile";
+import { useInfoStore } from "./info";
 
 /**
  * The multiplier a render may actually use, telling the user when it had to
@@ -22,7 +28,7 @@ import { useProfileStore } from "./profile";
 function safeScaleFor(
     requested: number,
     size: Size,
-    addNotification: NotificationsState["addNotification"]
+    addNotification: NotificationsState["addNotification"],
 ): number {
     const safe = clampSnapshotScale(requested, size);
 
@@ -30,7 +36,7 @@ function safeScaleFor(
         useSnapshotStore.setState({ scale: safe });
         addNotification({
             ...ClientNotificationMap.SnapshotScaleClamped,
-            type: "error"
+            type: "error",
         });
     }
 
@@ -38,10 +44,7 @@ function safeScaleFor(
 }
 
 export type SnapshotStep =
-    | "disabled"
-    | "first_capture"
-    | "capturing"
-    | "saving";
+    "disabled" | "first_capture" | "capturing" | "saving";
 
 export interface SnapshotState {
     currentStep: SnapshotStep;
@@ -82,15 +85,15 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
         pos: new Point(),
         size: {
             width: 0,
-            height: 0
-        }
+            height: 0,
+        },
     },
     firstCapturing: {
         pos: new Point(),
         size: {
             width: 0,
-            height: 0
-        }
+            height: 0,
+        },
     },
     isEmpty: true,
     scale: 1,
@@ -104,37 +107,37 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
                     pos: new Point(0, 0),
                     size: {
                         width: 0,
-                        height: 0
-                    }
+                        height: 0,
+                    },
                 },
                 firstCapturing: {
                     pos: new Point(0, 0),
                     size: {
                         width: 0,
-                        height: 0
-                    }
-                }
+                        height: 0,
+                    },
+                },
             });
         };
 
         if (currentStep === "disabled") {
             clear();
             set({
-                currentStep: "first_capture"
+                currentStep: "first_capture",
             });
         }
         if (currentStep === "first_capture") {
             set({
-                currentStep: "disabled"
+                currentStep: "disabled",
             });
         }
         if (currentStep === "capturing")
             set({
-                currentStep: "saving"
+                currentStep: "saving",
             });
         if (currentStep === "saving")
             set({
-                currentStep: "disabled"
+                currentStep: "disabled",
             });
     },
 
@@ -156,8 +159,8 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
         set({
             selection: {
                 ...selection,
-                pos
-            }
+                pos,
+            },
         });
     },
     setSelectionSize(size) {
@@ -165,8 +168,8 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
         set({
             selection: {
                 ...selection,
-                size
-            }
+                size,
+            },
         });
     },
 
@@ -175,8 +178,8 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
         set({
             firstCapturing: {
                 ...firstCapturing,
-                pos
-            }
+                pos,
+            },
         });
     },
     setCapturingSize(size) {
@@ -184,8 +187,8 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
         set({
             firstCapturing: {
                 ...firstCapturing,
-                size
-            }
+                size,
+            },
         });
     },
 
@@ -196,7 +199,7 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
 
         setSelectionSize({
             width: image.size.x,
-            height: image.size.y
+            height: image.size.y,
         });
         setSelectionPos(new Point(0, 0));
         setEmpty(false);
@@ -211,7 +214,7 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
 
         const upscale = Math.min(
             100 / Math.max(size.width, 1),
-            100 / Math.max(size.height, 1)
+            100 / Math.max(size.height, 1),
         );
 
         const canvas = document.createElement("canvas");
@@ -230,7 +233,7 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
             0,
             0,
             size.width * upscale,
-            size.height * upscale
+            size.height * upscale,
         );
 
         return canvas.toDataURL();
@@ -243,7 +246,7 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
         if (requested <= 0) {
             addNotification({
                 ...ClientNotificationMap.SnapshotNegativeScale,
-                type: "error"
+                type: "error",
             });
             return;
         }
@@ -270,7 +273,7 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
             0,
             0,
             size.width * scale,
-            size.height * scale
+            size.height * scale,
         );
 
         canvas.toBlob(async (blob) => {
@@ -280,12 +283,12 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
                 await navigator.clipboard.write([clbEl]);
                 addNotification({
                     ...ClientNotificationMap.SnapshotSuccess,
-                    type: "success"
+                    type: "success",
                 });
             } catch {
                 addNotification({
                     ...ClientNotificationMap.SnapshotFailed,
-                    type: "error"
+                    type: "error",
                 });
             }
         });
@@ -301,7 +304,7 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
         if (requested <= 0) {
             addNotification({
                 ...ClientNotificationMap.SnapshotNegativeScale,
-                type: "error"
+                type: "error",
             });
             return;
         }
@@ -326,7 +329,7 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
             0,
             0,
             size.width * scale,
-            size.height * scale
+            size.height * scale,
         );
 
         const dataURL = canvas.toDataURL("image/png");
@@ -337,14 +340,14 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
     },
     async toAvatar() {
         const {
-            selection: { pos, size }
+            selection: { pos, size },
         } = get();
         const { addNotification } = useNotificationsStore.getState();
 
         if (size.width !== size.height) {
             return addNotification({
                 ...ClientNotificationMap.SnapshotAvatarWrongShape,
-                type: "error"
+                type: "error",
             });
         }
 
@@ -355,23 +358,30 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
             return addNotification({
                 ...ClientNotificationMap.SnapshotAvatarTooSmall,
                 vars: { size: config.snapshot.avatarMinSize },
-                type: "error"
+                type: "error",
             });
         }
 
+        /* The selection is a rectangle on the image; the API names a
+         * rectangle on the canvas. The same conversion the socket path does,
+         * and for the same reason: a season expanded left or up draws the
+         * pixel at (0, 0) somewhere in the middle of its own image. */
+        const corner = canvasCorner(useInfoStore.getState().info?.canvas);
+        const start = fromRender(pos, corner);
+
         AppFetch.patchProfile({
             avatar: {
-                startX: pos.x,
-                startY: pos.y,
-                endX: pos.x + size.width,
-                endY: pos.y + size.height
-            }
+                startX: start.x,
+                startY: start.y,
+                endX: start.x + size.width,
+                endY: start.y + size.height,
+            },
         }).then((user) => {
             addNotification({
                 ...ClientNotificationMap.SnapshotAvatarSuccess,
-                type: "success"
+                type: "success",
             });
             useProfileStore.setState({ user });
         });
-    }
+    },
 }));

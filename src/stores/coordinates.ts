@@ -2,8 +2,23 @@ import { create } from "zustand";
 import { Point } from "pixi.js";
 import type { PixelInfo } from "@interfaces";
 import { AppFetch } from "@classes";
+import { canvasCorner, fromRender } from "@utils";
+import { useInfoStore } from "./info";
 
 export interface CoordinatesState {
+    /**
+     * Where the pointer is **in the rendered image**, not the pixel's own
+     * coordinate.
+     *
+     * Deliberately so, and worth knowing before changing it: `(-1, -1)` is the
+     * sentinel for "nothing hovered", and that only works because an image
+     * genuinely starts at its own `(0, 0)`. A *coordinate* of `(-1, -1)` is an
+     * ordinary pixel on any season expanded left or up, so storing coordinates
+     * here would make one pixel of the canvas permanently unhoverable.
+     *
+     * Converted to a coordinate where it leaves for somewhere that outlives
+     * this canvas - the readout, a shared link, the pixel lookup.
+     */
     coordinates: Point;
     info: PixelInfo | "loading" | null;
 
@@ -25,11 +40,16 @@ export const useCoordinatesStore = create<CoordinatesState>((set, get) => ({
         set({ info: "loading" });
 
         try {
-            const pixelInfo = await AppFetch.getPixel(coordinates);
+            const pixelInfo = await AppFetch.getPixel(
+                fromRender(
+                    coordinates,
+                    canvasCorner(useInfoStore.getState().info?.canvas),
+                ),
+            );
             set({ info: pixelInfo });
         } catch (error) {
             console.error("Failed to fetch pixel info:", error);
             set({ info: null });
         }
-    }
+    },
 }));

@@ -109,7 +109,7 @@ describe("placePixel", () => {
         expect(placePixel(fakeView(), new Point(0, 0))).toBe("NoConnection");
     });
 
-    it("optimistically draws the selected color and sends the flattened pixel index", () => {
+    it("optimistically draws the selected color and sends the pixel's coordinate", () => {
         const view = fakeView();
         const point = new Point(3, 4);
 
@@ -117,9 +117,31 @@ describe("placePixel", () => {
 
         expect(reason).toBeUndefined();
         expect(view.setSquare).toHaveBeenCalledWith(point, SELECTED_COLOR);
-        // Index into the flat pixel buffer: x + y * width.
+        /* The canvas in this fixture sits on the origin, so the pointer's
+         * position in the image and the pixel's coordinate are the same pair -
+         * see the case below for where they part company. */
         expect(appWebSocket.putPixel).toHaveBeenCalledWith(
-            3 + 4 * 10,
+            { x: 3, y: 4 },
+            SELECTED_COLOR,
+        );
+    });
+
+    /* The one thing the canvas' corner is for on this path. The pointer says
+     * where in the image it is; the server has to be told which pixel that is,
+     * and on a canvas expanded left or up those differ by the whole expansion.
+     * Sending the render position would paint somewhere else entirely. */
+    it("sends the coordinate, not the offset into the image", () => {
+        useInfoStore.setState({
+            info: {
+                ...useInfoStore.getState().info!,
+                canvas: { width: 10, height: 10, minX: -4, minY: -6 },
+            },
+        } as never);
+
+        placePixel(fakeView(), new Point(3, 4));
+
+        expect(appWebSocket.putPixel).toHaveBeenCalledWith(
+            { x: -1, y: -2 },
             SELECTED_COLOR,
         );
     });
