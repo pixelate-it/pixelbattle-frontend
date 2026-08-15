@@ -15,6 +15,24 @@ export interface InfoStore {
      * form fields from this).
      */
     fetchInfo: (force?: boolean) => Promise<GameInfo>;
+    /**
+     * Resolves once a fetch has settled, successfully or not.
+     *
+     * For the things that must not *guess* at the canvas' window. `info` being
+     * null means "not asked yet", but `canvasCorner(null)` answers the origin -
+     * a perfectly good answer for a season that has never moved, and silently
+     * wrong for one that has. Anything that reads the corner once and acts on
+     * it has to know which of those it is looking at.
+     *
+     * Two things did, and both were visible: the camera aimed at a shared
+     * `?x=&y=` link landed in the wrong place whenever the info request lost
+     * its race with the image request, and a stencil drew at the origin and
+     * then jumped to its real position a moment later.
+     *
+     * Settled rather than loaded, so a backend that is down costs a wrong
+     * frame rather than a canvas that never appears.
+     */
+    whenSettled: () => Promise<void>;
     /** Whether pixels may be placed right now. */
     isRunning: () => boolean;
     endGame: () => void;
@@ -23,10 +41,23 @@ export interface InfoStore {
     clear: () => void;
 }
 
+/* Resolved by the first settled fetch. Module-level rather than store state
+ * because a promise is not something a component should re-render on. */
+let settle: () => void;
+const settled = new Promise<void>((resolve) => (settle = resolve));
+
 export const useInfoStore = create<InfoStore>((set, get) => ({
     info: null,
     isLoading: false,
     error: null,
+    whenSettled: () => {
+        /* Already known by another route - the socket's GameState arrives
+         * through setInfo and does not go through fetchInfo at all. Without
+         * this a caller could wait on a fetch nobody is going to make. */
+        if (get().info) settle();
+
+        return settled;
+    },
     fetchInfo: async (force = false): Promise<GameInfo> => {
         const { info } = get();
 
@@ -54,6 +85,8 @@ export const useInfoStore = create<InfoStore>((set, get) => ({
              * what it is being played under. */
             useModesStore.getState().setScheduled(processedInfo.modes);
 
+            settle();
+
             return processedInfo;
         } catch (error) {
             const errorMessage =
@@ -64,6 +97,12 @@ export const useInfoStore = create<InfoStore>((set, get) => ({
                 error: errorMessage,
                 isLoading: false,
             });
+
+            /* Settled, not succeeded. A caller waiting on this wants to stop
+             * waiting; it will read the corner as the origin, which is the
+             * only answer available and no worse than guessing earlier. */
+            settle();
+
             throw error;
         }
     },
@@ -106,6 +145,9 @@ export const useInfoStore = create<InfoStore>((set, get) => ({
     },
     setInfo: (info: GameInfo | null) => {
         set({ info });
+
+        // Whatever route it came by, the window is known now.
+        if (info) settle();
     },
     clear: () => {
         set({
