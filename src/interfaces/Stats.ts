@@ -34,6 +34,37 @@ export interface LifetimeStats {
     achievements: Achievement[];
 }
 
+/**
+ * Bot-detection signals for one season row - see the backend's
+ * `AGENTS.md` ("Behavioural bot-detection signals") and
+ * `plans/unsteady-hand-plan.md` there. Only ever present when the viewer is
+ * Moderator+ - the backend strips it for everyone else, which is why every
+ * field here is on an optional sub-object rather than flattened onto
+ * `SeasonStatsRow` itself.
+ *
+ * `flags` is the verdict a moderator should actually look at - two
+ * independent booleans, calibrated against a real season, not a raw number
+ * to interpret cold. The rest are the evidence behind it, not a second
+ * opinion to form: `colorEntropy` and `trajectoryCorrelation` in particular
+ * are known-unreliable standalone (see the plan) and are here for context,
+ * not for a UI to threshold on its own.
+ */
+export interface SeasonBehavior {
+    colorEntropy: number;
+    distinctColors: number;
+    sameColorRuns: number;
+    runOpportunities: number;
+    intervalStdDevMs: number | null;
+    reclaimCount: number;
+    fastReclaimCount: number;
+    reclaimLatencyMeanMs: number | null;
+    trajectoryCorrelation: number | null;
+    flags: {
+        highReclaimRate: boolean;
+        lowRunRate: boolean;
+    };
+}
+
 export interface SeasonStatsRow {
     /** Season id. */
     game: string;
@@ -47,6 +78,8 @@ export interface SeasonStatsRow {
     lastAt: number;
     tag: string | null;
     achievements: Achievement[];
+    /** Moderator+ only - see SeasonBehavior's own doc comment. */
+    behavior?: SeasonBehavior;
 }
 
 export interface UserStats {

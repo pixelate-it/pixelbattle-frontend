@@ -238,9 +238,16 @@ export class AppFetch {
         return AppFetch.get(`/bans/${id}`, true);
     }
 
-    /** Lifetime totals, achievements and season history. Public. */
+    /**
+     * Lifetime totals, achievements and season history. Public - anyone can
+     * look up anyone's stats - but `withCredentials` regardless: a
+     * Moderator+ viewer's cookie is what makes the backend include each
+     * season row's `behavior.flags` (see AGENTS.md's bot-detection-signals
+     * note in the backend repo). Anonymous callers still get the same public
+     * response either way; there is simply nothing to send.
+     */
     public static userStats(id: string): Promise<UserStats> {
-        return AppFetch.get<UserStats>(`/stats/users/${id}`);
+        return AppFetch.get<UserStats>(`/stats/users/${id}`, true);
     }
 
     /**

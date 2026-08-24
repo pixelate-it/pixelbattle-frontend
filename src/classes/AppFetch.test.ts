@@ -95,3 +95,32 @@ describe("AppFetch.rollbackUser", () => {
         ).rejects.toBeTruthy();
     });
 });
+
+describe("AppFetch.userStats", () => {
+    let fetchMock: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+        fetchMock = vi.fn(async () => ({
+            status: 200,
+            ok: true,
+            text: async () =>
+                JSON.stringify({
+                    user: { id: "42", username: null, role: null, avatar: null },
+                    lifetime: { placed: 0, survived: 0, seasons: 0, achievements: [] },
+                    seasons: [],
+                }),
+        }));
+        vi.stubGlobal("fetch", fetchMock);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it("sends credentials even though the route is public - a Moderator+ cookie is what makes behaviour.flags come back", async () => {
+        await AppFetch.userStats("42");
+
+        const [, init] = fetchMock.mock.lastCall as [URL, RequestInit];
+        expect(init.credentials).toBe("include");
+    });
+});
