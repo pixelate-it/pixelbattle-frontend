@@ -14,8 +14,9 @@ export function RightBlock() {
     const profile = useProfileStore();
     const modal = useModalStore();
     const isMobile = useIsMobile();
-    const { route: navigate } = useLocation();
+    const { route: navigate, path } = useLocation();
     const { t } = useTranslation();
+    const inAdmin = path === "/admin";
 
     return (
         <div className={styles.right_block}>
@@ -71,8 +72,8 @@ export function RightBlock() {
                     // Warms the lazy chunk on hover, so the panel has usually
                     // finished downloading by the time the click lands.
                     onMouseEnter={() => Admin.preload()}
-                    onClick={() => navigate("/admin")}
-                    title={t("Панель управления")}
+                    onClick={() => navigate(inAdmin ? "/" : "/admin")}
+                    title={inAdmin ? t("На холст") : t("Панель управления")}
                 >
                     <Icon icon="lock" size={25} />
                 </button>
