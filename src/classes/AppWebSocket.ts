@@ -13,6 +13,7 @@ import { bus } from "@utils/events";
 import { solvePoW } from "@utils/pow";
 import { config } from "@config";
 import {
+    t,
     usePlaceStore,
     useCooldownStore,
     useModesStore,
@@ -48,9 +49,9 @@ const NO_RETRY_ON_WAKE = new Set<number>([
 /** Renders a lockout's remaining time the way the toast should read it. */
 function humanizeDuration(ms: number): string {
     const seconds = Math.ceil(ms / 1000);
-    if (seconds < 60) return `${seconds} сек`;
+    if (seconds < 60) return t("{{count}} сек", { count: seconds });
 
-    return `${Math.ceil(seconds / 60)} мин`;
+    return t("{{count}} мин", { count: Math.ceil(seconds / 60) });
 }
 
 // Instance-based (not static) so tests can construct isolated instances
@@ -668,7 +669,9 @@ export class AppWebSocket {
                 bus.emit("ui:notify", {
                     ...ClientNotificationMap.RateLimited,
                     ...(known && {
-                        message: `Подключение будет восстановлено через ${humanizeDuration(remaining)}`,
+                        message:
+                            "Подключение будет восстановлено через {{duration}}",
+                        vars: { duration: humanizeDuration(remaining) },
                     }),
                     type: "error",
                 });

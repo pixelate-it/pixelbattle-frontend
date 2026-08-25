@@ -561,14 +561,19 @@ describe("AppWebSocket", () => {
     it("comes back on its own once the lockout it was told about expires", async () => {
         const ws = new AppWebSocket();
         const socket = await connectAndSolve(ws);
-        const notifications: { message?: string }[] = [];
+        const notifications: {
+            message?: string;
+            vars?: Record<string, unknown>;
+        }[] = [];
         bus.on("ui:notify", (n) => notifications.push(n));
 
         // The backend puts the lockout's remaining time in the close reason.
         socket.close(SocketCloseCode.LOCKED_OUT, "5000");
 
         expect(notifications).toHaveLength(1);
-        expect(notifications[0].message).toContain("5 сек");
+        expect(notifications[0].message).toContain("{{duration}}");
+        // jsdom's default navigator.language resolves detectLocale() to "en".
+        expect(notifications[0].vars?.duration).toBe("5 sec");
 
         // Still down while it is being served - and a tab switch in the middle
         // must not spend an attempt (or a second toast) on a socket the server
