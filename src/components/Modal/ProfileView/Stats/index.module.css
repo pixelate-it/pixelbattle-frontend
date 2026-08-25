@@ -74,14 +74,6 @@
     white-space: nowrap;
 }
 
-/* A calibrated bot-detection flag (BehaviorFlags) - Moderator+ only, see
- * SeasonBehavior. Coloured, not just an icon, so it doesn't read as one more
- * neutral stat in the row it sits next to. */
-.flag {
-    color: var(--danger);
-    cursor: help;
-}
-
 .more {
     appearance: none;
     align-self: flex-start;

@@ -4,7 +4,6 @@ import type { UserStats } from "@interfaces";
 import { useTranslation } from "@hooks";
 import { dateLocale, formatDate } from "@utils";
 import { Achievements } from "../Achievements";
-import { BehaviorFlags } from "./BehaviorFlags";
 import styles from "./index.module.css";
 
 /** Seasons shown before the list is cut off. */
@@ -95,11 +94,6 @@ export function Stats({ userId }: StatsProps) {
                                 )}
                             </div>
                             <div className={styles.numbers}>
-                                {season.behavior && (
-                                    <BehaviorFlags
-                                        behavior={season.behavior}
-                                    />
-                                )}
                                 <span title={t("Место")}>#{season.rank}</span>
                                 <span title={t("Поставлено")}>
                                     {season.placed.toLocaleString(
