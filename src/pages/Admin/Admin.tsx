@@ -8,6 +8,7 @@ import {
     type ModeDraft,
 } from "./ModePicker";
 import { AppFetch } from "@classes";
+import { FlaggedPlayers } from "./FlaggedPlayers";
 import { useInfoStore, useNotificationsStore, useProfileStore } from "@stores";
 import {
     CANVAS_ANCHORS,
@@ -108,6 +109,10 @@ export default function Admin() {
     const [draftEnd, setDraftEnd] = useState("");
 
     const isAdmin = !!user && user.role >= UserRole.Admin;
+    /* The page itself only needs Academy+ now - the flagged-players triage
+     * section below is for that role, everything else on the page still
+     * checks isAdmin on its own. */
+    const isAcademy = !!user && user.role >= UserRole.Academy;
 
     // Forced: these fields are acted on, not just displayed, and a cached read
     // can be stale enough that "expand" posts the size the canvas already has
@@ -155,13 +160,15 @@ export default function Admin() {
         return <div className={styles.page}>{t("Загрузка...")}</div>;
     }
 
-    if (!isAdmin) {
+    if (!isAcademy) {
         return (
             <div className={styles.page}>
                 <section className={styles.card}>
                     <h2 className={styles.title}>{t("Доступ закрыт")}</h2>
                     <p className={styles.muted}>
-                        {t("Эта страница доступна только администраторам")}
+                        {t(
+                            "Эта страница доступна участникам академии модерации и выше",
+                        )}
                     </p>
                     <Button href="/">{t("Вернуться на главную")}</Button>
                 </section>
@@ -481,6 +488,8 @@ export default function Admin() {
                 <Button href="/">{t("На холст")}</Button>
             </header>
 
+            {isAdmin && (
+            <>
             <section className={styles.card}>
                 <h2 className={styles.subtitle}>{t("Текущая игра")}</h2>
 
@@ -1183,6 +1192,10 @@ export default function Admin() {
                     </Button>
                 </div>
             </section>
+            </>
+            )}
+
+            <FlaggedPlayers />
         </div>
     );
 }
