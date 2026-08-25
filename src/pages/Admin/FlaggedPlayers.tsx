@@ -3,11 +3,7 @@ import { useLocation } from "preact-iso/router";
 import { debounce } from "es-toolkit";
 import { AppFetch } from "@classes";
 import { Button, TextField } from "@components";
-import type {
-    FlaggedLiveEntry,
-    FlaggedSeason,
-    FlaggedSeasonEntry,
-} from "@interfaces";
+import type { FlaggedEntry, FlaggedSeason } from "@interfaces";
 import { useTranslation } from "@hooks";
 import styles from "./index.module.css";
 
@@ -20,16 +16,11 @@ const PAGE_SIZE = 25;
  * page is what should fetch, not every page they passed on the way there. */
 const DEBOUNCE_MS = 350;
 
-function isLiveEntry(
-    entry: FlaggedLiveEntry | FlaggedSeasonEntry,
-): entry is FlaggedLiveEntry {
-    return "sprt" in entry;
-}
-
 /**
- * Read-only triage list - who the calibrated bot-detection signals flagged
- * this season (backend: `GET /stats/seasons/:id/flagged`, Academy+). A click
- * just navigates to the profile, the same way the search bar and every other
+ * Read-only triage list - who the running season's calibrated SPRT read
+ * flagged (backend: `GET /stats/seasons/:id/flagged`, Academy+), with the
+ * evidence behind each call inline rather than a bare label. A click just
+ * navigates to the profile, the same way the search bar and every other
  * player reference on this site does - `Home`'s effect on `/users/:id` is
  * what actually opens `ProfileView`, so this owns none of that itself.
  *
@@ -115,6 +106,24 @@ export function FlaggedPlayers() {
         if (Number.isInteger(parsed) && parsed >= 1) goToPage(parsed - 1);
     };
 
+    /* The reason line for one flagged account - the evidence behind `sprt`,
+     * not just the verdict. Only the signal(s) that actually read
+     * "suspicious" are shown - a runRate of "ordinary" or "undecided" isn't
+     * why this account is in the list, so its number would be noise here. */
+    const describeViolation = (entry: FlaggedEntry) =>
+        [
+            entry.sprt.reclaimRate === "suspicious" &&
+                t("часто забирает пиксели обратно ({{count}} раз)", {
+                    count: String(entry.reclaimCount),
+                }),
+            entry.sprt.runRate === "suspicious" &&
+                t("почти не повторяет цвет ({{count}} разных)", {
+                    count: String(entry.distinctColors),
+                }),
+        ]
+            .filter((reason): reason is string => reason !== false)
+            .join(" · ");
+
     return (
         <section className={styles.card}>
             <h2 className={styles.subtitle}>{t("Флагнутые игроки")}</h2>
@@ -134,7 +143,13 @@ export function FlaggedPlayers() {
                 <p className={styles.muted}>{t("Загрузка...")}</p>
             )}
 
-            {data && data.entries.length === 0 && (
+            {data && !data.running && (
+                <p className={styles.muted}>
+                    {t("Сезон сейчас не идёт - смотреть пока нечего")}
+                </p>
+            )}
+
+            {data && data.running && data.entries.length === 0 && (
                 <p className={styles.muted}>{t("Пока никого")}</p>
             )}
 
@@ -152,43 +167,7 @@ export function FlaggedPlayers() {
                                     {entry.user.username ?? entry.user.id}
                                 </strong>
                                 <span className={styles.muted}>
-                                    {isLiveEntry(entry)
-                                        ? [
-                                              entry.sprt.reclaimRate ===
-                                                  "suspicious" &&
-                                                  t("частые реклеймы"),
-                                              entry.sprt.runRate ===
-                                                  "suspicious" &&
-                                                  t("низкий run rate"),
-                                          ]
-                                              .filter(Boolean)
-                                              .join(" · ")
-                                        : [
-                                              entry.behavior?.flags
-                                                  .highReclaimRate &&
-                                                  t(
-                                                      "частые реклеймы ({{count}})",
-                                                      {
-                                                          count: String(
-                                                              entry.behavior
-                                                                  .reclaimCount,
-                                                          ),
-                                                      },
-                                                  ),
-                                              entry.behavior?.flags
-                                                  .lowRunRate &&
-                                                  t(
-                                                      "низкий run rate ({{count}} цветов)",
-                                                      {
-                                                          count: String(
-                                                              entry.behavior
-                                                                  .distinctColors,
-                                                          ),
-                                                      },
-                                                  ),
-                                          ]
-                                              .filter(Boolean)
-                                              .join(" · ")}
+                                    {describeViolation(entry)}
                                 </span>
                             </div>
                         </li>

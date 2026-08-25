@@ -35,37 +35,6 @@ export interface LifetimeStats {
     achievements: Achievement[];
 }
 
-/**
- * Bot-detection signals for one season row - see the backend's
- * `AGENTS.md` ("Behavioural bot-detection signals") and
- * `plans/unsteady-hand-plan.md` there. Only ever present when the viewer is
- * Moderator+ - the backend strips it for everyone else, which is why every
- * field here is on an optional sub-object rather than flattened onto
- * `SeasonStatsRow` itself.
- *
- * `flags` is the verdict a moderator should actually look at - two
- * independent booleans, calibrated against a real season, not a raw number
- * to interpret cold. The rest are the evidence behind it, not a second
- * opinion to form: `colorEntropy` and `trajectoryCorrelation` in particular
- * are known-unreliable standalone (see the plan) and are here for context,
- * not for a UI to threshold on its own.
- */
-export interface SeasonBehavior {
-    colorEntropy: number;
-    distinctColors: number;
-    sameColorRuns: number;
-    runOpportunities: number;
-    intervalStdDevMs: number | null;
-    reclaimCount: number;
-    fastReclaimCount: number;
-    reclaimLatencyMeanMs: number | null;
-    trajectoryCorrelation: number | null;
-    flags: {
-        highReclaimRate: boolean;
-        lowRunRate: boolean;
-    };
-}
-
 export interface SeasonStatsRow {
     /** Season id. */
     game: string;
@@ -79,8 +48,6 @@ export interface SeasonStatsRow {
     lastAt: number;
     tag: string | null;
     achievements: Achievement[];
-    /** Moderator+ only - see SeasonBehavior's own doc comment. */
-    behavior?: SeasonBehavior;
 }
 
 export interface UserStats {
@@ -107,25 +74,36 @@ interface FlaggedUserRef {
     avatar: string | null;
 }
 
-/** One flagged account in a season still running - `GET
- * /stats/seasons/:id/flagged`'s live branch. There is no Wilson-bound
- * `flags` here: a live season has no persisted row for `flagBehavior` to
- * read, so this is the SPRT verdict instead (see `SeasonBehavior`'s own
- * note on why the two halves exist). */
-export interface FlaggedLiveEntry {
+/**
+ * One account the running season's SPRT read flagged, with the evidence
+ * behind the verdict - not just the verdict. `GET /stats/seasons/:id/flagged`
+ * (Academy+) is the only place this site exposes the bot-detection signals
+ * at all: a persisted, Wilson-interval equivalent for a season already over
+ * used to also render on a player's own profile, but a moderator can only
+ * ever act on the season still running, so a verdict for one already over
+ * had nowhere left to be acted on and was retired along with it.
+ *
+ * `sprt` is the verdict to actually read - `"suspicious"` on at least one of
+ * the two is why this account is in the list at all. The rest is the
+ * evidence, not a second opinion to form: `colorEntropy` and
+ * `trajectoryCorrelation` in particular are known-unreliable standalone (see
+ * the plan) and are here for context, not for a UI to threshold on its own.
+ */
+export interface FlaggedEntry {
     user: FlaggedUserRef;
+    colorEntropy: number;
+    distinctColors: number;
+    sameColorRuns: number;
+    runOpportunities: number;
+    intervalStdDevMs: number | null;
+    reclaimCount: number;
+    fastReclaimCount: number;
+    reclaimLatencyMeanMs: number | null;
+    trajectoryCorrelation: number | null;
     sprt: {
         reclaimRate: SprtVerdict;
         runRate: SprtVerdict;
     };
-}
-
-/** One flagged account in an already-aggregated season - the same shape as
- * a `SeasonStatsRow`, minus `name`/`endedAt` (carried once on the outer
- * `game`, not per row), plus the player it belongs to. */
-export interface FlaggedSeasonEntry
-    extends Omit<SeasonStatsRow, "name" | "endedAt"> {
-    user: FlaggedUserRef;
 }
 
 export interface FlaggedSeason {
@@ -133,13 +111,13 @@ export interface FlaggedSeason {
         id: string;
         name: string;
         status: GameStatus;
-        endedAt: number | null;
     };
-    live: boolean;
-    /** Size of the full flagged set - the flags are computed at read time,
+    /** False between seasons - nothing to triage yet, not an error. */
+    running: boolean;
+    /** Size of the full flagged set - the verdict is computed at read time,
      * not stored, so this counts what `entries` was paged out of. */
     total: number;
-    entries: FlaggedLiveEntry[] | FlaggedSeasonEntry[];
+    entries: FlaggedEntry[];
 }
 
 export interface RollbackResult {
