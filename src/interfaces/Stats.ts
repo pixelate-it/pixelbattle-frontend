@@ -136,6 +136,9 @@ export interface FlaggedSeason {
         endedAt: number | null;
     };
     live: boolean;
+    /** Size of the full flagged set - the flags are computed at read time,
+     * not stored, so this counts what `entries` was paged out of. */
+    total: number;
     entries: FlaggedLiveEntry[] | FlaggedSeasonEntry[];
 }
 

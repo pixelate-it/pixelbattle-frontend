@@ -258,8 +258,15 @@ export class AppFetch {
      * SPRT verdict, an ended one from the same Wilson flags `userStats`
      * already carries per profile.
      */
-    public static flaggedSeason(id: string = "current"): Promise<FlaggedSeason> {
-        return AppFetch.get<FlaggedSeason>(`/stats/seasons/${id}/flagged`, true);
+    public static flaggedSeason(
+        id: string = "current",
+        limit = 25,
+        skip = 0,
+    ): Promise<FlaggedSeason> {
+        return AppFetch.get<FlaggedSeason>(
+            `/stats/seasons/${id}/flagged?limit=${limit}&skip=${skip}`,
+            true,
+        );
     }
 
     /**
