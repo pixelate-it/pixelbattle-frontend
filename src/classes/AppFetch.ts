@@ -3,6 +3,7 @@ import type {
     CanvasExpansion,
     ErrorResponse,
     FillArea,
+    FlaggedSeason,
     GameDraft,
     GameEdit,
     GameInfo,
@@ -248,6 +249,17 @@ export class AppFetch {
      */
     public static userStats(id: string): Promise<UserStats> {
         return AppFetch.get<UserStats>(`/stats/users/${id}`, true);
+    }
+
+    /**
+     * Every account a season's calibrated bot-detection signals flagged -
+     * Academy+, read-only triage rather than a moderation action (see the
+     * backend's `flagged.route.ts`). A running season answers from the
+     * SPRT verdict, an ended one from the same Wilson flags `userStats`
+     * already carries per profile.
+     */
+    public static flaggedSeason(id: string = "current"): Promise<FlaggedSeason> {
+        return AppFetch.get<FlaggedSeason>(`/stats/seasons/${id}/flagged`, true);
     }
 
     /**

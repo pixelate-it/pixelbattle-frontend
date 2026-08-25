@@ -1,4 +1,5 @@
 import type { UserRole } from "./Profile";
+import type { GameStatus } from "./Info";
 
 /**
  * Achievement identifiers, as the API sends them.
@@ -91,6 +92,51 @@ export interface UserStats {
     };
     lifetime: LifetimeStats;
     seasons: SeasonStatsRow[];
+}
+
+/** The live side's read on a signal - see the backend's `sprtVerdict`
+ * (`plans/unsteady-hand-plan.md` Phase 6). `"undecided"` is a real answer,
+ * not a rounding of the other two - a fresh account is supposed to read
+ * this way until enough placements clear one of the two boundaries. */
+export type SprtVerdict = "suspicious" | "ordinary" | "undecided";
+
+interface FlaggedUserRef {
+    id: string;
+    username: string | null;
+    role: UserRole | null;
+    avatar: string | null;
+}
+
+/** One flagged account in a season still running - `GET
+ * /stats/seasons/:id/flagged`'s live branch. There is no Wilson-bound
+ * `flags` here: a live season has no persisted row for `flagBehavior` to
+ * read, so this is the SPRT verdict instead (see `SeasonBehavior`'s own
+ * note on why the two halves exist). */
+export interface FlaggedLiveEntry {
+    user: FlaggedUserRef;
+    sprt: {
+        reclaimRate: SprtVerdict;
+        runRate: SprtVerdict;
+    };
+}
+
+/** One flagged account in an already-aggregated season - the same shape as
+ * a `SeasonStatsRow`, minus `name`/`endedAt` (carried once on the outer
+ * `game`, not per row), plus the player it belongs to. */
+export interface FlaggedSeasonEntry
+    extends Omit<SeasonStatsRow, "name" | "endedAt"> {
+    user: FlaggedUserRef;
+}
+
+export interface FlaggedSeason {
+    game: {
+        id: string;
+        name: string;
+        status: GameStatus;
+        endedAt: number | null;
+    };
+    live: boolean;
+    entries: FlaggedLiveEntry[] | FlaggedSeasonEntry[];
 }
 
 export interface RollbackResult {

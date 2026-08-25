@@ -66,7 +66,7 @@ export function RightBlock() {
             >
                 <Icon icon="gear" className={styles.settings} size={25} />
             </button>
-            {profile.user && profile.user.role >= UserRole.Admin && (
+            {profile.user && profile.user.role >= UserRole.Academy && (
                 <button
                     // Warms the lazy chunk on hover, so the panel has usually
                     // finished downloading by the time the click lands.
