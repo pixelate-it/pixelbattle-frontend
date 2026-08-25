@@ -16,6 +16,11 @@ on:
         required: true
         default: "https://next-api.pixelbattle.fun"
         type: string
+      socket:
+        description: "Socket origin (optional, e.g. a staging socket host); falls back to backend when left blank"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -45,6 +50,14 @@ jobs:
         with:
           setup_only: true
       - run: yarn proto:generate
+
+      # VITE_SOCKET is read with `??`, which only falls back to VITE_BACKEND
+      # on undefined - an empty string would be treated as a real (invalid)
+      # URL, so a blank input must leave the env var unset rather than empty.
+      - name: Set VITE_SOCKET
+        if: ${{ github.event.inputs.socket != '' }}
+        run: echo "VITE_SOCKET=${{ github.event.inputs.socket }}" >> "$GITHUB_ENV"
+
       - run: yarn build
 
       - uses: actions/upload-artifact@v7
