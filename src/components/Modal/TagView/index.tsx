@@ -8,6 +8,7 @@ import { Overview } from "./Overview";
 import { Members } from "./Members";
 import { Requests } from "./Requests";
 import { Settings } from "./Settings";
+import { canManageTag } from "./permissions";
 import styles from "./index.module.css";
 
 interface TagViewProps {
@@ -59,6 +60,10 @@ export function TagView({ tag }: TagViewProps) {
     }
 
     const isOwner = viewer?.id === resolved.owner;
+    // A moderator managing someone else's tag over a rules violation - see
+    // permissions.ts. Never true for the requests queue or a transfer, which
+    // stay isOwner-gated below - those are membership control, not a fix.
+    const canManage = canManageTag(viewer, resolved);
 
     const tabs: { id: TabId; label: string; badge?: number }[] = [
         { id: "overview", label: t("Обзор") },
@@ -75,7 +80,7 @@ export function TagView({ tag }: TagViewProps) {
                   },
               ]
             : []),
-        ...(isOwner
+        ...(canManage
             ? [{ id: "settings" as TabId, label: t("Настройки") }]
             : []),
     ];
@@ -131,7 +136,7 @@ export function TagView({ tag }: TagViewProps) {
                 {active === "requests" && isOwner && (
                     <Requests tag={resolved} onChange={refresh} />
                 )}
-                {active === "settings" && isOwner && (
+                {active === "settings" && canManage && (
                     <Settings tag={resolved} onChange={refresh} />
                 )}
             </div>

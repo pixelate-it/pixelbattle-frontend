@@ -55,6 +55,22 @@ export const ServerNotificationDetailsMap: {
             vars: { time: formatTimeUntil(until, locale, now) },
         };
     },
+
+    /* Same reasoning as TagDisbandCooldown just above - the backend's
+     * TagRenameCooldownError carries `until` too, and this one is only ever
+     * a couple of hours, but "wait a while" still isn't a thing anyone can
+     * act on. */
+    TagRenameCooldown(details, locale, now = Date.now()) {
+        const { until } = details;
+
+        if (typeof until !== "number" || until <= now) return null;
+
+        return {
+            title: "Недавно переименован тег (С)",
+            message: "Переименовать снова можно будет {{time}}",
+            vars: { time: formatTimeUntil(until, locale, now) },
+        };
+    },
 };
 
 export const ServerNotificationMap: NotificationMap = {
@@ -191,6 +207,10 @@ export const ServerNotificationMap: NotificationMap = {
     TagDisbandCooldown: {
         title: "Недавно распущен тег (С)",
         message: "Создать новый можно будет через некоторое время",
+    },
+    TagRenameCooldown: {
+        title: "Недавно переименован тег (С)",
+        message: "Переименовать снова можно будет через некоторое время",
     },
 
     /* Game modes. The message the server sends is the useful half - it names
