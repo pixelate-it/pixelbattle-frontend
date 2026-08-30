@@ -9,7 +9,7 @@ import {
     fromRender,
 } from "@utils";
 import type { NotificationsState } from "./notifications";
-import { AppFetch } from "@classes";
+import { AppFetch, type AppImage } from "@classes";
 import { config } from "@config";
 import { useProfileStore } from "./profile";
 import { useInfoStore } from "./info";
@@ -41,6 +41,43 @@ function safeScaleFor(
     }
 
     return safe;
+}
+
+/**
+ * Crops `image`'s canvas to `position`/`size` and draws it into a fresh
+ * canvas scaled by `scale` - the "make a canvas, disable smoothing, draw the
+ * crop" mechanics `toPreview`, `toClipboard` and `toFile` each need, factored
+ * out once they'd already drifted into near-identical copies (`toPreview`
+ * didn't share the other two's scale clamping, since it never called through
+ * this shared code to begin with). Each caller keeps its own scale
+ * calculation - only the canvas mechanics are common.
+ */
+function renderSelection(
+    image: AppImage,
+    position: Point,
+    size: Size,
+    scale: number,
+): HTMLCanvasElement {
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d")!;
+
+    canvas.width = size.width * scale;
+    canvas.height = size.height * scale;
+
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(
+        image.canvas,
+        position.x,
+        position.y,
+        size.width,
+        size.height,
+        0,
+        0,
+        size.width * scale,
+        size.height * scale,
+    );
+
+    return canvas;
 }
 
 export type SnapshotStep =
@@ -217,26 +254,7 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
             100 / Math.max(size.height, 1),
         );
 
-        const canvas = document.createElement("canvas");
-        const ctx = canvas.getContext("2d")!;
-
-        canvas.width = size.width * upscale;
-        canvas.height = size.height * upscale;
-
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(
-            image!.canvas,
-            position.x,
-            position.y,
-            size.width,
-            size.height,
-            0,
-            0,
-            size.width * upscale,
-            size.height * upscale,
-        );
-
-        return canvas.toDataURL();
+        return renderSelection(image!, position, size, upscale).toDataURL();
     },
     async toClipboard() {
         const image = usePlaceStore.getState().image;
@@ -256,25 +274,7 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
         if (!image) return;
 
         const scale = safeScaleFor(requested, size, addNotification);
-
-        const canvas = document.createElement("canvas");
-        const ctx = canvas.getContext("2d")!;
-
-        canvas.width = size.width * scale;
-        canvas.height = size.height * scale;
-
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(
-            image.canvas,
-            position.x,
-            position.y,
-            size.width,
-            size.height,
-            0,
-            0,
-            size.width * scale,
-            size.height * scale,
-        );
+        const canvas = renderSelection(image, position, size, scale);
 
         canvas.toBlob(async (blob) => {
             try {
@@ -312,25 +312,7 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
         if (!image) return;
 
         const scale = safeScaleFor(requested, size, addNotification);
-
-        const canvas = document.createElement("canvas");
-        const ctx = canvas.getContext("2d")!;
-
-        canvas.width = size.width * scale;
-        canvas.height = size.height * scale;
-
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(
-            image.canvas,
-            position.x,
-            position.y,
-            size.width,
-            size.height,
-            0,
-            0,
-            size.width * scale,
-            size.height * scale,
-        );
+        const canvas = renderSelection(image, position, size, scale);
 
         const dataURL = canvas.toDataURL("image/png");
         const link = document.createElement("a");
