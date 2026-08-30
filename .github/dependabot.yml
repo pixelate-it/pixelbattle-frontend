@@ -1,0 +1,23 @@
+version: 2
+updates:
+  # yarn.lock is the repo's real lockfile (see AGENTS.md: "Package manager:
+  # yarn") - npm-ecosystem covers yarn classic too, keyed off yarn.lock's
+  # presence. A stray bun.lock also lives in this repo but isn't what CI or
+  # anything here actually installs from, so it's left alone.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    groups:
+      types:
+        patterns:
+          - "@types/*"
+      bufbuild:
+        patterns:
+          - "@bufbuild/*"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
