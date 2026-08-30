@@ -35,7 +35,7 @@
         "@bufbuild/protoc-gen-es": "^2.13.0",
         "@preact/preset-vite": "^2.10.6",
         "@rollup/plugin-alias": "^6.0.0",
-        "@types/node": "26.1.1",
+        "@types/node": "26.4.0",
         "buf": "^0.1.1",
         "jsdom": "^29.1.1",
         "lightningcss": "^1.33.0",
