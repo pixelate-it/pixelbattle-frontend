@@ -29,7 +29,7 @@
         "preact": "^10.29.7",
         "preact-iso": "^2.12.0",
         "react-colorful": "^5.8.0",
-        "zustand": "^5.0.14"
+        "zustand": "^5.0.15"
     },
     "devDependencies": {
         "@bufbuild/protoc-gen-es": "^2.13.0",
