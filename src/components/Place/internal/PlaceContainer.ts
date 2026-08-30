@@ -285,9 +285,6 @@ export class PlaceContainer extends Container {
 
     public onPlace(point: Point) {
         this.pointer.hover(point);
-        // if (ProfileManager.isMod.value) {
-        //     return
-        // };
         useCooldownStore.getState().start();
     }
 

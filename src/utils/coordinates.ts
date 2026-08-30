@@ -40,8 +40,6 @@ export interface Coordinate {
 /** The canvas' top-left corner, in the coordinates a pixel is named by. */
 export type Corner = Coordinate;
 
-export const ORIGIN_CORNER: Corner = { x: 0, y: 0 };
-
 /**
  * Reads the canvas' corner off a canvas description.
  *

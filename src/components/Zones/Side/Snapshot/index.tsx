@@ -14,25 +14,6 @@ export const Snapshot = ({ onToggle }: SnapshotProps) => {
     const modal = useModalStore();
     const { t } = useTranslation();
 
-    // function getMaxSizeForPNG(
-    //     size: { x: number; y: number },
-    //     maxBytes = 50 * 1024 * 1024
-    // ): number {
-    //     const bytesPerPixel = 4;
-    //     const currentBytes = size.x * size.y * bytesPerPixel;
-
-    //     if (currentBytes <= maxBytes) {
-    //         return Math.max(size.x, size.y);
-    //     }
-
-    //     const scale = Math.sqrt(maxBytes / currentBytes);
-
-    //     const maxWidth = Math.floor(size.x * scale);
-    //     const maxHeight = Math.floor(size.y * scale);
-
-    //     return Math.max(maxWidth, maxHeight);
-    // }
-
     function size(step: string) {
         if (!["first_capture", "capturing"].includes(step)) return;
 

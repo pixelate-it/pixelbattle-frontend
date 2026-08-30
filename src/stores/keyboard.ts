@@ -272,12 +272,7 @@ export const useKeyboardStore = create<KeyboardStore>()(
                         });
                 }
             },
-            onSelfEvent(_) {
-                // if (event.key === KeyEventType.TOGGLE_COLOR_PICK)
-                //     usePickerStore.getState().toggle("color");
-                // if (event.key === KeyEventType.TOGGLE_PROFILE_PICK)
-                //     usePickerStore.getState().toggle("profile");
-            },
+            onSelfEvent(_) {},
             addEventListeners() {
                 const { onEvent } = get();
                 document.addEventListener("keydown", onEvent);
