@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { useLocation } from "preact-iso/router";
-import { debounce } from "es-toolkit";
+import { clamp, debounce } from "es-toolkit";
 import { AppFetch } from "@classes";
 import { Button, TextField } from "@components";
 import type { FlaggedEntry, FlaggedSeason } from "@interfaces";
@@ -85,7 +85,7 @@ export function FlaggedPlayers() {
      * is fine here. */
     const goToPage = (next: number) => {
         if (!data) return;
-        setPage(Math.min(Math.max(next, 0), lastPage));
+        setPage(clamp(next, 0, lastPage));
     };
 
     /* Prev/Next step *relative to whatever page it lands on*, which a plain
@@ -97,7 +97,7 @@ export function FlaggedPlayers() {
      * before it left off, batched or not. */
     const step = (delta: number) => {
         if (!data) return;
-        setPage((prev) => Math.min(Math.max(prev + delta, 0), lastPage));
+        setPage((prev) => clamp(prev + delta, 0, lastPage));
     };
 
     const submitPageInput = (event: SubmitEvent) => {
