@@ -1291,10 +1291,10 @@ postcss@^8.5.17:
     picocolors "^1.1.1"
     source-map-js "^1.2.1"
 
-preact-iso@^2.12.0:
-  version "2.12.0"
-  resolved "https://registry.yarnpkg.com/preact-iso/-/preact-iso-2.12.0.tgz#2048de1b37a19369b94b2ac39d4b6cfa694ce56c"
-  integrity sha512-k0Y44UONBJ1zBXXCBhJRAa5O4ww8a5FHdLD6l21IxcnsTmDBto4n7KPQAH6xqegsKDMX4SuJ02qItiUlciIlZQ==
+preact-iso@^2.12.2:
+  version "2.12.2"
+  resolved "https://registry.yarnpkg.com/preact-iso/-/preact-iso-2.12.2.tgz#a1d86936523f12bb36284e9f63a991af609b2f9a"
+  integrity sha512-qit+qSMiZ41K0EQkLNa3MSxnWVCm5yXvy9m3CcGf/zF1QhVJzSwVCbpiz52VSbWpg8v8nYNIYDrXJZPNFpM1uw==
 
 preact@^10.29.7:
   version "10.29.7"
