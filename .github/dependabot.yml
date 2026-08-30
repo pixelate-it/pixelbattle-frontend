@@ -10,12 +10,18 @@ updates:
       interval: "weekly"
     open-pull-requests-limit: 10
     groups:
-      types:
+      # One PR for every patch/minor bump, whatever the package - each one
+      # ungrouped opened its own PR the first run (9 of them for 8 packages
+      # plus one github-actions bump), which is the opposite of what a
+      # weekly scan should feel like. Majors are left out of the group so a
+      # potentially-breaking bump still surfaces on its own rather than
+      # riding along inside a PR that reads as routine.
+      routine:
         patterns:
-          - "@types/*"
-      bufbuild:
-        patterns:
-          - "@bufbuild/*"
+          - "*"
+        update-types:
+          - "patch"
+          - "minor"
 
   - package-ecosystem: "github-actions"
     directory: "/"
