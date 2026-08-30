@@ -3,12 +3,13 @@ import { Info } from "./Info";
 import { useCoordinatesStore } from "@stores";
 
 export const PixelInfo = () => {
-    const state = useCoordinatesStore();
+    const coordinates = useCoordinatesStore((state) => state.coordinates);
+    const info = useCoordinatesStore((state) => state.info);
 
     return (
         <>
-            <Coordinates coordinates={state.coordinates} empty={!state.info} />
-            <Info info={state.info} />
+            <Coordinates coordinates={coordinates} empty={!info} />
+            <Info info={info} />
         </>
     );
 };

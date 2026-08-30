@@ -19,11 +19,15 @@ export class PixelInfoTracker {
     constructor(private pointer: PlacePointer) {}
 
     public onHover(point: Point) {
-        useCoordinatesStore.setState({ coordinates: point.clone() });
         this.pointer.hover(point);
 
+        // Several device-pixel moves can floor to the same canvas cell,
+        // especially zoomed in - skip the store write (and its clone)
+        // entirely rather than notifying subscribers of a "change" that
+        // isn't one.
         if (this.lastPoint.equals(point)) return;
 
+        useCoordinatesStore.setState({ coordinates: point.clone() });
         useCoordinatesStore.getState().info = "loading";
         this.lastPoint = point.clone();
         this.fetchInfoDebounced();
