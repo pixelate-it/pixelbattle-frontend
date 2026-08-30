@@ -20,7 +20,7 @@ import {
     type ScheduledGame,
 } from "@interfaces";
 import { useTranslation } from "@hooks";
-import { accentColor } from "@utils";
+import { accentColor, dateLocale } from "@utils";
 import styles from "./index.module.css";
 
 /* datetime-local speaks local wall-clock time with no zone, so the epoch ms
@@ -58,7 +58,7 @@ function useStatusLabels(): Record<GameStatus, string> {
 
 export default function Admin() {
     const { t, locale } = useTranslation();
-    const dateLocale = locale === "ru" ? "ru-RU" : "en-US";
+    const dateLocaleStr = dateLocale(locale);
     const statusLabels = useStatusLabels();
 
     const user = useProfileStore((state) => state.user);
@@ -457,7 +457,7 @@ export default function Admin() {
         });
 
     const formatDate = (ms: number) =>
-        new Date(ms).toLocaleString(dateLocale, {
+        new Date(ms).toLocaleString(dateLocaleStr, {
             day: "numeric",
             month: "long",
             hour: "2-digit",
@@ -628,7 +628,7 @@ export default function Admin() {
                                                             ` · ${t("до")} ${new Date(
                                                                 mode.trialUntil,
                                                             ).toLocaleString(
-                                                                dateLocale,
+                                                                dateLocaleStr,
                                                             )}`}
                                                     </span>
                                                 </div>
