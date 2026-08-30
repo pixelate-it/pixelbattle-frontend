@@ -5,7 +5,7 @@ import { useProfileStore, useModalStore } from "@stores";
 import { UserRole, type Ban, type ProfileInfo } from "@interfaces";
 import { useDocumentTitle, useTranslation } from "@hooks";
 import { AppFetch } from "@classes";
-import { tagColor } from "@utils";
+import { copyText, dateLocale, tagColor } from "@utils";
 import { Snowflake } from "@shared";
 import { Avatar } from "./Avatar";
 import { Badges } from "./Badges";
@@ -31,7 +31,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
     const { open, close } = useModalStore();
     const { route: navigate } = useLocation();
     const { t, locale } = useTranslation();
-    const dateLocale = locale === "ru" ? "ru-RU" : "en-US";
+    const dateLocaleStr = dateLocale(locale);
 
     // Before the early returns, so the hook order is the same every render.
     useDocumentTitle(resolvedProfile?.username ?? null);
@@ -140,13 +140,13 @@ export function ProfileView({ profile }: ProfileViewProps) {
                         t("Дата регистрации"),
                         `${new Date(
                             Snowflake.decode(resolvedProfile.id).timestamp,
-                        ).toLocaleString(dateLocale, {
+                        ).toLocaleString(dateLocaleStr, {
                             day: "numeric",
                             month: "long",
                             year: "numeric",
                         })} ${new Date(
                             Snowflake.decode(resolvedProfile.id).timestamp,
-                        ).toLocaleString(dateLocale, {
+                        ).toLocaleString(dateLocaleStr, {
                             hour: "2-digit",
                             minute: "2-digit",
                         })}`,
@@ -158,8 +158,10 @@ export function ProfileView({ profile }: ProfileViewProps) {
                             onClick={
                                 !index
                                     ? () =>
-                                          navigator.clipboard.writeText(
+                                          copyText(
                                               resolvedProfile.id,
+                                              t("Скопировано"),
+                                              t("ID пользователя скопирован в буфер обмена"),
                                           )
                                     : undefined
                             }
@@ -187,13 +189,13 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                     ? banned.until
                                         ? `${t("до")} ${new Date(
                                               banned.until,
-                                          ).toLocaleString(dateLocale, {
+                                          ).toLocaleString(dateLocaleStr, {
                                               day: "numeric",
                                               month: "long",
                                               year: "numeric",
                                           })} ${new Date(
                                               banned.until,
-                                          ).toLocaleString(dateLocale, {
+                                          ).toLocaleString(dateLocaleStr, {
                                               hour: "2-digit",
                                               minute: "2-digit",
                                           })}`
@@ -227,9 +229,11 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                 <div>Discord</div>
                                 <div
                                     onClick={() =>
-                                        navigator.clipboard.writeText(
+                                        copyText(
                                             resolvedProfile.connections.discord!
                                                 .id,
+                                            t("Скопировано"),
+                                            t("Discord ID скопирован в буфер обмена"),
                                         )
                                     }
                                     style={{ cursor: "pointer" }}
