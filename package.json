@@ -21,7 +21,7 @@
     },
     "dependencies": {
         "@bufbuild/protobuf": "^2.13.0",
-        "es-toolkit": "^1.50.0",
+        "es-toolkit": "^1.51.0",
         "idb-keyval": "^6.3.0",
         "mitt": "^3.0.1",
         "pixi-viewport": "^6.0.3",
