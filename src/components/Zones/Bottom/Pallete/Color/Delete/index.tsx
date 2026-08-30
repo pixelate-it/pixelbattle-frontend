@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "@components";
 import { usePaletteStore } from "@stores";
 import { useTranslation } from "@hooks";
+import { config } from "@config";
 import styles from "./index.module.css";
 
 export const ColorDelete = () => {
@@ -21,7 +22,7 @@ export const ColorDelete = () => {
         if (!palette.isDefaultColors()) {
             touchTimerRef.current = setTimeout(() => {
                 palette.reset();
-            }, 500);
+            }, config.time.longPress);
             setDisabled(false);
         }
     }

@@ -72,6 +72,11 @@ export const config = {
         notificationRemoved: 2500,
         pixelInfo: 500,
         overlayPress: 600,
+        // How long a press must be held to count as a long-press - Button's
+        // own long-press action and the palette's delete-on-long-press share
+        // this, so they can't drift apart the way two independent literals
+        // kept "matching" only by comment would.
+        longPress: 500,
     },
     ws: {
         // How many retries run on the doubling backoff. Past this the loop

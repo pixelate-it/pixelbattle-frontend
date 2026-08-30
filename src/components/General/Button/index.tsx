@@ -1,9 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useRef } from "preact/hooks";
+import { config } from "@config";
 import styles from "./index.module.css";
-
-/** How long a press must be held to count as one. Matches the palette's. */
-const LONG_PRESS_MS = 500;
 
 interface BaseButton {
     children: ComponentChildren;
@@ -80,7 +78,7 @@ function ActionButtonElement({
         timer.current = setTimeout(() => {
             held.current = true;
             onLongPress();
-        }, LONG_PRESS_MS);
+        }, config.time.longPress);
     };
 
     /* Also on leave and cancel: a press dragged off the button, or taken over
