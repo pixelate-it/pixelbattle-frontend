@@ -37,7 +37,7 @@
         "@rollup/plugin-alias": "^6.0.0",
         "@types/node": "26.1.1",
         "buf": "^0.1.1",
-        "jsdom": "^29.1.1",
+        "jsdom": "^30.0.1",
         "lightningcss": "^1.33.0",
         "prettier": "^3.9.6",
         "typescript": "^7.0.2",
