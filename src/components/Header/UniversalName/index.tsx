@@ -127,11 +127,7 @@ export function UniversalName() {
                         key={name}
                         title={t(title)}
                     >
-                        <Icon
-                            icon={name as IconProps["icon"]}
-                            size={35}
-                            viewBoxSize={256}
-                        />
+                        <Icon icon={name as IconProps["icon"]} size={35} />
                     </a>
                 ))}
             </div>
