@@ -1,14 +1,28 @@
 import { Point } from "pixi.js";
 import type { AppColor } from "@classes";
-import { OverlayViewMode, useOverlayStore, usePlaceStore } from "@stores";
+import {
+    OverlayViewMode,
+    useOverlayStore,
+    usePlaceStore,
+    useInfoStore,
+} from "@stores";
+import { canvasCorner, toRender } from "@utils";
 
 export function pickColorAt(placePoint: Point): AppColor {
     const overlays = useOverlayStore.getState();
     const image = usePlaceStore.getState().image!;
+    /* `overlay.position` is the pixel's own coordinate, same as a placement's
+     * - `placePoint` is where in the *rendered image* the cursor is, which
+     * only coincide while the canvas' corner sits at (0, 0). Off that corner
+     * (any season expanded left or up) comparing them directly either misses
+     * a stencil that is visibly under the cursor or samples it offset by
+     * exactly the corner - see PlaceOverlay/index.ts, which converts the same
+     * field the same way to draw the stencil in the first place. */
+    const corner = canvasCorner(useInfoStore.getState().info?.canvas);
 
     const getColorFromOverlay = (current: number) => {
         const overlay = overlays.overlays[current];
-        const pos = overlay.position;
+        const pos = toRender(overlay.position, corner);
         const img = overlay.image;
         const isOnTop =
             placePoint.x >= pos.x &&
