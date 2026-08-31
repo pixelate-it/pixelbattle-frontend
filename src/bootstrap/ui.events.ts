@@ -3,7 +3,7 @@ import { useNotificationsStore, useModalStore } from "@stores";
 import { bus } from "@utils/events";
 import { AppFetch } from "@classes";
 import { ModeView, ProfileView } from "@components";
-import { MODAL_ENTRY } from "@utils";
+import { MODAL_ENTRY, isModalEntry } from "@utils";
 
 bus.on("ui:notify", ({ message, title, type, duration }) => {
     // `undefined` falls through to addNotification's own default lifetime.
@@ -16,8 +16,17 @@ bus.on("ui:notify", ({ message, title, type, duration }) => {
 // its LocationProvider drives routing off "popstate", so pushing history
 // state and re-dispatching that event is the standard way to navigate from
 // non-component code like this event bus handler.
+//
+// Replaces rather than pushes when the entry on top is already one of ours:
+// picking a second profile without closing the first used to push a second
+// MODAL_ENTRY on top of it, so closing the one just opened called
+// `history.back()` straight onto the one still sitting underneath and
+// reopened it. Only the first hop, off the canvas, should be a real push -
+// every one after that is replacing what modal is showing, not stacking on
+// top of it.
 function navigate(url: string) {
-    history.pushState(MODAL_ENTRY, "", url);
+    if (isModalEntry()) history.replaceState(MODAL_ENTRY, "", url);
+    else history.pushState(MODAL_ENTRY, "", url);
     dispatchEvent(new PopStateEvent("popstate"));
 }
 
