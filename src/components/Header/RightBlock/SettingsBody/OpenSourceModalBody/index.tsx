@@ -1,4 +1,21 @@
+import { useTranslation } from "@hooks";
 import styles from "./index.module.css";
+
+/**
+ * Ours, not a dependency - kept in its own section rather than in the list
+ * below so it doesn't read as "a library the client happens to use" when it
+ * is closer to the opposite: the recording format the backend writes every
+ * season into is built on it. A place worth being found from.
+ */
+const OUR_PROJECTS = [
+    {
+        name: "molten",
+        description:
+            "High-performance, protobuf-based stream format for recording and broadcasting real-time pixel grids and collaborative canvases",
+        license: "MPL-2.0",
+        url: "https://github.com/pixelate-it/molten",
+    },
+] as const;
 
 /**
  * The libraries the client ships to every visitor's browser, not the
@@ -70,24 +87,74 @@ const DEPENDENCIES = [
         license: "Apache-2.0 / BSD-3-Clause",
         url: "https://github.com/bufbuild/protobuf-es",
     },
+    /* Not an npm dependency - the glyphs under public/images/icons/ (gear,
+       lightning-charge, search, ...) are lifted straight from this set and
+       kept as static SVGs, recoloured, rather than pulled in as a package.
+       Attribution is owed regardless of how it was consumed. */
+    {
+        name: "bootstrap-icons",
+        version: null,
+        license: "MIT",
+        url: "https://github.com/twbs/icons",
+    },
 ] as const;
 
-export const OpenSourceModalBody = () => (
-    <div className={styles.list}>
-        {DEPENDENCIES.map((dep) => (
-            <a
-                className={styles.line}
-                key={dep.name}
-                href={dep.url}
-                target="_blank"
-                rel="noopener noreferrer"
-            >
-                <div className={styles.name}>
-                    {dep.name}
-                    <span className={styles.version}>{dep.version}</span>
+export const OpenSourceModalBody = () => {
+    const { t } = useTranslation();
+
+    return (
+        <div className={styles.wrapper}>
+            <div className={styles.section}>
+                <div className={styles.sectionTitle}>{t("Наши проекты")}</div>
+                <div className={styles.list}>
+                    {OUR_PROJECTS.map((project) => (
+                        <a
+                            className={styles.line}
+                            key={project.name}
+                            href={project.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={project.description}
+                        >
+                            <div className={styles.name}>{project.name}</div>
+                            <div className={styles.license}>
+                                {project.license}
+                            </div>
+                        </a>
+                    ))}
                 </div>
-                <div className={styles.license}>{dep.license}</div>
-            </a>
-        ))}
-    </div>
-);
+            </div>
+
+            <hr className={styles.divider} />
+
+            <div className={styles.section}>
+                <div className={styles.sectionTitle}>
+                    {t("Используемые библиотеки")}
+                </div>
+                <div className={styles.list}>
+                    {DEPENDENCIES.map((dep) => (
+                        <a
+                            className={styles.line}
+                            key={dep.name}
+                            href={dep.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <div className={styles.name}>
+                                {dep.name}
+                                {dep.version && (
+                                    <span className={styles.version}>
+                                        {dep.version}
+                                    </span>
+                                )}
+                            </div>
+                            <div className={styles.license}>
+                                {dep.license}
+                            </div>
+                        </a>
+                    ))}
+                </div>
+            </div>
+        </div>
+    );
+};
