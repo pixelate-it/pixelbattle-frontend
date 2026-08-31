@@ -16,6 +16,7 @@ import {
     useOverlayStore,
     useHeatmapStore,
     useInfoStore,
+    useModalStore,
 } from "@stores";
 import {
     ClientNotificationMap,
@@ -152,6 +153,16 @@ export class PlaceContainer extends Container {
          * keybind pressed at the wrong moment acted on a neighbour. */
         const position = this.hovered;
         if (!position) return;
+
+        /* A modal opened over the canvas without the cursor ever moving off
+         * whatever it last hovered leaves `hovered` pointing at a pixel the
+         * player can no longer see or mean to act on - nothing clears it but
+         * a pointer event, and a stationary mouse never sends one. Without
+         * this, every one of these still fired straight through the modal:
+         * placing a pixel, taking its colour, and - reachable through
+         * PROFILE_PICK - opening a second profile on top of the one already
+         * showing. */
+        if (useModalStore.getState().modal !== null) return;
 
         if (key === KeyEventType.COPY_LINK) {
             void copyPixelLink(
