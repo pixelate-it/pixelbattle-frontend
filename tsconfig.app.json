@@ -21,6 +21,7 @@
             "@interfaces": ["./src/interfaces"],
             "@pages": ["./src/pages"],
             "@stores": ["./src/stores"],
+            "@stores/*": ["./src/stores/*"],
             "@utils": ["./src/utils/index"],
             "@utils/*": ["./src/utils/*"],
 

@@ -23,11 +23,6 @@ import type {
     TagRequest,
     UserStats,
 } from "@interfaces";
-import {
-    useLocaleStore,
-    useNotificationsStore,
-    useProfileStore,
-} from "@stores";
 import { ServerNotificationDetailsMap, ServerNotificationMap } from "@utils";
 import { config } from "@config";
 
@@ -404,6 +399,7 @@ export class AppFetch {
         });
 
         if (!response.ok) {
+            const { useProfileStore } = await import("@stores");
             useProfileStore.setState({ user: null });
 
             throw new Error("Session expired");
@@ -486,7 +482,7 @@ export class AppFetch {
         const data = JSON.parse(text);
 
         if (!response.ok) {
-            AppFetch.processError(data as ErrorResponse);
+            await AppFetch.processError(data as ErrorResponse);
 
             throw data;
         }
@@ -528,7 +524,20 @@ export class AppFetch {
         });
     }
 
-    private static processError(error: ErrorResponse) {
+    /**
+     * `@stores` is imported dynamically here and in `refreshToken` rather
+     * than at module scope - a static import would pull the whole barrel in
+     * at *this* module's own load time, and `@classes`'s barrel is what
+     * every store imports `AppFetch`/`AppImage`/... through, in the other
+     * direction. A dynamic import only resolves once this method actually
+     * runs, well after the initial module graph has settled, so it can
+     * never race the store side of that cycle the way a static one did.
+     */
+    private static async processError(error: ErrorResponse) {
+        const { useLocaleStore, useNotificationsStore } = await import(
+            "@stores"
+        );
+
         /* Copy written from the response's own details wins, so a refusal that
          * came with a deadline or a limit says what it was. It declines when
          * the field it needs is missing, which is what falls through to the

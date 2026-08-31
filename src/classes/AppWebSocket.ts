@@ -1,6 +1,7 @@
 import { create, toBinary, fromBinary } from "@bufbuild/protobuf";
 import { WebSocketError, WebSocketStatus } from "@interfaces";
-import { AppColor, AppFetch } from "@classes";
+import { AppColor } from "./AppColor";
+import { AppFetch } from "./AppFetch";
 import { EnvelopeSchema, ClientMessageSchema, ErrorCode } from "@proto";
 import {
     ClientNotificationMap,
@@ -12,13 +13,11 @@ import {
 import { bus } from "@utils/events";
 import { solvePoW } from "@utils/pow";
 import { config } from "@config";
-import {
-    t,
-    usePlaceStore,
-    useCooldownStore,
-    useModesStore,
-    useProfileStore,
-} from "@stores";
+import { t } from "@stores/locale";
+import { usePlaceStore } from "@stores/place";
+import { useCooldownStore } from "@stores/cooldown";
+import { useModesStore } from "@stores/modes";
+import { useProfileStore } from "@stores/profile";
 import { SocketCloseCode } from "@protocol";
 
 interface PendingAck {
