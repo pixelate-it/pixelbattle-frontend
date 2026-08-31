@@ -134,6 +134,7 @@ export function SettingsBody() {
                         {keyboard.mode !== "disabled" && (
                             <Button
                                 type="secondary"
+                                full
                                 onClick={() => {
                                     modal.open(
                                         "Настройки горячих клавиш",
@@ -206,6 +207,7 @@ export function SettingsBody() {
                 <div className={styles.sectionTitle}>{t("О проекте")}</div>
                 <Button
                     type="secondary"
+                    full
                     onClick={() => {
                         modal.open(
                             t("Открытый код"),
