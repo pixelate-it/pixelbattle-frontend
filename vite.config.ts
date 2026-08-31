@@ -3,7 +3,7 @@ import { defineConfig } from "vitest/config";
 import alias from "@rollup/plugin-alias";
 import preact from "@preact/preset-vite";
 
-import { preload } from "./vite";
+import { preload } from "./vite/index.ts";
 
 import browserslist from "browserslist";
 import { browserslistToTargets } from "lightningcss";
@@ -103,8 +103,8 @@ export default defineConfig(({ mode }) => {
         build: {
             rollupOptions: {
                 input: {
-                    main: resolve(__dirname, "index.html"),
-                    404: resolve(__dirname, "404.html")
+                    main: resolve(import.meta.dirname, "index.html"),
+                    404: resolve(import.meta.dirname, "404.html")
                 }
                 // output: {
                 //     manualChunks(id) {
