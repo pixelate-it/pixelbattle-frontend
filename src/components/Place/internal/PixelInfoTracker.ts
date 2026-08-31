@@ -36,6 +36,13 @@ export class PixelInfoTracker {
     public onOut() {
         useCoordinatesStore.getState().removeCoordinates();
         this.pointer.out();
+
+        /* Otherwise `onHover` reads a hover on the very pixel just left as
+         * the no-op it would be mid-hover - the readout `removeCoordinates`
+         * just cleared never comes back, because `lastPoint` still names that
+         * pixel and the equality check above short-circuits before the
+         * fetch that would repopulate it. */
+        this.lastPoint = new Point(-1, -1);
     }
 
     /* A hover just before teardown leaves a pending fetch that would land on a
