@@ -36,6 +36,22 @@
     justify-content: space-between;
 }
 
+/* Four full-width buttons in one row demanded four times the row's own
+   width between them - shrank enough to survive on desktop's wider sidebar,
+   but not on a phone screen, where they ran straight off the edge. flex: 1
+   splits the row instead of each button claiming the whole thing, and
+   min-width: 0 is what actually lets one shrink past its own icon's size
+   rather than only stopping the width: 100% that caused this. */
+.actions {
+    display: flex;
+    gap: 8px;
+
+    & > button {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
 .imageName {
     background-color: var(--window-background-2);
     padding: 8px 16px;

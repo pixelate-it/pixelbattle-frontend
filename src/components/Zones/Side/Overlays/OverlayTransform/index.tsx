@@ -44,17 +44,16 @@ export const OverlayTransform = () => {
                     <Icon icon="open-folder" />
                 </Button>
             </div>
-            <div class={styles.image}>
+            <div class={styles.actions}>
                 <Button
                     onClick={overlays.prevImage}
                     type="primary"
                     disabled={!prevActive}
-                    full={true}
                 >
                     <Icon icon="left" />
                 </Button>
 
-                <Button onClick={addImage} type="primary" full={true}>
+                <Button onClick={addImage} type="primary">
                     <Icon icon="plus" />
                 </Button>
                 {/* Held, it clears the lot - the same gesture the palette's
@@ -63,7 +62,6 @@ export const OverlayTransform = () => {
                     onClick={overlays.removeImage}
                     onLongPress={overlays.removeAll}
                     type="danger"
-                    full={true}
                     title={t("Удалить трафарет (удерживайте — удалить все)")}
                 >
                     <Icon icon="plus" className={styles.removeIcon} />
@@ -73,7 +71,6 @@ export const OverlayTransform = () => {
                     onClick={overlays.nextImage}
                     type="primary"
                     disabled={!nextActive}
-                    full={true}
                 >
                     <Icon icon="left" className={styles.rightIcon} />
                 </Button>
