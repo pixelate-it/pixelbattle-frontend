@@ -1,4 +1,4 @@
-import { AppColor } from "@classes";
+import { AppColor } from "@classes/AppColor";
 
 /**
  * Mirrors NAME_SCHEMA on the backend (`src/modules/tags/types.ts`).

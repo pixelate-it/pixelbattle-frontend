@@ -14,7 +14,6 @@ import { bus } from "@utils/events";
 import { solvePoW } from "@utils/pow";
 import { config } from "@config";
 import { t } from "@stores/locale";
-import { usePlaceStore } from "@stores/place";
 import { useCooldownStore } from "@stores/cooldown";
 import { useModesStore } from "@stores/modes";
 import { useProfileStore } from "@stores/profile";
@@ -553,8 +552,20 @@ export class AppWebSocket {
         }
     }
 
-    private onOpen() {
+    /**
+     * `@stores/place` is imported dynamically here, unlike this file's other
+     * four store imports - it alone drags in `@place-internal`
+     * (`stores/place.ts` needs `PlaceContainer`), whose own tree of
+     * components imports the whole `@stores` *barrel*, `stores/keyboard.ts`
+     * included. A static import here would make evaluating `@classes` (which
+     * this file is a member of) reach back into `@stores` through that path
+     * regardless of how many of the more direct edges get converted to leaf
+     * imports. Deferred to when the socket actually opens, well after the
+     * initial module graph has settled either way.
+     */
+    private async onOpen() {
         bus.emit("socket:status", WebSocketStatus.ACTIVE);
+        const { usePlaceStore } = await import("@stores/place");
         usePlaceStore.getState().fetchImage();
     }
 

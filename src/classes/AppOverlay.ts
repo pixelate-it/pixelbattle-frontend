@@ -1,7 +1,7 @@
 import { Point } from "pixi.js";
 import { AppImage } from "./AppImage";
 import { AppColor } from "./AppColor";
-import { type StoredOverlay } from "@stores";
+import type { StoredOverlay } from "@stores/overlays";
 
 export class AppOverlay {
     image: AppImage;

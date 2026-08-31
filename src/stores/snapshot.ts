@@ -9,7 +9,8 @@ import {
     fromRender,
 } from "@utils";
 import type { NotificationsState } from "./notifications";
-import { AppFetch, type AppImage } from "@classes";
+import { AppFetch } from "@classes/AppFetch";
+import type { AppImage } from "@classes/AppImage";
 import { config } from "@config";
 import { useProfileStore } from "./profile";
 import { useInfoStore } from "./info";

@@ -1,4 +1,4 @@
-import { AppColor } from "@classes";
+import { AppColor } from "@classes/AppColor";
 import type { SettingsState } from "@stores";
 import { KeyEventType } from "@utils";
 import { UserRole } from "@interfaces";

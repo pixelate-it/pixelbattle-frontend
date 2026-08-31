@@ -1,7 +1,8 @@
 import { Point } from "pixi.js";
 import { create } from "zustand";
 import { delay } from "es-toolkit";
-import { AppFetch, AppImage } from "@classes";
+import { AppFetch } from "@classes/AppFetch";
+import { AppImage } from "@classes/AppImage";
 import { PlaceContainer } from "@place-internal";
 import { bus } from "@utils/events";
 import { config } from "@config";

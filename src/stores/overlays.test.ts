@@ -18,7 +18,7 @@ vi.mock("idb-keyval", () => ({
     },
 }));
 
-vi.mock("@classes", async (importOriginal) => {
+vi.mock("@classes/AppOverlay", async (importOriginal) => {
     const { Point } = await import("pixi.js");
 
     /* Stands in for AppOverlay, whose real fromJSON decodes a Blob through
@@ -66,7 +66,7 @@ vi.mock("@classes", async (importOriginal) => {
 const { useOverlayStore, OverlayViewMode, OVERLAY_STORE_VERSION } =
     await import("./overlays");
 const { useInfoStore } = await import("./info");
-const { AppOverlay } = await import("@classes");
+const { AppOverlay } = await import("@classes/AppOverlay");
 
 function stored(imageName: string, x = 0, y = 0) {
     return { imageName, position: { x, y }, opacity: 100, blob: new Blob() };

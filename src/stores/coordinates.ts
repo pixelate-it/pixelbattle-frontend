@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { Point } from "pixi.js";
 import type { PixelInfo } from "@interfaces";
-import { AppFetch } from "@classes";
+import { AppFetch } from "@classes/AppFetch";
 import { canvasCorner, fromRender } from "@utils";
 import { useInfoStore } from "./info";
 

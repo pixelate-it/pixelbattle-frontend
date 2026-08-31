@@ -9,11 +9,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * out of history refetches too - and a 429 reaches an <img> as a load error. */
 const pixels = vi.fn();
 
-vi.mock("@classes", async (importOriginal) => ({
+vi.mock("@classes/AppFetch", async (importOriginal) => ({
     ...(await importOriginal<object>()),
     AppFetch: {
         pixels: (...args: unknown[]) => pixels(...args),
     },
+}));
+
+vi.mock("@classes/AppImage", async (importOriginal) => ({
+    ...(await importOriginal<object>()),
     AppImage: {
         fromImage: (image: { width: number; height: number }) => ({
             size: { x: image.width, y: image.height },

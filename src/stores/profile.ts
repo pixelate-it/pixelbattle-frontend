@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { type ErrorResponse, type ProfileInfo, UserRole } from "@interfaces";
-import { AppFetch } from "@classes";
+import { AppFetch } from "@classes/AppFetch";
 
 export interface ProfileState {
     user: ProfileInfo | null;

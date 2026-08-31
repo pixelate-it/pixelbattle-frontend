@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { AppFetch } from "@classes";
+import { AppFetch } from "@classes/AppFetch";
 import type { TagLeaderboard } from "@interfaces";
 
 export interface TagsState {

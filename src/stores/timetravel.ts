@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { throttle } from "es-toolkit";
-import { AppFetch, AppImage } from "@classes";
+import { AppFetch } from "@classes/AppFetch";
+import { AppImage } from "@classes/AppImage";
 import { bus } from "@utils/events";
 import { ClientNotificationMap } from "@utils/notificationMap";
 import { writeHistoryParam } from "@utils/viewParams";

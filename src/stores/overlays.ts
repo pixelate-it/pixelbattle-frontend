@@ -2,7 +2,8 @@ import { Point } from "pixi.js";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { createStore, get, set, del } from "idb-keyval";
-import { AppImage, AppOverlay } from "@classes";
+import { AppImage } from "@classes/AppImage";
+import { AppOverlay } from "@classes/AppOverlay";
 import { canvasCorner, fromRender } from "@utils";
 import { useInfoStore } from "./info";
 

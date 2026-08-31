@@ -16,6 +16,7 @@
 
             "@config": ["./src/config.ts"],
             "@classes": ["./src/classes"],
+            "@classes/*": ["./src/classes/*"],
             "@components": ["./src/components"],
             "@hooks": ["./src/hooks"],
             "@interfaces": ["./src/interfaces"],

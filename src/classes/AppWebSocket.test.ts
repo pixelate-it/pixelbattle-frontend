@@ -208,6 +208,11 @@ describe("AppWebSocket", () => {
         bus.on("socket:status", (s) => statuses.push(s));
 
         await connectAndSolve(ws);
+        // onOpen dynamically imports @stores/place (see its own comment for
+        // why), which resolves a tick later than the handshake's own
+        // microtask flushes above - fake timers are active in this suite, so
+        // the flush has to go through vitest's clock rather than a real one.
+        await vi.advanceTimersByTimeAsync(0);
 
         expect(statuses).toContain(WebSocketStatus.ACTIVE);
         expect(usePlaceStore.getState().fetchImage).toHaveBeenCalled();

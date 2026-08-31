@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { AppColor } from "@classes";
+import { AppColor } from "@classes/AppColor";
 import { config } from "@config";
 import { useModesStore } from "./modes";
 
