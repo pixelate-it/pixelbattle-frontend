@@ -121,7 +121,24 @@
 
 .icons {
     display: flex;
-    /* justify-content: space-between; */
-    align-items: center;
+    flex-direction: column;
     gap: 10px;
+    width: 100%;
+}
+
+/* A row rather than a bare icon row: bootstrap-icons glyphs don't share a
+   fill density (a solid play button reads bolder than a thin circle-and-
+   glyph at the same nominal size), which read as a mismatch when the icons
+   sat side by side with nothing else to anchor them. A label carries enough
+   of its own weight that the icon beside it doesn't have to. */
+.mediaLink {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
 }

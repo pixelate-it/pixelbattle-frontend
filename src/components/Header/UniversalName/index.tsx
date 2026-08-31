@@ -17,6 +17,18 @@ const STATUS_LABELS: Record<GameStatus, string> = {
     [GameStatus.Cancelled]: "Сезон отменён",
 };
 
+/**
+ * config.media's own second element is a full sentence ("YouTube канал
+ * Pixelate It!") meant for a tooltip, not a row label - kept as the title
+ * attribute below, while this is what's actually printed beside the icon.
+ */
+const MEDIA_LABELS: Record<string, string> = {
+    youtube: "YouTube",
+    discord: "Discord",
+    github: "GitHub",
+    help: "Помощь",
+};
+
 export function UniversalName() {
     const { path } = useLocation();
     const info = useInfoStore();
@@ -126,8 +138,10 @@ export function UniversalName() {
                         rel="noopener noreferrer"
                         key={name}
                         title={t(title)}
+                        className={styles.mediaLink}
                     >
-                        <Icon icon={name as IconProps["icon"]} size={35} />
+                        <Icon icon={name as IconProps["icon"]} size={18} />
+                        <span>{t(MEDIA_LABELS[name] ?? name)}</span>
                     </a>
                 ))}
             </div>
