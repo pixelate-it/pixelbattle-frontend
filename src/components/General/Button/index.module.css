@@ -24,6 +24,13 @@
     --bg-color: var(--primary);
 }
 
+/* A button that opens another screen rather than toggling something in
+   place - the same weight as .primary would say "do this now", which is not
+   what a settings row that only navigates is asking. */
+.secondary {
+    --bg-color: var(--window-background-2);
+}
+
 .danger {
     --bg-color: var(--danger);
 }

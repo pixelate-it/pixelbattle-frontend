@@ -5,7 +5,7 @@ import styles from "./index.module.css";
 
 interface BaseButton {
     children: ComponentChildren;
-    type?: "primary" | "danger";
+    type?: "primary" | "secondary" | "danger";
     disabled?: boolean;
     full?: boolean;
     title?: string;
