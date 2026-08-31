@@ -11,6 +11,7 @@ import { SUPPORTED_LOCALES, draftValue, settleDraft } from "@utils";
 import { config } from "@config";
 import { useState } from "preact/hooks";
 import { KeyBindsModalBody } from "./KeyBindsModalBody";
+import { OpenSourceModalBody } from "./OpenSourceModalBody";
 
 const LOCALE_NAMES = {
     ru: "Русский",
@@ -178,6 +179,17 @@ export function SettingsBody() {
                     {LOCALE_NAMES[locale]}
                 </Button>
             </div>
+
+            <Button
+                onClick={() => {
+                    modal.open(
+                        t("Открытый код"),
+                        <OpenSourceModalBody></OpenSourceModalBody>,
+                    );
+                }}
+            >
+                {t("Используемые технологии")}
+            </Button>
         </div>
     );
 }
