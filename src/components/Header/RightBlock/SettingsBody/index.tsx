@@ -41,155 +41,181 @@ export function SettingsBody() {
 
     return (
         <div className={styles.wrapper}>
-            <div className={styles.params}>
-                <Parameter
-                    value={`${Math.round(lastRTT)}ms`}
-                    label={"LAST RTT"}
-                />
-                <Parameter
-                    value={`${Math.round(averageRTT)}ms`}
-                    label={"AVG RTT"}
-                />
-                <Parameter value={`${Math.round(jitter)}ms`} label={"Jitter"} />
+            <div className={styles.section}>
+                <div className={styles.sectionTitle}>{t("Соединение")}</div>
+                <div className={styles.params}>
+                    <Parameter
+                        value={`${Math.round(lastRTT)}ms`}
+                        label={"LAST RTT"}
+                    />
+                    <Parameter
+                        value={`${Math.round(averageRTT)}ms`}
+                        label={"AVG RTT"}
+                    />
+                    <Parameter
+                        value={`${Math.round(jitter)}ms`}
+                        label={"Jitter"}
+                    />
+                </div>
             </div>
 
-            {isTouchDevice ? (
-                <>
-                    <Checkbox
-                        name={"long-press-picker"}
-                        onChange={() => settings.toggleLongPressPicker()}
-                        syncValue={settings.longPressPicker.enabled}
-                    >
-                        {t("Пипетка при долгом нажатии")}
-                    </Checkbox>
-                    {settings.longPressPicker.enabled && (
-                        <div className={styles.cursor}>
-                            <label htmlFor="">{t("Задержка (мс)")}</label>
-                            <TextField
-                                placeholder={t("мс")}
-                                type="number"
-                                min={durationBounds.min}
-                                max={durationBounds.max}
-                                value={durationDraft}
-                                onInput={(value) => {
-                                    setDurationDraft(value);
+            <hr className={styles.divider} />
 
-                                    const valid = draftValue(
-                                        value,
-                                        durationBounds,
-                                    );
-                                    if (valid !== null)
-                                        settings.setLongPressPickerDuration(
-                                            valid,
+            <div className={styles.section}>
+                <div className={styles.sectionTitle}>{t("Управление")}</div>
+                {isTouchDevice ? (
+                    <>
+                        <Checkbox
+                            name={"long-press-picker"}
+                            onChange={() => settings.toggleLongPressPicker()}
+                            syncValue={settings.longPressPicker.enabled}
+                        >
+                            {t("Пипетка при долгом нажатии")}
+                        </Checkbox>
+                        {settings.longPressPicker.enabled && (
+                            <div className={styles.cursor}>
+                                <label htmlFor="">{t("Задержка (мс)")}</label>
+                                <TextField
+                                    placeholder={t("мс")}
+                                    type="number"
+                                    min={durationBounds.min}
+                                    max={durationBounds.max}
+                                    value={durationDraft}
+                                    onInput={(value) => {
+                                        setDurationDraft(value);
+
+                                        const valid = draftValue(
+                                            value,
+                                            durationBounds,
                                         );
-                                }}
-                                onBlur={(value) => {
-                                    const settled = settleDraft(
-                                        value,
-                                        settings.longPressPicker.durationMs,
-                                        durationBounds,
-                                    );
+                                        if (valid !== null)
+                                            settings.setLongPressPickerDuration(
+                                                valid,
+                                            );
+                                    }}
+                                    onBlur={(value) => {
+                                        const settled = settleDraft(
+                                            value,
+                                            settings.longPressPicker
+                                                .durationMs,
+                                            durationBounds,
+                                        );
 
-                                    settings.setLongPressPickerDuration(
-                                        settled,
-                                    );
-                                    setDurationDraft(String(settled));
-                                }}
-                            />
-                        </div>
-                    )}
-                </>
-            ) : (
-                <>
-                    <Checkbox
-                        name={"hot-keys"}
-                        onChange={() => {
-                            keyboard.setEnable(keyboard.mode !== "enabled");
-                        }}
-                        syncValue={keyboard.mode !== "disabled"}
-                    >
-                        {t("Функция горячих клавиш")}
-                    </Checkbox>
-                    {/* Any mode but "disabled". Testing for "enabled" alone
-                        meant a binding left half-made - the picker opened, then
-                        the panel closed without a key being pressed - came back
-                        to a settings screen with the button that opens it
-                        missing, and no way in to finish or cancel it. The
-                        picker's own modal now backs the mode out on the way
-                        (see KeyBindsModalBody), so this is belt and braces for
-                        any other route out of it. */}
-                    {keyboard.mode !== "disabled" && (
-                        <Button
-                            onClick={() => {
-                                modal.open(
-                                    "Настройки горячих клавиш",
-                                    <KeyBindsModalBody></KeyBindsModalBody>,
+                                        settings.setLongPressPickerDuration(
+                                            settled,
+                                        );
+                                        setDurationDraft(String(settled));
+                                    }}
+                                />
+                            </div>
+                        )}
+                    </>
+                ) : (
+                    <>
+                        <Checkbox
+                            name={"hot-keys"}
+                            onChange={() => {
+                                keyboard.setEnable(
+                                    keyboard.mode !== "enabled",
                                 );
                             }}
+                            syncValue={keyboard.mode !== "disabled"}
                         >
-                            {t("Привязка клавиш")}
-                        </Button>
-                    )}
-                </>
-            )}
-
-            <div className={styles.cursor}>
-                <label htmlFor="">{t("Режимы курсора")}</label>
-                <Button
-                    onClick={() => {
-                        settings.toggleSmoothing();
-                    }}
-                >
-                    {settings.cursorMode === "visible"
-                        ? t("Виден")
-                        : settings.cursorMode === "smooth-visible"
-                          ? t("Плавный")
-                          : t("Скрыт")}
-                </Button>
+                            {t("Функция горячих клавиш")}
+                        </Checkbox>
+                        {/* Any mode but "disabled". Testing for "enabled" alone
+                            meant a binding left half-made - the picker opened, then
+                            the panel closed without a key being pressed - came back
+                            to a settings screen with the button that opens it
+                            missing, and no way in to finish or cancel it. The
+                            picker's own modal now backs the mode out on the way
+                            (see KeyBindsModalBody), so this is belt and braces for
+                            any other route out of it. */}
+                        {keyboard.mode !== "disabled" && (
+                            <Button
+                                type="secondary"
+                                onClick={() => {
+                                    modal.open(
+                                        "Настройки горячих клавиш",
+                                        <KeyBindsModalBody></KeyBindsModalBody>,
+                                    );
+                                }}
+                            >
+                                {t("Привязка клавиш")}
+                            </Button>
+                        )}
+                    </>
+                )}
             </div>
 
-            {!isTouchDevice && (
+            <hr className={styles.divider} />
+
+            <div className={styles.section}>
+                <div className={styles.sectionTitle}>{t("Интерфейс")}</div>
                 <div className={styles.cursor}>
-                    <label htmlFor="">{t("Позиция кулдауна")}</label>
+                    <label htmlFor="">{t("Режимы курсора")}</label>
                     <Button
                         onClick={() => {
-                            settings.toggleCooldownPosition();
+                            settings.toggleSmoothing();
                         }}
                     >
-                        {settings.cooldownPosition === "bottom"
-                            ? t("Снизу")
-                            : t("У курсора")}
+                        {settings.cursorMode === "visible"
+                            ? t("Виден")
+                            : settings.cursorMode === "smooth-visible"
+                              ? t("Плавный")
+                              : t("Скрыт")}
                     </Button>
                 </div>
-            )}
 
-            <div className={styles.cursor}>
-                <label htmlFor="">{t("Язык")}</label>
-                <Button
-                    onClick={() => {
-                        const next =
-                            SUPPORTED_LOCALES[
-                                (SUPPORTED_LOCALES.indexOf(locale) + 1) %
-                                    SUPPORTED_LOCALES.length
-                            ];
+                {!isTouchDevice && (
+                    <div className={styles.cursor}>
+                        <label htmlFor="">{t("Позиция кулдауна")}</label>
+                        <Button
+                            onClick={() => {
+                                settings.toggleCooldownPosition();
+                            }}
+                        >
+                            {settings.cooldownPosition === "bottom"
+                                ? t("Снизу")
+                                : t("У курсора")}
+                        </Button>
+                    </div>
+                )}
 
-                        setLocale(next);
-                    }}
-                >
-                    {LOCALE_NAMES[locale]}
-                </Button>
+                <div className={styles.cursor}>
+                    <label htmlFor="">{t("Язык")}</label>
+                    <Button
+                        onClick={() => {
+                            const next =
+                                SUPPORTED_LOCALES[
+                                    (SUPPORTED_LOCALES.indexOf(locale) + 1) %
+                                        SUPPORTED_LOCALES.length
+                                ];
+
+                            setLocale(next);
+                        }}
+                    >
+                        {LOCALE_NAMES[locale]}
+                    </Button>
+                </div>
             </div>
 
-            <Button
-                onClick={() => {
-                    modal.open(
-                        t("Открытый код"),
-                        <OpenSourceModalBody></OpenSourceModalBody>,
-                    );
-                }}
-            >
-                {t("Используемые технологии")}
-            </Button>
+            <hr className={styles.divider} />
+
+            <div className={styles.section}>
+                <div className={styles.sectionTitle}>{t("О проекте")}</div>
+                <Button
+                    type="secondary"
+                    onClick={() => {
+                        modal.open(
+                            t("Открытый код"),
+                            <OpenSourceModalBody></OpenSourceModalBody>,
+                        );
+                    }}
+                >
+                    {t("Используемые технологии")}
+                </Button>
+            </div>
         </div>
     );
 }
