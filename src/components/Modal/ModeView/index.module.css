@@ -13,7 +13,7 @@
     gap: 10px;
 }
 
-/* The mode's own colour, as a swatch. On Infection it is literally what the
+/* The mode's own color, as a swatch. On Infection it is literally what the
    canvas is being painted with, which is the fastest way to connect the card
    to the thing the player just clicked. */
 .swatch {

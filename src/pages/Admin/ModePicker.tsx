@@ -17,7 +17,7 @@ interface ModePickerProps {
     onField: (id: string, field: string, value: string) => void;
 }
 
-/** Colours are written as hex, because nobody reads 4926814 as a colour. */
+/** Colors are written as hex, because nobody reads 4926814 as a color. */
 const isColorField = (field: ModeSchemaField) =>
     field.maximum === 0xffffff && field.minimum === 0;
 

@@ -119,22 +119,22 @@ export const usePaletteStore = create<PaletteState>()(
     ),
 );
 
-/* One AppColor per season colour rather than one per call: `activeColor` is
+/* One AppColor per season color rather than one per call: `activeColor` is
  * read on the pointer's animation frame, and a fresh object every frame is a
  * lot of garbage for a value that changes when somebody clicks a swatch. */
 let cached: { value: number; color: AppColor } | null = null;
 
 /**
- * The colour a placement actually uses.
+ * The color a placement actually uses.
  *
  * The player's own selection, unless the season restricts its palette - then
- * it is whichever of the season's colours they picked. Two layers rather than
+ * it is whichever of the season's colors they picked. Two layers rather than
  * one written over the other, so that a restriction never reaches the
  * persisted store; see `ModesStore.seasonColor`.
  *
- * Everything that places, previews or tints by "the selected colour" has to go
+ * Everything that places, previews or tints by "the selected color" has to go
  * through this. Reading `usePaletteStore().selected` directly means placing a
- * colour the season will refuse while the bar shows something else.
+ * color the season will refuse while the bar shows something else.
  */
 export function activeColor(): AppColor {
     const season = useModesStore.getState().seasonColor;

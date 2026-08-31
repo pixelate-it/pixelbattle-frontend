@@ -97,7 +97,7 @@ export interface GameModeConfig {
  */
 export interface ModeLiveState {
     id: string;
-    /** Set by the "palette" mode: the colours this season allows. */
+    /** Set by the "palette" mode: the colors this season allows. */
     palette?: { colors: number[] };
     /** Set by the "inflation" mode: the canvas that has to be held up. */
     inflation?: {
@@ -149,7 +149,7 @@ export interface ModeSchemaField {
  * What stopping a mode mid-season does with the pixels it painted.
  *
  * - `freeze` - leaves them where they are, still the mode's own.
- * - `release` - hands them back to nobody: colours stay, ownership goes.
+ * - `release` - hands them back to nobody: colors stay, ownership goes.
  * - `revert` - puts back what the mode painted *over*, as far as the recording
  *   reaches, and releases whatever it could not reach.
  */

@@ -8,9 +8,9 @@ interface ColorSelectProps {
     /**
      * Where the choice is recorded, defaulting to the player's own palette.
      *
-     * A season that restricts its colours hands in its own setter: the choice
+     * A season that restricts its colors hands in its own setter: the choice
      * then lives in a layer over the persisted store rather than in it, so a
-     * player's colour is still theirs once the season is over.
+     * player's color is still theirs once the season is over.
      */
     onSelect?: (color: AppColor) => void;
 }
@@ -33,7 +33,7 @@ export const ColorSelect = ({
              * `checked` is still set - it is what makes the group behave as a
              * radio group for the keyboard - but it is DOM state the browser
              * also writes to on its own, so it is not the thing to hang the
-             * only visible mark of "this is your colour" on. Picking a colour
+             * only visible mark of "this is your color" on. Picking a color
              * from the canvas rather than from the bar left two swatches
              * ringed: the one taken, and the one that had been selected before
              * it. Which of the two mechanisms was at fault - a `checked` the

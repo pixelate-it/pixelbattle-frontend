@@ -30,16 +30,16 @@ export interface ModesStore {
     find: (id: string) => ModeLiveState | undefined;
 
     /**
-     * The colours this season allows, or null if it does not restrict them.
+     * The colors this season allows, or null if it does not restrict them.
      *
-     * Null rather than an empty array, which would read as "no colour may be
-     * placed" - a season without the palette mode allows every colour, and the
+     * Null rather than an empty array, which would read as "no color may be
+     * placed" - a season without the palette mode allows every color, and the
      * two must not be confused by a picker deciding what to grey out.
      */
     allowedColors: () => number[] | null;
 
     /**
-     * The colour chosen out of the season's palette, or null when no season
+     * The color chosen out of the season's palette, or null when no season
      * restricts them.
      *
      * A layer over the player's own selection, never a replacement for it.
@@ -172,7 +172,7 @@ export const useModesStore = create<ModesStore>((set, get) => ({
  * Reads the live-looking half out of a season's stored settings.
  *
  * Only the palette has anything to recover this way, and it is the one that
- * matters: a player has to be able to see which colours a season allows
+ * matters: a player has to be able to see which colors a season allows
  * before anything happens on it, not after the first refusal.
  */
 function fromConfig(mode: GameModeConfig): ModeLiveState {

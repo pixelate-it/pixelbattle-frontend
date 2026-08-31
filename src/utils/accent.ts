@@ -1,7 +1,7 @@
 import { tagColor } from "./tag";
 
 /**
- * A game mode's accent colour as CSS, or null to let the stylesheet decide.
+ * A game mode's accent color as CSS, or null to let the stylesheet decide.
  *
  * Delegates to `tagColor` rather than repeating its logic: a mode's accent has
  * exactly the tag problem - it is rendered on the app's black panels, and

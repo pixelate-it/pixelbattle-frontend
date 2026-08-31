@@ -44,7 +44,7 @@ export function Info({ info }: { info: PixelInfo | null | "loading" }) {
         <div className={styles.wrapper}>
             <p className={styles.info}>
                 {/* A mode is not a player and must not read as one: same slot,
-                    its own colour, and named rather than left blank. Without
+                    its own color, and named rather than left blank. Without
                     this an infected pixel says "Без автора", which is what a
                     moderator fill says - a different thing entirely. */}
                 <strong

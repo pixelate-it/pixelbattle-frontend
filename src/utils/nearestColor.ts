@@ -1,12 +1,12 @@
 import type { AppColor } from "@classes";
 
 /**
- * The colour in `allowed` closest to `color`, as 0x00RRGGBB.
+ * The color in `allowed` closest to `color`, as 0x00RRGGBB.
  *
  * For the eyedropper on a season that restricts its palette. The alternative
  * was refusing the pick outright, which reads as the tool being broken: the
  * player pressed on a pixel, something was clearly there, and nothing
- * happened. Snapping is a small lie about which colour they took and an
+ * happened. Snapping is a small lie about which color they took and an
  * obvious one - the swatch that lights up is right there next to it.
  *
  * `allowed` empty returns null, since there is nothing to snap to; the caller
@@ -44,9 +44,9 @@ export function nearestColor(
 
 /**
  * Squared "redmean" distance - plain RGB distance weighted by where in the red
- * axis the two colours sit.
+ * axis the two colors sit.
  *
- * Not a real colour space, and it does not need to be: this is choosing
+ * Not a real color space, and it does not need to be: this is choosing
  * between at most a few dozen swatches, and straight Euclidean RGB is wrong
  * often enough to notice, most visibly by preferring a dark blue over a
  * mid-grey for something the eye reads as grey. Squared throughout, since only

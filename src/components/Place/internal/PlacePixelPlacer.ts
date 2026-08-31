@@ -82,7 +82,7 @@ export function placePixel(view: PlaceView, point: Point): Reason | undefined {
     const color = image.getPixel(point);
 
     /* Not `paletteStore.selected`: while a season restricts its palette the
-       choice lives in the mode layer, and placing the player's own colour
+       choice lives in the mode layer, and placing the player's own color
        here would send one the server is about to refuse. */
     const placing = activeColor();
 

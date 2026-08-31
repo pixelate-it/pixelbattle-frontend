@@ -542,7 +542,7 @@ export class AppWebSocket {
                  * that has drifted - a tab open from before the season
                  * started, a mode switched on while this client was asleep -
                  * corrects itself here rather than letting the player keep
-                 * picking colours that cannot land. */
+                 * picking colors that cannot land. */
                 useModesStore
                     .getState()
                     .setPaletteColors([...payload.value.details.value.colors]);

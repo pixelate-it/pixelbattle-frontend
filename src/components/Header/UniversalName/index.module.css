@@ -77,7 +77,7 @@
 
 /* The dot doubles as the connection lamp, and it is the right place for one:
    the number beside it is only as live as the socket feeding it, so a count
-   that has stopped updating says so in colour instead of quietly being wrong.
+   that has stopped updating says so in color instead of quietly being wrong.
    Amber while a reconnect is in flight, because a second of red on every
    routine session rotation would cry wolf. */
 .online_icon_connecting {

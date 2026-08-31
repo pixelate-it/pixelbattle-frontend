@@ -20,7 +20,7 @@ export const usePickerStore = create<PickerState>((set, get) => ({
      * click only does one thing - so they are one choice, not two switches.
      *
      * Both used to be settable at once, and the canvas resolved the tie by
-     * checking `profile` first: the eyedropper lit up, took no colour, and
+     * checking `profile` first: the eyedropper lit up, took no color, and
      * went out again along with it. Turning the other one off here means the
      * bar can only ever show the mode that will actually run.
      *

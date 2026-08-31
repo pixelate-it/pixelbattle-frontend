@@ -15,8 +15,8 @@
        is the selection one below. A radio group moves its selection with the
        arrow keys, so the focused swatch is always the selected one - there is
        nothing for a separate focus ring to say here, and left on it said the
-       wrong thing: it stayed on the swatch last clicked after a colour was
-       taken from the canvas, beside the ring on the colour actually selected. */
+       wrong thing: it stayed on the swatch last clicked after a color was
+       taken from the canvas, beside the ring on the color actually selected. */
     &:focus {
         outline: none;
     }

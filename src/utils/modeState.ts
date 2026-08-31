@@ -7,7 +7,7 @@ import type { ModeLiveState } from "@interfaces";
  * Same reasoning as `gameStatusFromProto`: protobuf shapes stay at the socket
  * boundary. A oneof arrives as `{ case, value }`, which every reader would
  * otherwise have to narrow before it could ask a question as simple as "what
- * colours does this season allow" - and every one of them would narrow it
+ * colors does this season allow" - and every one of them would narrow it
  * slightly differently.
  *
  * A `case` this build does not know about is dropped rather than guessed at.

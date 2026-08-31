@@ -8,7 +8,7 @@ import styles from "./index.module.css";
  * What the season is being played under, in the "about the game" dropdown.
  *
  * A season with modes does not behave like a season without them, and until
- * this existed the only notice of that was the canvas misbehaving: a colour
+ * this existed the only notice of that was the canvas misbehaving: a color
  * refused for no stated reason, art fading, something purple eating a drawing.
  * The rules belong somewhere a player can read them without being told where
  * to look, and next to the cooldown and the canvas size is where they already

@@ -20,10 +20,10 @@ export const Palette = () => {
     const [isPickerOpen, setPickerOpen] = useState(false);
 
     /**
-     * The season's own colours, when it restricts them.
+     * The season's own colors, when it restricts them.
      *
      * They replace the personal palette rather than sitting next to it. A
-     * player's saved colours are theirs across seasons and nothing here throws
+     * player's saved colors are theirs across seasons and nothing here throws
      * them away - they come back the moment a season stops restricting - but
      * showing both would be a row of swatches that cannot be placed beside a
      * row that can, with only a refusal to tell them apart.
@@ -42,8 +42,8 @@ export const Palette = () => {
      * editing it. When the restriction lifts the layer is dropped and their
      * choice is simply there again, because nothing overwrote it.
      *
-     * Their colour is preferred while the season happens to allow it, so a
-     * player who already paints in one of the season's colours never notices
+     * Their color is preferred while the season happens to allow it, so a
+     * player who already paints in one of the season's colors never notices
      * there was a layer at all.
      */
     useEffect(() => {
@@ -53,7 +53,7 @@ export const Palette = () => {
         }
 
         /* Re-checked against the current set rather than trusted: a mode
-         * switched on mid-season can narrow it under a colour already
+         * switched on mid-season can narrow it under a color already
          * chosen. */
         if (modes.seasonColor !== null && allowed.includes(modes.seasonColor))
             return;
@@ -87,7 +87,7 @@ export const Palette = () => {
             {!hideRestOfBar && (
                 <>
                     <PaletteGroup scrollable>
-                        {/* Keyed by the colour itself: without one the list is
+                        {/* Keyed by the color itself: without one the list is
                             matched by position, so removing a swatch from the
                             middle re-labels every swatch after it rather than
                             dropping the one that went. */}
@@ -104,11 +104,11 @@ export const Palette = () => {
                 </>
             )}
             <PaletteGroup spaced>
-                {/* Adding and removing colours is meaningless while the season
+                {/* Adding and removing colors is meaningless while the season
                     decides them, and a button that silently does nothing is
                     worse than one that is not there. Picking from the canvas
                     stays: a pick that lands on something a mode painted snaps
-                    to the nearest colour the season does allow. */}
+                    to the nearest color the season does allow. */}
                 {!seasonColors && <ColorCreate onToggle={setPickerOpen} />}
                 {!hideRestOfBar && (
                     <>

@@ -32,7 +32,7 @@ const releaseAll = () => held.clear();
  *
  * A palette swatch is an `<input type="radio">` and keeps focus after it is
  * clicked, so treating every `<input>` as a text field would mean picking a
- * colour with the mouse silently switched the keybinds off until the player
+ * color with the mouse silently switched the keybinds off until the player
  * clicked somewhere else.
  */
 const PRESSED_INPUTS = new Set([
@@ -52,9 +52,9 @@ const PRESSED_INPUTS = new Set([
  *
  * The listeners are on `document`, because a keybind has to work with the
  * canvas under the mouse and nothing focused at all. The cost is that they also
- * see every character typed into a field: naming a tag, entering a hex colour,
+ * see every character typed into a field: naming a tag, entering a hex color,
  * setting a stencil's coordinates. Each of those was also a pixel placed, a
- * colour taken, or a profile opened - "e" in a name is the eyedropper, and the
+ * color taken, or a profile opened - "e" in a name is the eyedropper, and the
  * pixel it placed cost a cooldown the player never spent.
  */
 function isTypingTarget(target: EventTarget | null): boolean {

@@ -60,8 +60,8 @@ describe("useModesStore", () => {
     });
 
     /* Null, not an empty array: a season without the palette mode allows every
-       colour, and an empty list reads as allowing none. */
-    it("allows every colour when no palette mode is running", () => {
+       color, and an empty list reads as allowing none. */
+    it("allows every color when no palette mode is running", () => {
         useModesStore.getState().setLive([{ id: "infection" }]);
 
         expect(useModesStore.getState().allowedColors()).toBeNull();
@@ -96,7 +96,7 @@ describe("useModesStore", () => {
     });
 });
 
-describe("the season colour layer", () => {
+describe("the season color layer", () => {
     beforeEach(reset);
 
     /* The player's own palette is persisted and outlives the season. A rule
@@ -111,7 +111,7 @@ describe("the season colour layer", () => {
         expect(usePaletteStore.getState().selected).toBe(own);
     });
 
-    it("gives the player's colour back when the restriction lifts", () => {
+    it("gives the player's color back when the restriction lifts", () => {
         const own = usePaletteStore.getState().selected;
 
         useModesStore.getState().setSeasonColor(0x123456);

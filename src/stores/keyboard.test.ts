@@ -224,7 +224,7 @@ describe("useKeyboardStore dispatch", () => {
 
     /* A palette swatch is an <input type="radio"> and keeps focus after it is
      * clicked. Treating every <input> as a text field would mean picking a
-     * colour with the mouse silently switched the keybinds off. */
+     * color with the mouse silently switched the keybinds off. */
     it("still acts with a palette swatch focused", () => {
         press("KeyQ", "keydown", false, field("input", "radio"));
 

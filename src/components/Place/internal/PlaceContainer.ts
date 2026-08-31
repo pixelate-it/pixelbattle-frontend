@@ -159,7 +159,7 @@ export class PlaceContainer extends Container {
          * player can no longer see or mean to act on - nothing clears it but
          * a pointer event, and a stationary mouse never sends one. Without
          * this, every one of these still fired straight through the modal:
-         * placing a pixel, taking its colour, and - reachable through
+         * placing a pixel, taking its color, and - reachable through
          * PROFILE_PICK - opening a second profile on top of the one already
          * showing. */
         if (useModalStore.getState().modal !== null) return;

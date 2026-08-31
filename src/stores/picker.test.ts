@@ -13,7 +13,7 @@ describe("usePickerStore", () => {
 
     /* The two decide what the *next* click on the canvas does, and a click only
      * does one thing. With both lit the canvas checked `profile` first: the
-     * eyedropper turned on, took no colour, and went out again along with it -
+     * eyedropper turned on, took no color, and went out again along with it -
      * two buttons deactivated and one of them never ran. */
     it("turns the profile picker off when the eyedropper goes on", () => {
         usePickerStore.getState().toggle("profile");

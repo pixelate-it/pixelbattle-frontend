@@ -29,7 +29,7 @@ interface ModeViewProps {
  * The description is the answer they were actually after - it is written for
  * players and is the same text the mode is announced with.
  *
- * The name and colour come from the pixel so the card is right immediately;
+ * The name and color come from the pixel so the card is right immediately;
  * the description needs the manifest list, which is one request and cached by
  * the server.
  */

@@ -89,7 +89,7 @@ const DEPENDENCIES = [
     },
     /* Not an npm dependency - the glyphs under public/images/icons/ (gear,
        lightning-charge, search, ...) are lifted straight from this set and
-       kept as static SVGs, recoloured, rather than pulled in as a package.
+       kept as static SVGs, recolored, rather than pulled in as a package.
        Attribution is owed regardless of how it was consumed. */
     {
         name: "bootstrap-icons",

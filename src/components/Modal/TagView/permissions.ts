@@ -9,7 +9,7 @@ import { UserRole, type ProfileInfo, type Tag } from "@interfaces";
  * head for a rules violation. Deliberately not extended to transfer or the
  * join-request queue - those stay owner-only on the backend too, since
  * handing a tag to someone else or triaging its queue is membership
- * control, not a response to a name/colour that needs fixing.
+ * control, not a response to a name/color that needs fixing.
  */
 export function canManageTag(viewer: ProfileInfo | null, tag: Tag): boolean {
     if (!viewer) return false;

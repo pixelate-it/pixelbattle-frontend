@@ -51,7 +51,7 @@ export class OverlaySprite extends Sprite {
          * hide() swapped the picture for a white 1x1, show() saw the same
          * canvas as before and returned, and the stencil came back as a white
          * rectangle of the right size - which is exactly what cycling the view
-         * mode looked like, right down to the colours still being pickable
+         * mode looked like, right down to the colors still being pickable
          * (those are read from the store, not from this sprite) and a reload
          * putting it back. */
         this.bound = null;

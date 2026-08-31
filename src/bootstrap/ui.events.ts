@@ -51,7 +51,7 @@ bus.on("ui:profile_pick", async (point) => {
     if (pixel.system) {
         useModalStore.getState().open(
             /* Static: the card already names the mode, in the mode's own
-               colour. Putting the name in the title too made it the only thing
+               color. Putting the name in the title too made it the only thing
                on screen said twice. */
             "Описание режима",
             h(ModeView, {
