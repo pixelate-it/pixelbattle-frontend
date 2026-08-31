@@ -51,3 +51,13 @@
     gap: 20px;
     width: 100%;
 }
+
+/* Every button in this column is one of a handful of known short labels
+   (Виден/Плавный/Скрыт, Снизу/У курсора, Русский/English) - sized to its own
+   text alone, the column's right edge lined up but the left one stayed
+   ragged, and clicking one shifted its own width under the cursor. One
+   min-width shared by the whole column, rather than per label set, is what
+   keeps it a column at all. */
+.cursor button {
+    min-width: 108px;
+}

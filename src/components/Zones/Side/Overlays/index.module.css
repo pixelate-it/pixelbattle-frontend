@@ -1,3 +1,12 @@
 .group {
     margin-top: 10px;
 }
+
+/* The button cycles through three labels of very different lengths (Режим
+   одного трафарета / Режим всех трафаретов / Трафареты скрыты) - without
+   this it visibly resized under the cursor on every click instead of just
+   changing what it says. Sized to the longest of the three, in either
+   locale. */
+.group button {
+    min-width: 220px;
+}

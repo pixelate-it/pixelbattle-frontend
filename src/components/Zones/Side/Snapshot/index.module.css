@@ -23,3 +23,11 @@
 .label {
     font-weight: bold;
 }
+
+/* The step button cycles through labels of very different lengths (Выделить
+   область / Закончить выделение / Очистить буфер) - without this it visibly
+   resized on every click instead of just changing what it says. Sized to
+   the longest of the three, in either locale. */
+.toggle button {
+    min-width: 190px;
+}

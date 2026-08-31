@@ -66,15 +66,18 @@ export const Snapshot = ({ onToggle }: SnapshotProps) => {
     return (
         <WindowBox title={t("Снимок холста")} onToggle={onToggle}>
             <div className={styles.wrapper}>
-                <Button onClick={() => void snapshot.uiToggle()}>
-                    {snapshot.currentStep === "disabled" &&
-                        t("Выделить область")}
-                    {snapshot.currentStep === "first_capture" &&
-                        t("Закончить выделение")}
-                    {snapshot.currentStep === "capturing" &&
-                        t("Закончить выделение")}
-                    {snapshot.currentStep === "saving" && t("Очистить буфер")}
-                </Button>
+                <div className={styles.toggle}>
+                    <Button onClick={() => void snapshot.uiToggle()}>
+                        {snapshot.currentStep === "disabled" &&
+                            t("Выделить область")}
+                        {snapshot.currentStep === "first_capture" &&
+                            t("Закончить выделение")}
+                        {snapshot.currentStep === "capturing" &&
+                            t("Закончить выделение")}
+                        {snapshot.currentStep === "saving" &&
+                            t("Очистить буфер")}
+                    </Button>
+                </div>
                 {size(snapshot.currentStep)}
                 <p class={styles.or}>{t("или")}</p>
                 <Button onClick={() => void snapshot.resizeToFullPlace()}>
