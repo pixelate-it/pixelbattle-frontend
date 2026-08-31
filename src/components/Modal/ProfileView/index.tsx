@@ -44,6 +44,11 @@ export function ProfileView({ profile }: ProfileViewProps) {
                 .then((res) => {
                     setResolvedProfile(res);
                 })
+                // A rejected fetch (the id was never valid, or the request
+                // failed outright) reads the same as one that resolved to
+                // null - "failed to load" - rather than an unhandled
+                // rejection nobody sees on top of a modal stuck loading.
+                .catch(() => setResolvedProfile(null))
                 .finally(() => setLoading(false));
         }
     }, [profile]);
