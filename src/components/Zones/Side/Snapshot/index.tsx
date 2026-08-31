@@ -1,7 +1,14 @@
-import { useModalStore, useSnapshotStore } from "@stores";
+import {
+    activeColor,
+    useModalStore,
+    usePaletteStore,
+    useProfileStore,
+    useSnapshotStore,
+} from "@stores";
 import { WindowBox, Button, ConfirmDialog, TextField } from "@components";
 import { useTranslation } from "@hooks";
 import { draftValue, safeSnapshotScale, settleDraft } from "@utils";
+import { UserRole } from "@interfaces";
 import styles from "./index.module.css";
 import { useEffect, useMemo, useState } from "preact/hooks";
 
@@ -12,7 +19,15 @@ interface SnapshotProps {
 export const Snapshot = ({ onToggle }: SnapshotProps) => {
     const snapshot = useSnapshotStore();
     const modal = useModalStore();
+    const { user } = useProfileStore();
     const { t } = useTranslation();
+
+    /* Subscribed to for the re-render alone - activeColor() itself reads
+       straight from the stores, but nothing re-renders this component when
+       either one changes unless something here is. Same pattern Pallete
+       already uses for the same reason. */
+    usePaletteStore();
+    const fillColor = activeColor();
 
     function size(step: string) {
         if (!["first_capture", "capturing"].includes(step)) return;
@@ -117,6 +132,55 @@ export const Snapshot = ({ onToggle }: SnapshotProps) => {
                         >
                             {t("На аватарку")}
                         </Button>
+                        {/* Moderator+ only, same gate the rest of the app
+                            reads user.role against - see fill.route.ts. */}
+                        {user && user.role >= UserRole.Moderator && (
+                            <Button
+                                type="danger"
+                                onClick={() => {
+                                    modal.open(
+                                        "Заливка области",
+                                        <div className={styles.fillConfirm}>
+                                            {/* The color a fill will
+                                                actually use - the palette's
+                                                own selection, same as a
+                                                placement's - shown here
+                                                rather than only named in the
+                                                text, since a hex code alone
+                                                is not something most people
+                                                can picture. */}
+                                            <div
+                                                className={styles.fillPreview}
+                                            >
+                                                <div
+                                                    className={
+                                                        styles.fillSwatch
+                                                    }
+                                                    style={{
+                                                        "--fill-color":
+                                                            fillColor.toHex(),
+                                                    }}
+                                                />
+                                                <span>
+                                                    {fillColor.toHex()}
+                                                </span>
+                                            </div>
+                                            <ConfirmDialog
+                                                message="Закрасить выделенную область этим цветом? Пиксели будут перезаписаны без возможности восстановления."
+                                                confirmLabel="Закрасить"
+                                                onConfirm={() =>
+                                                    void snapshot.toFill(
+                                                        fillColor,
+                                                    )
+                                                }
+                                            />
+                                        </div>,
+                                    );
+                                }}
+                            >
+                                {t("Закрасить область")}
+                            </Button>
+                        )}
                     </>
                 )}
 

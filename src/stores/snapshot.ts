@@ -10,6 +10,7 @@ import {
 } from "@utils";
 import type { NotificationsState } from "./notifications";
 import { AppFetch } from "@classes/AppFetch";
+import type { AppColor } from "@classes/AppColor";
 import type { AppImage } from "@classes/AppImage";
 import { config } from "@config";
 import { useProfileStore } from "./profile";
@@ -115,6 +116,7 @@ export interface SnapshotState {
     toClipboard: () => Promise<void>;
     toFile: () => Promise<void>;
     toAvatar: () => Promise<void>;
+    toFill: (color: AppColor) => Promise<void>;
 }
 
 export const useSnapshotStore = create<SnapshotState>((set, get) => ({
@@ -365,6 +367,42 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
                 type: "success",
             });
             useProfileStore.setState({ user });
+        });
+    },
+    /**
+     * Fills the selection with `color`, Moderator+ only - see fill.route.ts.
+     *
+     * The same selection Snapshot already draws and lets a player capture:
+     * a second lever on it rather than a second rectangle to drag, which
+     * would be two selection tools disagreeing about which one is live. A
+     * failed request (the region is too large, or the season has ended)
+     * surfaces through AppFetch's own error handling, the same as every
+     * other call in this file.
+     */
+    async toFill(color) {
+        const {
+            selection: { pos, size },
+        } = get();
+        const { addNotification } = useNotificationsStore.getState();
+
+        if (!size.width || !size.height) return;
+
+        /* The selection is a rectangle on the image; the API names a
+         * rectangle on the canvas - see toAvatar. */
+        const corner = canvasCorner(useInfoStore.getState().info?.canvas);
+        const start = fromRender(pos, corner);
+
+        await AppFetch.fill({
+            startX: start.x,
+            startY: start.y,
+            endX: start.x + size.width,
+            endY: start.y + size.height,
+            color: color.toNumber(),
+        });
+
+        addNotification({
+            ...ClientNotificationMap.FillAreaSuccess,
+            type: "success",
         });
     },
 }));

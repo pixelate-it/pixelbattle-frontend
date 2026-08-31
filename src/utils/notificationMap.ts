@@ -270,7 +270,7 @@ export const ConnectionNotificationMap: NotificationMap = {
     },
     /* A season running the palette mode. The refusal carries the allowed set
      * and the client resyncs from it, so by the time this is read the bar
-     * already shows the right colours - the toast is only there to say that
+     * already shows the right colors - the toast is only there to say that
      * this is why the pixel did not land. */
     [ErrorCode.PIXEL_COLOR_NOT_ALLOWED]: {
         title: "Цвет вне палитры (С)",
@@ -340,6 +340,10 @@ export const ClientNotificationMap: NotificationMap = {
     SnapshotAvatarSuccess: {
         title: "Снимок холста",
         message: "Аватар успешно установлен",
+    },
+    FillAreaSuccess: {
+        title: "Заливка",
+        message: "Область успешно закрашена",
     },
     KeyboardSettingsRepeat: {
         title: "Кнопка уже зарегистрирована",

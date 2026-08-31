@@ -31,3 +31,24 @@
 .toggle button {
     min-width: 190px;
 }
+
+.fillConfirm {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.fillPreview {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.fillSwatch {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    border-radius: 4px;
+    background: var(--fill-color);
+    border: 1px solid var(--window-background-2);
+}

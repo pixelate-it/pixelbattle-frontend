@@ -227,7 +227,7 @@ export class AppFetch {
     }
 
     public static fill(area: FillArea): Promise<FillArea> {
-        return AppFetch.post<FillArea>("/fill", area, true);
+        return AppFetch.post<FillArea>("/pixels/fill", area, true);
     }
 
     public static checkBan(id: string): Promise<Ban> {
