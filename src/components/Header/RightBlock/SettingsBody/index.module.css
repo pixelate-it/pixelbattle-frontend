@@ -8,6 +8,13 @@
 .section {
     display: flex;
     flex-direction: column;
+    /* Without this a flex column's default is stretch - a bare action button
+       (Key bindings, Technologies used) has no row of its own to size
+       against and so filled the section's whole width, edge to edge, next
+       to .cursor rows that are compact everywhere but the label/button gap
+       they set on purpose. Left to its own content width, it reads the same
+       as any other button instead. */
+    align-items: flex-start;
     gap: 12px;
     width: 100%;
 }
@@ -40,5 +47,7 @@
     display: flex;
     flex-direction: row;
     place-items: center;
+    justify-content: space-between;
     gap: 20px;
+    width: 100%;
 }
