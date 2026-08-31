@@ -60,11 +60,15 @@ export class PlaceLongPress {
             if (!image) return;
 
             const point = this.point;
+            // `>=`: `size.x` is one past the last column, same bound
+            // PlaceContainer.onClick and PlacePixelPlacer already hold to -
+            // `>` let a press on the rightmost column or bottom row read as
+            // inside, and AppImage.getPixel has nothing at that index.
             const isOutsideOfCanvas =
                 point.x < 0 ||
-                point.x > image.size.x ||
+                point.x >= image.size.x ||
                 point.y < 0 ||
-                point.y > image.size.y;
+                point.y >= image.size.y;
             if (isOutsideOfCanvas) return;
 
             this._triggered = true;
