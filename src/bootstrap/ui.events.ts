@@ -1,9 +1,9 @@
 import { h } from "preact";
-import { useNotificationsStore, useModalStore } from "@stores";
+import { useNotificationsStore, useModalStore, useInfoStore } from "@stores";
 import { bus } from "@utils/events";
 import { AppFetch } from "@classes";
 import { ModeView, ProfileView } from "@components";
-import { MODAL_ENTRY, isModalEntry } from "@utils";
+import { MODAL_ENTRY, isModalEntry, canvasCorner, fromRender } from "@utils";
 
 bus.on("ui:notify", ({ message, title, type, duration }) => {
     // `undefined` falls through to addNotification's own default lifetime.
@@ -31,7 +31,16 @@ function navigate(url: string) {
 }
 
 bus.on("ui:profile_pick", async (point) => {
-    const pixel = await AppFetch.getPixel(point);
+    /* `point` is where the click landed in the *rendered image*, not the
+     * pixel's own coordinate `getPixel` needs - the two only coincide while
+     * the canvas' corner sits at (0, 0). Off that corner (any season expanded
+     * left or up) an unconverted point queried a pixel offset from the one
+     * actually clicked, same class of bug fixed for the eyedropper in
+     * pickColorAt.ts. Compare useCoordinatesStore.fetchInfo, which converts
+     * for the exact same call. */
+    const pixel = await AppFetch.getPixel(
+        fromRender(point, canvasCorner(useInfoStore.getState().info?.canvas)),
+    );
 
     /* A game mode painted this one, which the server says outright - not
      * inferred from a missing author, since that covers a deleted account and
