@@ -8,6 +8,17 @@
 .name {
     font-size: 28px;
     font-weight: 600;
+
+    /* A flex item's default min-width is its content's, not 0 - without this
+       it never shrinks at all, and the season's name wraps onto a second line
+       squeezed under the header's fixed height instead, overlapping whatever
+       sits below it (see the online count beside it, and .status/.online
+       below, which both opt out of shrinking for the same reason in reverse:
+       they are the parts that must not give). */
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 /* The season's own state, reading in front of its name: a bolt while it is
@@ -29,6 +40,7 @@
 .online {
     display: flex;
     flex-direction: row;
+    flex-shrink: 0;
     gap: 10px;
     align-items: center;
 }
