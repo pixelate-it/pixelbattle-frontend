@@ -248,7 +248,7 @@ export const useOverlayStore = create<OverlayState>()(
              * change before the next expansion means no user ever meets the
              * lossy path.
              */
-            migrate: (persisted, version) => {
+            migrate: async (persisted, version) => {
                 /* Runs after getItem below, so these are real AppOverlays with
                  * real Points - not the plain objects idb handed back. Cast
                  * through `unknown` only because zustand types the argument as
@@ -259,6 +259,15 @@ export const useOverlayStore = create<OverlayState>()(
 
                 if (version >= OVERLAY_STORE_VERSION)
                     return persisted as OverlayState;
+
+                /* This runs as soon as idb's getItem resolves, which is
+                 * typically well before bootstrap()'s own fetchInfo() has -
+                 * reading the corner synchronously read a season that has
+                 * been expanded as though it never had been, and this only
+                 * ever runs once per stencil (the version bump), so a wrong
+                 * corner here was permanent: the next read is already v2 and
+                 * never migrates again. */
+                await useInfoStore.getState().whenSettled();
 
                 const corner = canvasCorner(
                     useInfoStore.getState().info?.canvas,

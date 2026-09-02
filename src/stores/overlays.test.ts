@@ -166,6 +166,9 @@ describe("overlay persistence", () => {
      * too - stuck until storage was cleared by hand. */
     it("survives a migration, which used to write before decoding", async () => {
         seed(1, [stored("a.png", 10, 20)]);
+        // The migration now waits on the canvas origin (see below) - not
+        // what this test is about, so give it one straight away.
+        useInfoStore.setState({ info: {} as never });
 
         await useOverlayStore.persist.rehydrate();
         await settle();
@@ -210,6 +213,43 @@ describe("overlay persistence", () => {
         // `current` pointed at the third of three; two survive, so it clamps
         // rather than naming a stencil that is not there.
         expect(useOverlayStore.getState().current).toBe(1);
+    });
+
+    /* A fresh module instance (vi.resetModules()) rather than the shared one
+     * this file imports at the top - `useInfoStore`'s `whenSettled()` is
+     * resolved permanently by the first thing that settles it anywhere in
+     * this file, so re-using the shared store could not tell "waited for the
+     * origin" apart from "the promise happened to already be resolved". */
+    it("waits for the canvas origin before computing a v1 migration's corner, rather than guessing zero", async () => {
+        vi.resetModules();
+        const { useOverlayStore: freshOverlays } = await import(
+            "./overlays"
+        );
+        const { useInfoStore: freshInfo } = await import("./info");
+
+        seed(1, [stored("a.png", 10, 20)]);
+
+        const rehydrate = freshOverlays.persist.rehydrate();
+
+        // Long enough that getItem's own multi-hop decode (get(), then
+        // Promise.allSettled over each stencil's async fromJSON) has
+        // definitely resolved and handed off to migrate - a couple of
+        // microtask ticks was not: it let a synchronous, un-fixed migrate
+        // run and read the corner before this test ever got to setInfo(),
+        // passing by accident regardless of the fix.
+        for (let i = 0; i < 5; i++) {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+
+        // The origin arrives late, the way bootstrap()'s fetchInfo() does.
+        freshInfo
+            .getState()
+            .setInfo({ canvas: { minX: -5, minY: -7 } } as never);
+
+        await rehydrate;
+
+        const [overlay] = freshOverlays.getState().overlays;
+        expect([overlay.position.x, overlay.position.y]).toEqual([5, 13]);
     });
 });
 
