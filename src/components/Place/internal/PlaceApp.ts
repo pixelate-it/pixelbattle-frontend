@@ -89,7 +89,7 @@ export class PlaceApp {
 
     public static async create(
         canvasRef: RefObject<HTMLCanvasElement>,
-    ): Promise<PlaceApp> {
+    ): Promise<PlaceApp | null> {
         /* Before anything reads the canvas' corner. `<Place>` mounts from its
          * own effect and races `bootstrap()`'s fetches, so without this the
          * camera aimed a shared `?x=&y=` link against a corner of (0, 0) -
@@ -98,8 +98,17 @@ export class PlaceApp {
          * then jumped once the real corner arrived. */
         await useInfoStore.getState().whenSettled();
 
+        /* The effect that started this can unmount while the wait above is
+         * in flight (a fast navigation away) - Preact has already detached
+         * the canvas by then, and every dereference below assumed it was
+         * still there. `canvasRef.current!` threw a TypeError instead, and
+         * with no try/catch around the caller's un-awaited async IIFE that
+         * became an unhandled rejection. */
+        const canvas = canvasRef.current;
+        if (!canvas) return null;
+
         const app = new Application();
-        const rect = canvasRef.current!.getBoundingClientRect();
+        const rect = canvas.getBoundingClientRect();
 
         // width/height here are logical (CSS) pixels, not device pixels -
         // resolution is what tells Pixi to render at a sharper internal
@@ -112,7 +121,7 @@ export class PlaceApp {
         // space, and that division no longer cancels out the DPR scaling
         // baked into the canvas's buffer size.
         await app.init({
-            canvas: canvasRef.current!,
+            canvas,
             width: rect.width,
             height: rect.height,
             resolution: window.devicePixelRatio,
