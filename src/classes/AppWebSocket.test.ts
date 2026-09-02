@@ -892,4 +892,123 @@ describe("AppWebSocket", () => {
         await vi.runOnlyPendingTimersAsync();
         expect(FakeWebSocket.instances).toHaveLength(1);
     });
+
+    /* A retry's setTimeout callback clears `this.retry` as its own first
+     * line, so close() landing while the callback is mid-await (racing
+     * AppFetch.refreshToken against refreshTimeout) finds nothing left to
+     * cancel and used to connect() anyway - right after being told to shut
+     * down, and with none of the wake/online listeners close() had just
+     * removed. */
+    it("does not open a connection from a retry that close() raced mid-refresh", async () => {
+        const ws = new AppWebSocket();
+        await connectAndSolve(ws);
+
+        let releaseRefresh: () => void = () => {};
+        vi.mocked(AppFetch.refreshToken).mockReturnValueOnce(
+            new Promise((resolve) => (releaseRefresh = resolve)),
+        );
+
+        latestSocket().close(SocketCloseCode.CLIENT_ACK_TIMEOUT);
+        await vi.advanceTimersByTimeAsync(config.ws.reconnect);
+
+        // The retry's timer has fired and is now awaiting the refresh race.
+        const countBefore = FakeWebSocket.instances.length;
+
+        ws.close();
+        releaseRefresh();
+        await vi.runOnlyPendingTimersAsync();
+
+        expect(FakeWebSocket.instances).toHaveLength(countBefore);
+    });
+
+    /* connect() clears the flag close() sets, so a fresh bootstrap() after a
+     * cleanup() (the HMR/StrictMode-remount guard) still opens a socket. */
+    it("connects normally again after close(), rather than staying destroyed forever", async () => {
+        const ws = new AppWebSocket();
+        await connectAndSolve(ws);
+        ws.close();
+
+        ws.connect();
+
+        expect(FakeWebSocket.instances).toHaveLength(2);
+        expect(latestSocket().readyState).not.toBe(FakeWebSocket.CLOSED);
+    });
+
+    /* `connection` is only assigned inside connect(), and `<Place>` mounts
+     * from its own effect racing bootstrap() - a tap on the canvas before
+     * connect() has ever run reached this getter with nothing to read. */
+    it("reports closed rather than throwing before connect() has ever run", () => {
+        const ws = new AppWebSocket();
+
+        expect(ws.closed).toBe(true);
+    });
+
+    describe("PoW handshake racing a reconnect", () => {
+        it("does not hand the nonce to a socket that replaced the one solving it", async () => {
+            const ws = new AppWebSocket();
+            ws.connect();
+            const first = latestSocket();
+            first.open();
+
+            let resolveSolve: (nonce: string) => void = () => {};
+            vi.mocked(solvePoW).mockReturnValueOnce(
+                new Promise((resolve) => (resolveSolve = resolve)),
+            );
+            first.receive(JSON.stringify({ challenge: "abc", difficulty: 4 }));
+
+            // The connection drops and reconnects while solving is still in
+            // flight.
+            first.close(SocketCloseCode.CLIENT_ACK_TIMEOUT);
+            await vi.advanceTimersByTimeAsync(config.ws.reconnect);
+            const second = latestSocket();
+            expect(second).not.toBe(first);
+
+            resolveSolve("deadbeef");
+            await vi.advanceTimersByTimeAsync(0);
+
+            // Solving finished after the swap - its nonce must not have gone
+            // to `second`, whose own handshake this did not solve.
+            expect(second.sent).toHaveLength(0);
+        });
+
+        it("does not close a socket that replaced the one whose PoW solve failed", async () => {
+            const ws = new AppWebSocket();
+            ws.connect();
+            const first = latestSocket();
+            first.open();
+
+            let failSolve: (err: Error) => void = () => {};
+            vi.mocked(solvePoW).mockReturnValueOnce(
+                new Promise((_resolve, reject) => (failSolve = reject)),
+            );
+            first.receive(JSON.stringify({ challenge: "abc", difficulty: 4 }));
+
+            first.close(SocketCloseCode.CLIENT_ACK_TIMEOUT);
+            await vi.advanceTimersByTimeAsync(config.ws.reconnect);
+            const second = latestSocket();
+
+            failSolve(new Error("bad challenge"));
+            await vi.advanceTimersByTimeAsync(0);
+
+            // The failure belonged to `first`'s challenge, not to `second` -
+            // closing it with CLIENT_POW_FAILED would have killed a healthy
+            // connection for an error that was never its own, permanently
+            // (this client never retries that code).
+            expect(second.readyState).not.toBe(FakeWebSocket.CLOSED);
+        });
+    });
+
+    /* onmessage is never awaited by the WebSocket API, so a decode failure
+     * inside it (a corrupted frame, a schema this build has never heard of)
+     * has to be caught here or nothing else ever catches it. */
+    it("does not let a malformed frame become an unhandled rejection", async () => {
+        const ws = new AppWebSocket();
+        const socket = await connectAndSolve(ws);
+
+        expect(() => socket.receive(new Uint8Array([0xff, 0x00, 0xff]))).not.toThrow();
+
+        // The socket itself is unaffected - still open, ready for the next
+        // (well-formed) frame.
+        expect(socket.readyState).toBe(FakeWebSocket.OPEN);
+    });
 });
