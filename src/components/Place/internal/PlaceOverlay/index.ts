@@ -313,6 +313,16 @@ export class PlaceOverlay extends Container {
             )
                 return;
 
+            /* A resize landing mid-drag would otherwise snap `this.position`
+             * back to the stencil's last *committed* position (the drag's own
+             * movement lives only in `this.position` until onDragEnd commits
+             * it) converted through the new corner - and leave `dragOffset`
+             * stale for the rest of the gesture, since it isn't recomputed to
+             * match the jump. Deferred rather than skipped: onDragEnd always
+             * re-reads the corner fresh, so the drop still lands correctly
+             * under whichever corner is current by then. */
+            if (this.dragging) return;
+
             this.update(useOverlayStore.getState());
         });
 
