@@ -39,9 +39,18 @@ export function Place() {
         let instance: PlaceApp | null = null;
 
         (async () => {
-            instance = await PlaceApp.create(canvasRef);
-            if (cancelled) {
-                instance.destroy();
+            try {
+                instance = await PlaceApp.create(canvasRef);
+            } catch (err) {
+                // Pixi's own init (WebGL context creation, ...) can fail
+                // outright - without this the rejection went unhandled, since
+                // nothing awaits this IIFE.
+                console.error("Failed to initialize the canvas", err);
+                return;
+            }
+
+            if (cancelled || !instance) {
+                instance?.destroy();
                 return;
             }
             setApp(instance);
