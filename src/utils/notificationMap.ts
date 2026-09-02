@@ -356,4 +356,11 @@ export const ClientNotificationMap: NotificationMap = {
         title: "Не удалось вернуться в настоящее",
         message: "На холсте всё ещё прошлое — обновите страницу",
     },
+    /* setLocale rolls the locale back on this, so without a word for it the
+     * switch just silently did nothing - the source Russian text kept
+     * showing under whatever locale the player picked. */
+    LocaleLoadFailed: {
+        title: "Не удалось загрузить перевод",
+        message: "Проверьте соединение и попробуйте снова",
+    },
 };
