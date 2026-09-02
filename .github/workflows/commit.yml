@@ -33,7 +33,7 @@ jobs:
       # rather than of the Pages project it lands on - a next deploy pointed
       # at the prod API is indistinguishable from prod to the browser.
       VITE_BACKEND: ${{ github.event.inputs.backend }}
-      NODE_VERSION: "26.5"
+      NODE_VERSION: "26"
     steps:
       - uses: actions/checkout@v7
         with:
