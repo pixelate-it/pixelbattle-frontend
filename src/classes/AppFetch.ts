@@ -391,7 +391,32 @@ export class AppFetch {
         );
     }
 
-    public static async refreshToken(): Promise<void> {
+    /**
+     * A refresh in flight, shared across every caller until it settles.
+     *
+     * `fetch()`'s own `isRefreshing` only dedupes REST calls that went
+     * through it - AppWebSocket's reconnect() and reauthorize() call this
+     * directly, in parallel with whatever else the page is doing. Without a
+     * shared promise, a REST 401 and a socket reconnect landing together sent
+     * two concurrent `/auth/refresh` requests; if the backend rotates the
+     * refresh cookie on use, the second one loses against a cookie the first
+     * already spent, and reads as a session that was never actually gone.
+     */
+    private static refreshInFlight: Promise<void> | null = null;
+
+    public static refreshToken(): Promise<void> {
+        if (AppFetch.refreshInFlight) return AppFetch.refreshInFlight;
+
+        const run = AppFetch.doRefreshToken().finally(() => {
+            if (AppFetch.refreshInFlight === run)
+                AppFetch.refreshInFlight = null;
+        });
+
+        AppFetch.refreshInFlight = run;
+        return run;
+    }
+
+    private static async doRefreshToken(): Promise<void> {
         const response = await AppFetch.baseFetch({
             url: "/auth/refresh",
             method: "POST",
@@ -443,16 +468,29 @@ export class AppFetch {
         method: "PATCH" | "POST" | "PUT" | "GET" | "DELETE";
         withCredentials: boolean;
         body?: unknown;
+        /**
+         * Set on the single retry issued after a refresh, so a request that
+         * 401s again right after a successful refresh is treated as a real
+         * failure instead of refreshing again - without this, an endpoint
+         * that 401s for a reason unrelated to the token looped refresh+retry
+         * forever, each pass a fresh `/auth/refresh` request.
+         */
+        retriedAfterRefresh?: boolean;
     }): Promise<T> {
         const response = await AppFetch.baseFetch(options);
 
-        if (response.status === 401) {
+        if (response.status === 401 && !options.retriedAfterRefresh) {
             if (this.isRefreshing) {
                 return new Promise<T>((resolve, reject) => {
                     this.refreshSubscribers.push(async (error?) => {
                         if (error) return reject(error);
                         try {
-                            resolve(await AppFetch.fetch<T>(options));
+                            resolve(
+                                await AppFetch.fetch<T>({
+                                    ...options,
+                                    retriedAfterRefresh: true,
+                                }),
+                            );
                         } catch (e) {
                             reject(e);
                         }
@@ -467,7 +505,10 @@ export class AppFetch {
                 this.isRefreshing = false;
                 this.onTokenRefreshed();
 
-                return await AppFetch.fetch<T>(options);
+                return await AppFetch.fetch<T>({
+                    ...options,
+                    retriedAfterRefresh: true,
+                });
             } catch (error) {
                 this.isRefreshing = false;
                 this.onRefreshFailed(error as Error);

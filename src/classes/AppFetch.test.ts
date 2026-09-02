@@ -124,3 +124,86 @@ describe("AppFetch.userStats", () => {
         expect(init.credentials).toBe("include");
     });
 });
+
+describe("AppFetch's 401 refresh-and-retry", () => {
+    let fetchMock: ReturnType<typeof vi.fn>;
+
+    function pathOf(call: unknown[]) {
+        return (call[0] as URL).pathname;
+    }
+
+    beforeEach(() => {
+        fetchMock = vi.fn();
+        vi.stubGlobal("fetch", fetchMock);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    /* A successful refresh doesn't guarantee the retried request succeeds -
+     * an endpoint can keep 401ing for a reason that has nothing to do with
+     * the token. `isRefreshing` was already reset to false by the time the
+     * retry's own 401 came back, so it re-entered this branch and refreshed
+     * again, forever - each pass a fresh pair of requests. */
+    it("does not loop refresh+retry forever when the retried request still 401s", async () => {
+        fetchMock.mockImplementation(async (url: URL) => {
+            if (url.pathname === "/auth/refresh") {
+                return { status: 200, ok: true, text: async () => "" };
+            }
+
+            return {
+                status: 401,
+                ok: false,
+                text: async () =>
+                    JSON.stringify({ code: 0, message: "Unauthorized" }),
+            };
+        });
+
+        await expect(AppFetch.profile()).rejects.toBeTruthy();
+
+        const targetCalls = fetchMock.mock.calls.filter(
+            (call) => pathOf(call) === "/users/me",
+        );
+        // The original attempt plus exactly one retry after the refresh -
+        // not an unbounded loop.
+        expect(targetCalls).toHaveLength(2);
+    });
+
+    /* AppWebSocket's reconnect()/reauthorize() call AppFetch.refreshToken()
+     * directly, in parallel with whatever REST call might independently hit
+     * a 401 at the same moment - both used to fire their own /auth/refresh,
+     * which loses a rotated cookie's second use if the backend rotates it. */
+    it("dedupes concurrent refreshToken() calls into a single request", async () => {
+        let refreshCalls = 0;
+        fetchMock.mockImplementation(async (url: URL) => {
+            if (url.pathname === "/auth/refresh") {
+                refreshCalls++;
+                return { status: 200, ok: true, text: async () => "" };
+            }
+
+            return { status: 200, ok: true, text: async () => "{}" };
+        });
+
+        await Promise.all([AppFetch.refreshToken(), AppFetch.refreshToken()]);
+
+        expect(refreshCalls).toBe(1);
+    });
+
+    it("starts a fresh request for a refreshToken() call after the first has settled", async () => {
+        let refreshCalls = 0;
+        fetchMock.mockImplementation(async (url: URL) => {
+            if (url.pathname === "/auth/refresh") {
+                refreshCalls++;
+                return { status: 200, ok: true, text: async () => "" };
+            }
+
+            return { status: 200, ok: true, text: async () => "{}" };
+        });
+
+        await AppFetch.refreshToken();
+        await AppFetch.refreshToken();
+
+        expect(refreshCalls).toBe(2);
+    });
+});
