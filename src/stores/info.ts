@@ -46,6 +46,13 @@ export interface InfoStore {
 let settle: () => void;
 const settled = new Promise<void>((resolve) => (settle = resolve));
 
+/* usePlaceStore.fetchImage() has the same guard for the same reason: two
+ * callers with nothing cached yet (bootstrap()'s own fetch racing a direct
+ * admin-panel `fetchInfo(true)`, say) would otherwise fire independent
+ * requests, and whichever response lands second wins regardless of which was
+ * actually sent first. */
+let inflight: Promise<GameInfo> | null = null;
+
 export const useInfoStore = create<InfoStore>((set, get) => ({
     info: null,
     isLoading: false,
@@ -58,53 +65,21 @@ export const useInfoStore = create<InfoStore>((set, get) => ({
 
         return settled;
     },
-    fetchInfo: async (force = false): Promise<GameInfo> => {
+    fetchInfo: (force = false): Promise<GameInfo> => {
         const { info } = get();
 
         if (info && !force && !get().isLoading) {
-            return info;
+            return Promise.resolve(info);
         }
 
-        set({ isLoading: true, error: null });
+        if (inflight) return inflight;
 
-        try {
-            const apiInfo = await AppFetch.info();
-            const processedInfo = {
-                ...apiInfo,
-                cooldown: apiInfo.cooldown,
-            };
+        const run = doFetchInfo(set).finally(() => {
+            if (inflight === run) inflight = null;
+        });
 
-            set({
-                info: processedInfo,
-                isLoading: false,
-            });
-
-            /* The season's modes ride on this response, and this response is
-             * what a client loads with: a full GameState only goes out when
-             * something changes, so on a quiet season nothing would ever say
-             * what it is being played under. */
-            useModesStore.getState().setScheduled(processedInfo.modes);
-
-            settle();
-
-            return processedInfo;
-        } catch (error) {
-            const errorMessage =
-                error instanceof Error
-                    ? error.message
-                    : "Failed to fetch game info";
-            set({
-                error: errorMessage,
-                isLoading: false,
-            });
-
-            /* Settled, not succeeded. A caller waiting on this wants to stop
-             * waiting; it will read the corner as the origin, which is the
-             * only answer available and no worse than guessing earlier. */
-            settle();
-
-            throw error;
-        }
+        inflight = run;
+        return run;
     },
     // `status` is authoritative; `ended` is the legacy mirror the API still
     // sends, so both are kept in step wherever the game's state changes.
@@ -157,3 +132,46 @@ export const useInfoStore = create<InfoStore>((set, get) => ({
         });
     },
 }));
+
+async function doFetchInfo(
+    set: (partial: Partial<InfoStore>) => void,
+): Promise<GameInfo> {
+    set({ isLoading: true, error: null });
+
+    try {
+        const apiInfo = await AppFetch.info();
+        const processedInfo = {
+            ...apiInfo,
+            cooldown: apiInfo.cooldown,
+        };
+
+        set({
+            info: processedInfo,
+            isLoading: false,
+        });
+
+        /* The season's modes ride on this response, and this response is
+         * what a client loads with: a full GameState only goes out when
+         * something changes, so on a quiet season nothing would ever say
+         * what it is being played under. */
+        useModesStore.getState().setScheduled(processedInfo.modes);
+
+        settle();
+
+        return processedInfo;
+    } catch (error) {
+        const errorMessage =
+            error instanceof Error ? error.message : "Failed to fetch game info";
+        set({
+            error: errorMessage,
+            isLoading: false,
+        });
+
+        /* Settled, not succeeded. A caller waiting on this wants to stop
+         * waiting; it will read the corner as the origin, which is the only
+         * answer available and no worse than guessing earlier. */
+        settle();
+
+        throw error;
+    }
+}
