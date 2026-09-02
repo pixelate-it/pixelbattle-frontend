@@ -157,6 +157,8 @@
     "Игра окончена": "The game has ended",
     "Нет подключения": "No connection",
     "Попробуйте перезагрузить страницу": "Try reloading the page",
+    "Не удалось загрузить перевод": "Failed to load the translation",
+    "Проверьте соединение и попробуйте снова": "Check your connection and try again",
     "Временная блокировка": "Temporarily blocked",
     "Слишком много запросов, подождите немного": "Too many requests, please wait a moment",
     "Подключение будет восстановлено через {{duration}}": "The connection will come back in {{duration}}",
