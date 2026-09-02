@@ -99,6 +99,19 @@ export class AppWebSocket {
      * would buy a reconnect.
      */
     private lastReauth = 0;
+    /**
+     * Set by close() and cleared by connect(), so a retry already waiting out
+     * its delay can tell it was cancelled.
+     *
+     * reconnect()'s setTimeout callback clears `this.retry` as its first line
+     * - so close() calling clearTimeout on it moments later, while the
+     * callback is itself mid-await on the refresh race, finds nothing left to
+     * cancel and this.connect() runs anyway. Left unguarded that opens a
+     * socket with no wake/online listeners (close() already removed those),
+     * right after whatever called close() - an unmount, cleanup() during
+     * bootstrap's own HMR guard - asked for the connection to be gone.
+     */
+    private destroyed = false;
 
     constructor() {
         /* A socket that dropped while the tab was in the background - or
@@ -202,6 +215,7 @@ export class AppWebSocket {
     }
 
     public connect() {
+        this.destroyed = false;
         this.isSolved = false;
         this.reauthorized = false;
         this.rtt.reset();
@@ -377,7 +391,8 @@ export class AppWebSocket {
     private async onMessage(event: MessageEvent) {
         // A socket that has already been replaced can still deliver a queued
         // frame; acting on it would drive the live connection's state.
-        if (event.target !== this.connection) return;
+        const socket = event.target as WebSocket;
+        if (socket !== this.connection) return;
 
         if (!this.isSolved) {
             try {
@@ -389,7 +404,16 @@ export class AppWebSocket {
                 const { challenge, difficulty } = JSON.parse(data);
                 const nonce = await solvePoW(challenge, difficulty);
 
-                this.connection.send(JSON.stringify({ nonce }));
+                /* Solving can take up to solvePoW's own budget, and a
+                 * reconnect (a dropped connection, a wake-up) can replace
+                 * `this.connection` while it runs. Without this, the nonce for
+                 * `socket`'s challenge went to whichever socket is live by the
+                 * time solving finishes, and a solve failure closed it for an
+                 * error that was never its own - `CLIENT_POW_FAILED` on a
+                 * healthy connection, which this client never retries. */
+                if (socket !== this.connection) return;
+
+                socket.send(JSON.stringify({ nonce }));
 
                 this.isSolved = true;
                 /* Cleared here rather than in onOpen: a socket that opens and
@@ -400,11 +424,24 @@ export class AppWebSocket {
                 this.warned = false;
                 this.startPingInterval();
             } catch (err) {
-                this.connection.close(SocketCloseCode.CLIENT_POW_FAILED);
+                if (socket === this.connection)
+                    socket.close(SocketCloseCode.CLIENT_POW_FAILED);
             }
 
             return;
         }
+
+        try {
+            this.onServerMessage(event);
+        } catch (err) {
+            // A frame this build cannot decode (a corrupted payload, a
+            // schema drift) must not become an unhandled rejection - onmessage
+            // is never awaited by the WebSocket API, so nothing else would
+            // ever catch it.
+        }
+    }
+
+    private onServerMessage(event: MessageEvent) {
         const envelope = fromBinary(EnvelopeSchema, new Uint8Array(event.data));
         const payload = envelope.payload;
 
@@ -705,6 +742,12 @@ export class AppWebSocket {
     }
 
     get closed() {
+        // `connection` is only assigned inside connect(), which bootstrap()
+        // calls after its own fetches settle - `<Place>` mounts from its own
+        // effect and can race that, so a tap on the canvas before connect()
+        // has ever run reached this getter with nothing to read.
+        if (!this.connection) return true;
+
         return (
             this.connection.readyState === WebSocket.CLOSED ||
             this.connection.readyState === WebSocket.CLOSING
@@ -712,6 +755,8 @@ export class AppWebSocket {
     }
 
     public close() {
+        this.destroyed = true;
+
         if (typeof window !== "undefined") {
             window.removeEventListener("online", this.wake);
             document.removeEventListener("visibilitychange", this.onVisible);
@@ -786,6 +831,13 @@ export class AppWebSocket {
                     ),
                 ]);
             } catch {}
+
+            /* close() may have run while the refresh above was in flight -
+             * it clears `this.retry` too, so by the time it gets here there
+             * is nothing left to cancel except this check. Connecting anyway
+             * would open a socket with none of the wake/online listeners
+             * close() just removed, right after being told to shut down. */
+            if (this.destroyed) return;
 
             this.connect();
         }, delay);
