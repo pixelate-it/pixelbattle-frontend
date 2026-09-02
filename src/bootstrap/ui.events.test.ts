@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { Point } from "pixi.js";
 import { useNotificationsStore } from "@stores";
 import { bus } from "@utils/events";
 import { config } from "@config";
+import { AppFetch } from "@classes";
+import { ClientNotificationMap } from "@utils/notificationMap";
 
 // preact-iso pulls in browser globals the handlers only touch on navigation,
 // and ProfileView drags in the whole component tree - neither is needed to
@@ -48,5 +51,32 @@ describe("ui:notify", () => {
         expect(useNotificationsStore.getState().notifications[0].duration).toBe(
             0,
         );
+    });
+});
+
+describe("ui:profile_pick", () => {
+    beforeEach(() => {
+        useNotificationsStore.getState().clearAll();
+        vi.restoreAllMocks();
+    });
+
+    /* A network failure never reaches AppFetch.processError's own toast
+     * (that only runs once a response has arrived), so without a catch here
+     * a failed lookup left the click looking like it had done nothing at all
+     * - and the listener's own promise went unhandled, since mitt does not
+     * await what a listener returns. */
+    it("raises a notice instead of leaving an unhandled rejection when the lookup fails", async () => {
+        vi.spyOn(AppFetch, "getPixel").mockRejectedValue(
+            new TypeError("Failed to fetch"),
+        );
+
+        bus.emit("ui:profile_pick", new Point(1, 1));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        const [notification] = useNotificationsStore.getState().notifications;
+        expect(notification).toMatchObject({
+            title: ClientNotificationMap.ProfilePickFailed.title,
+            type: "error",
+        });
     });
 });

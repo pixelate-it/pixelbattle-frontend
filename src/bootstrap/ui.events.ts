@@ -3,7 +3,13 @@ import { useNotificationsStore, useModalStore, useInfoStore } from "@stores";
 import { bus } from "@utils/events";
 import { AppFetch } from "@classes";
 import { ModeView, ProfileView } from "@components";
-import { MODAL_ENTRY, isModalEntry, canvasCorner, fromRender } from "@utils";
+import {
+    MODAL_ENTRY,
+    isModalEntry,
+    canvasCorner,
+    fromRender,
+    ClientNotificationMap,
+} from "@utils";
 
 bus.on("ui:notify", ({ message, title, type, duration }) => {
     // `undefined` falls through to addNotification's own default lifetime.
@@ -31,47 +37,63 @@ function navigate(url: string) {
 }
 
 bus.on("ui:profile_pick", async (point) => {
-    /* `point` is where the click landed in the *rendered image*, not the
-     * pixel's own coordinate `getPixel` needs - the two only coincide while
-     * the canvas' corner sits at (0, 0). Off that corner (any season expanded
-     * left or up) an unconverted point queried a pixel offset from the one
-     * actually clicked, same class of bug fixed for the eyedropper in
-     * pickColorAt.ts. Compare useCoordinatesStore.fetchInfo, which converts
-     * for the exact same call. */
-    const pixel = await AppFetch.getPixel(
-        fromRender(point, canvasCorner(useInfoStore.getState().info?.canvas)),
-    );
-
-    /* A game mode painted this one, which the server says outright - not
-     * inferred from a missing author, since that covers a deleted account and
-     * a moderator fill too. There is no profile behind a mode and never will
-     * be, and an empty one told the player nothing about the purple creeping
-     * across their drawing; the mode's own description is what they were
-     * after. */
-    if (pixel.system) {
-        useModalStore.getState().open(
-            /* Static: the card already names the mode, in the mode's own
-               color. Putting the name in the title too made it the only thing
-               on screen said twice. */
-            "Описание режима",
-            h(ModeView, {
-                id: pixel.system.id,
-                name: pixel.system.name,
-                accent: pixel.system.accent,
-            }),
+    try {
+        /* `point` is where the click landed in the *rendered image*, not the
+         * pixel's own coordinate `getPixel` needs - the two only coincide
+         * while the canvas' corner sits at (0, 0). Off that corner (any
+         * season expanded left or up) an unconverted point queried a pixel
+         * offset from the one actually clicked, same class of bug fixed for
+         * the eyedropper in pickColorAt.ts. Compare
+         * useCoordinatesStore.fetchInfo, which converts for the exact same
+         * call. */
+        const pixel = await AppFetch.getPixel(
+            fromRender(
+                point,
+                canvasCorner(useInfoStore.getState().info?.canvas),
+            ),
         );
-        return;
-    }
 
-    if (!pixel.author) {
-        useModalStore
-            .getState()
-            .open(
-                "Профиль",
-                h(ProfileView, { profile: Promise.resolve(null) }),
+        /* A game mode painted this one, which the server says outright - not
+         * inferred from a missing author, since that covers a deleted
+         * account and a moderator fill too. There is no profile behind a
+         * mode and never will be, and an empty one told the player nothing
+         * about the purple creeping across their drawing; the mode's own
+         * description is what they were after. */
+        if (pixel.system) {
+            useModalStore.getState().open(
+                /* Static: the card already names the mode, in the mode's own
+                   color. Putting the name in the title too made it the only
+                   thing on screen said twice. */
+                "Описание режима",
+                h(ModeView, {
+                    id: pixel.system.id,
+                    name: pixel.system.name,
+                    accent: pixel.system.accent,
+                }),
             );
-        return;
-    }
+            return;
+        }
 
-    navigate(`/users/${pixel.author.id}`);
+        if (!pixel.author) {
+            useModalStore
+                .getState()
+                .open(
+                    "Профиль",
+                    h(ProfileView, { profile: Promise.resolve(null) }),
+                );
+            return;
+        }
+
+        navigate(`/users/${pixel.author.id}`);
+    } catch {
+        /* mitt does not await (or catch) what a listener returns, so a
+         * rejection here - a network failure before any response arrived, an
+         * API error AppFetch.processError already raised its own notice for -
+         * went unhandled, and the click looked like it had done nothing at
+         * all. */
+        bus.emit("ui:notify", {
+            ...ClientNotificationMap.ProfilePickFailed,
+            type: "error",
+        });
+    }
 });

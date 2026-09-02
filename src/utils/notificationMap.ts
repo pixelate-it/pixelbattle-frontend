@@ -363,4 +363,12 @@ export const ClientNotificationMap: NotificationMap = {
         title: "Не удалось загрузить перевод",
         message: "Проверьте соединение и попробуйте снова",
     },
+    /* The backstop for a profile-pick lookup that never got a response at
+     * all (a network failure, before AppFetch.processError's own notice for
+     * a structured API error would even run) - without it, the click just
+     * looked like it had done nothing. */
+    ProfilePickFailed: {
+        title: "Не удалось открыть профиль",
+        message: "Попробуйте ещё раз",
+    },
 };
