@@ -68,9 +68,15 @@ export function Modes() {
                                         ? t(manifest.description)
                                         : undefined
                                 }
-                                onClick={() =>
-                                    setExpandedId(isExpanded ? null : mode.id)
-                                }
+                                onClick={(event) => {
+                                    // The dropdown around this toggles itself
+                                    // open/closed on any click landing inside
+                                    // it - without this, expanding a
+                                    // description closed the whole dropdown
+                                    // instead.
+                                    event.stopPropagation();
+                                    setExpandedId(isExpanded ? null : mode.id);
+                                }}
                             >
                                 {t(manifest?.name ?? mode.id)}
                             </button>
