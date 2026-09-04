@@ -222,9 +222,7 @@ describe("overlay persistence", () => {
      * origin" apart from "the promise happened to already be resolved". */
     it("waits for the canvas origin before computing a v1 migration's corner, rather than guessing zero", async () => {
         vi.resetModules();
-        const { useOverlayStore: freshOverlays } = await import(
-            "./overlays"
-        );
+        const { useOverlayStore: freshOverlays } = await import("./overlays");
         const { useInfoStore: freshInfo } = await import("./info");
 
         seed(1, [stored("a.png", 10, 20)]);
@@ -283,6 +281,48 @@ describe("cycleImage", () => {
         useOverlayStore.getState().cycleImage();
 
         expect(useOverlayStore.getState().current).toBe(-1);
+    });
+});
+
+describe("pickUp", () => {
+    beforeEach(() => {
+        useOverlayStore.setState({
+            overlays: [decoded("a.png"), decoded("b.png")],
+            current: 0,
+            draggingMode: false,
+        });
+    });
+
+    it("selects the stencil and enters dragging mode in one write", () => {
+        useOverlayStore.getState().pickUp(1);
+
+        const state = useOverlayStore.getState();
+        expect(state.current).toBe(1);
+        expect(state.draggingMode).toBe(true);
+        expect([state.oldPosition.x, state.oldPosition.y]).toEqual([
+            state.overlays[1].position.x,
+            state.overlays[1].position.y,
+        ]);
+    });
+
+    /* Unlike toggleDraggingMode, which flips whatever is already current -
+       calling that instead after switching `current` would, whenever a drag
+       was already in progress, turn it off rather than hand it to the
+       stencil that was actually pressed. */
+    it("turns dragging on even if another stencil was already mid-drag", () => {
+        useOverlayStore.setState({ current: 0, draggingMode: true });
+
+        useOverlayStore.getState().pickUp(1);
+
+        expect(useOverlayStore.getState().draggingMode).toBe(true);
+    });
+
+    it("does nothing for an index with no stencil", () => {
+        useOverlayStore.getState().pickUp(5);
+
+        const state = useOverlayStore.getState();
+        expect(state.current).toBe(0);
+        expect(state.draggingMode).toBe(false);
     });
 });
 
