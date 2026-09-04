@@ -44,3 +44,46 @@ export const keyElementToUiName: Record<KeyEventType, string> = {
 };
 
 export const keyElementToUiNameKeys = Object.keys(keyElementToUiName);
+
+/**
+ * Input types that are pressed rather than typed into.
+ *
+ * A palette swatch is an `<input type="radio">` and keeps focus after it is
+ * clicked, so treating every `<input>` as a text field would mean picking a
+ * color with the mouse silently switched the keybinds off until the player
+ * clicked somewhere else.
+ */
+const PRESSED_INPUTS = new Set([
+    "button",
+    "checkbox",
+    "color",
+    "file",
+    "image",
+    "radio",
+    "range",
+    "reset",
+    "submit",
+]);
+
+/**
+ * Whether an event landed on something the player is typing into, rather
+ * than a control that merely happens to be an `<input>` (a radio, a file
+ * picker) or the canvas itself.
+ */
+export function isTypingTarget(target: EventTarget | null): boolean {
+    if (!(target instanceof HTMLElement)) return false;
+
+    if (target.isContentEditable) return true;
+
+    switch (target.tagName) {
+        case "TEXTAREA":
+        case "SELECT":
+            return true;
+        case "INPUT":
+            return !PRESSED_INPUTS.has(
+                (target as HTMLInputElement).type.toLowerCase(),
+            );
+        default:
+            return false;
+    }
+}

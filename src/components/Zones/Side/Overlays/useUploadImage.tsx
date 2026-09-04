@@ -7,7 +7,7 @@ import {
     useOverlayStore,
     usePlaceStore,
 } from "@stores";
-import { canvasCorner, fromRender } from "@utils";
+import { canvasCorner, fromRender, isTypingTarget } from "@utils";
 
 export const useUploadImage = () => {
     const [fileInput, setFileInput] = useState<HTMLInputElement>();
@@ -59,6 +59,39 @@ export const useUploadImage = () => {
             }
         };
         setFileInput(fileInput);
+    }, []);
+
+    /* Global, not scoped to the panel: the panel's own drop zone is only in
+     * the DOM while it is the empty state, and a player who already has a
+     * stencil out still wants Ctrl+V to add another one without hunting for
+     * the folder icon first. Skipped over a text field so pasting a copied
+     * screenshot while naming a tag doesn't silently plant a stencil instead
+     * of doing nothing, which is what a field with no text on the clipboard
+     * would otherwise do. */
+    useEffect(() => {
+        function onPaste(event: ClipboardEvent) {
+            const target = event.target;
+            if (target instanceof HTMLElement && isTypingTarget(target)) {
+                return;
+            }
+
+            const items = event.clipboardData?.items;
+            if (!items) return;
+
+            for (const item of items) {
+                if (!item.type.startsWith("image/")) continue;
+
+                const file = item.getAsFile();
+                if (!file) continue;
+
+                event.preventDefault();
+                void uploadImage(file);
+                break;
+            }
+        }
+
+        window.addEventListener("paste", onPaste);
+        return () => window.removeEventListener("paste", onPaste);
     }, []);
 
     function addImage() {

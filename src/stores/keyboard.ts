@@ -4,6 +4,7 @@ import { persist } from "zustand/middleware";
 import { bus } from "@utils/events";
 import {
     ClientNotificationMap,
+    isTypingTarget,
     KeyEventType,
     type PlaceKeyEvent,
 } from "@utils";
@@ -28,52 +29,16 @@ const held = new Set<string>();
 const releaseAll = () => held.clear();
 
 /**
- * Input types that are pressed rather than typed into.
+ * `isTypingTarget` (in `@utils/keyboard`) is what decides this - shared with
+ * the clipboard-paste handler for stencils, which needs the same call.
  *
- * A palette swatch is an `<input type="radio">` and keeps focus after it is
- * clicked, so treating every `<input>` as a text field would mean picking a
- * color with the mouse silently switched the keybinds off until the player
- * clicked somewhere else.
+ * The listeners here are on `document`, because a keybind has to work with
+ * the canvas under the mouse and nothing focused at all. The cost is that
+ * they also see every character typed into a field: naming a tag, entering a
+ * hex color, setting a stencil's coordinates. Each of those was also a pixel
+ * placed, a color taken, or a profile opened - "e" in a name is the
+ * eyedropper, and the pixel it placed cost a cooldown the player never spent.
  */
-const PRESSED_INPUTS = new Set([
-    "button",
-    "checkbox",
-    "color",
-    "file",
-    "image",
-    "radio",
-    "range",
-    "reset",
-    "submit",
-]);
-
-/**
- * Whether this keystroke belongs to something the player is typing into.
- *
- * The listeners are on `document`, because a keybind has to work with the
- * canvas under the mouse and nothing focused at all. The cost is that they also
- * see every character typed into a field: naming a tag, entering a hex color,
- * setting a stencil's coordinates. Each of those was also a pixel placed, a
- * color taken, or a profile opened - "e" in a name is the eyedropper, and the
- * pixel it placed cost a cooldown the player never spent.
- */
-function isTypingTarget(target: EventTarget | null): boolean {
-    if (!(target instanceof HTMLElement)) return false;
-
-    if (target.isContentEditable) return true;
-
-    switch (target.tagName) {
-        case "TEXTAREA":
-        case "SELECT":
-            return true;
-        case "INPUT":
-            return !PRESSED_INPUTS.has(
-                (target as HTMLInputElement).type.toLowerCase(),
-            );
-        default:
-            return false;
-    }
-}
 
 /**
  * Brings a stored set of bindings onto the current one.
