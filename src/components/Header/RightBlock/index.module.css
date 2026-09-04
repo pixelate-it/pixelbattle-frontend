@@ -1,22 +1,70 @@
+@import "../../../styles/media.css";
+
 .right_block {
     display: flex;
     gap: 10px;
     align-items: center;
+
+    @media (--mobile) {
+        /* The icon buttons below are deliberately never allowed to shrink
+           (a touch target getting smaller under pressure is worse than a
+           tight fit), so on a narrow phone the only room left to find is
+           the gap between them. */
+        gap: 4px;
+    }
+}
+
+/* :not(.profile) rather than overriding it back below - a bare `.profile`
+   rule loses to this one on specificity (both are one class, but this one
+   also carries the `> button` element+combinator), so the shrinkable
+   exception would otherwise never actually apply. */
+.right_block > button:not(.profile) {
+    flex-shrink: 0;
+
+    @media (--mobile) {
+        /* The icon itself (Icon's own size prop) stays put - a smaller
+           touch target is the wrong trade on a phone - only the padding
+           around it gives up the room a narrow screen doesn't have. */
+        padding: 1px 3px;
+    }
 }
 
 .profile {
     display: flex;
     align-items: center;
     gap: 8px;
+    /* The one shrinkable member of this row - a flex item's default
+       min-width is its content's, which would otherwise hold the whole
+       header open exactly as wide as the longest username on the site. */
+    flex-shrink: 1;
+    min-width: 0;
 }
 
 .username {
     font-size: 25px;
+
+    /* A flex item's default min-width is its content's, so this never
+       actually shrank on its own; a long enough username (one word, so it
+       cannot wrap) held the header open past the viewport and carried the
+       search/settings/admin buttons off the edge of the screen with it,
+       out of reach rather than merely squeezed. min-width:0 lets .profile's
+       own flex-shrink actually reach this element, which is enough on
+       desktop, where there is normally room to spare either way. */
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    /* No @media (--mobile) override here on purpose: RightBlock's own JSX
+       never renders this element at all once isMobile is true (same
+       max-width:768px breakpoint as --mobile), so a mobile-only rule on it
+       would be dead weight - the narrow-screen fix lives on the icon
+       buttons below instead, which are what's actually on screen there. */
 }
 
 .avatar {
     width: 25px;
     height: 25px;
+    flex-shrink: 0;
     image-rendering: pixelated;
     border-radius: 50%;
 }

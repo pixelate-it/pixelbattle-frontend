@@ -5,9 +5,21 @@
        can trust the variable. */
     min-height: var(--header-height);
     box-sizing: border-box;
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
+    /* Grid rather than flex: the left column (UniversalName - a season name
+       of arbitrary length) has to give up space to the right one (RightBlock
+       - icon buttons that must never be the side that shrinks) whenever the
+       two don't both fit, and a flex item's own automatic minimum size does
+       not reliably propagate "shrinkable" through more than one level of
+       nested flex containers in practice (verified empirically - even an
+       explicit min-width:0 on every intermediate level didn't hold once
+       there were several non-shrinking siblings at the innermost one). A
+       grid track's size is resolved directly from minmax() without going
+       through that per-item content-based calculation at all: the left
+       column gets exactly "whatever's left" after the right one (auto) takes
+       what it actually needs, whether that's a lot of room or almost none. */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
     background-color: var(--window-background);
 
     background-image: linear-gradient(red, red);
