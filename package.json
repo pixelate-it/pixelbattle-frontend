@@ -13,7 +13,7 @@
         "test:watch": "vitest",
         "typecheck": "tsc -b"
     },
-    "version": "26.9.4",
+    "version": "26.9.5",
     "homepage": "https://github.com/pixelate-it/pixelbattle-frontend#readme",
     "repository": {
         "type": "git",
