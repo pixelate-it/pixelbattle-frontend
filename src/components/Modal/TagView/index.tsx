@@ -2,7 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { useDocumentTitle, useTranslation } from "@hooks";
 import { useProfileStore } from "@stores";
 import { AppFetch } from "@classes";
-import { TagJoinMode, type Tag } from "@interfaces";
+import { TagJoinMode, type ErrorResponse, type Tag } from "@interfaces";
 import { tagColor } from "@utils";
 import { Overview } from "./Overview";
 import { Members } from "./Members";
@@ -23,6 +23,10 @@ export function TagView({ tag }: TagViewProps) {
     );
     const [loading, setLoading] = useState(tag instanceof Promise);
     const [tab, setTab] = useState<TabId>("overview");
+    /* Set only when the fetch failed specifically because the tag was
+     * dissolved (the backend's TagDisbandedError) - distinct from every other
+     * reason resolved can stay null, which all read as a generic failure. */
+    const [disbanded, setDisbanded] = useState(false);
 
     const { t } = useTranslation();
     const viewer = useProfileStore((state) => state.user);
@@ -36,7 +40,10 @@ export function TagView({ tag }: TagViewProps) {
 
         setLoading(true);
         tag.then(setResolved)
-            .catch(() => setResolved(null))
+            .catch((error: ErrorResponse) => {
+                setResolved(null);
+                setDisbanded(error?.code === "TagDisbanded");
+            })
             .finally(() => setLoading(false));
     }, [tag]);
 
@@ -55,7 +62,11 @@ export function TagView({ tag }: TagViewProps) {
 
     if (!resolved) {
         return (
-            <div className={styles.state}>{t("Не удалось загрузить тег")}</div>
+            <div className={styles.state}>
+                {disbanded
+                    ? t("Тег распущен")
+                    : t("Не удалось загрузить тег")}
+            </div>
         );
     }
 

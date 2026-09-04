@@ -197,10 +197,10 @@ export function Tags({ opened, onToggle }: TagsProps) {
                                 {/* A disbanded tag keeps its pixels *and* its
                                     name while the name itself goes back on the
                                     market, so the board can carry it twice
-                                    over. Struck through and inert: the two are
-                                    otherwise indistinguishable, and opening
-                                    this one only ever answered "Entity is not
-                                    found". */}
+                                    over. Struck through and inert rather than
+                                    linked: the two are otherwise
+                                    indistinguishable, and there is no page
+                                    left to open for one of these. */}
                                 {tag.disbanded ? (
                                     <div
                                         className={className}

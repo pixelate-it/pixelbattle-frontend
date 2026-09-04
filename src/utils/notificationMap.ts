@@ -27,15 +27,28 @@ export const ServerNotificationDetailsMap: {
     ) => NotificationCopy | null;
 } = {
     /* The backend 404s every missing document through one error carrying the
-     * kind in `details.entity`, so the copy can name it. A tag is the one a
-     * player meets on their own: a disband leaves its rows on the leaderboard
-     * and its link in anyone's history. */
+     * kind in `details.entity`, so the copy can name it. A disbanded tag
+     * answers through TagDisbanded instead (below), so reaching this one for
+     * a tag means the id never existed at all. */
     EntityNotFound(details) {
         if (details.entity !== "tag") return null;
 
         return {
             title: "Тег не найден (С)",
-            message: "Скорее всего, он был распущен",
+            message: "Проверьте ссылку",
+        };
+    },
+
+    /* The backend's TagDisbandedError carries the tag's own name, so the
+     * player is told which one rather than reading it off the URL. */
+    TagDisbanded(details) {
+        const name = details.name;
+        if (typeof name !== "string") return null;
+
+        return {
+            title: "Тег распущен (С)",
+            message: "«{{name}}» больше не активен, но остаётся в таблице лидеров",
+            vars: { name },
         };
     },
 
@@ -211,6 +224,10 @@ export const ServerNotificationMap: NotificationMap = {
     TagRenameCooldown: {
         title: "Недавно переименован тег (С)",
         message: "Переименовать снова можно будет через некоторое время",
+    },
+    TagDisbanded: {
+        title: "Тег распущен (С)",
+        message: "Он больше не активен, но остаётся в таблице лидеров",
     },
 
     /* Game modes. The message the server sends is the useful half - it names
