@@ -11,11 +11,11 @@ import {
     ClientNotificationMap,
 } from "@utils";
 
-bus.on("ui:notify", ({ message, title, type, duration }) => {
+bus.on("ui:notify", ({ message, title, type, duration, vars, action }) => {
     // `undefined` falls through to addNotification's own default lifetime.
     useNotificationsStore
         .getState()
-        .addNotification({ message, title, type }, duration);
+        .addNotification({ message, title, type, vars, action }, duration);
 });
 
 // preact-iso has no imperative navigate export usable outside a component -

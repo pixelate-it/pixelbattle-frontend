@@ -52,6 +52,42 @@ describe("ui:notify", () => {
             0,
         );
     });
+
+    /* The handler used to destructure only {message, title, type, duration},
+       so vars and action - both present on real emits like RateLimited's
+       templated duration and DuplicateSession's reload button - were silently
+       dropped between the bus and the store. */
+    it("passes vars and action through, not just the four original fields", () => {
+        const onClick = vi.fn();
+
+        bus.emit("ui:notify", {
+            title: "Временная блокировка",
+            message: "Подключение будет восстановлено через {{duration}}",
+            type: "error",
+            vars: { duration: "5 минут" },
+            action: { label: "Обновить страницу", onClick },
+        });
+
+        const [notification] = useNotificationsStore.getState().notifications;
+
+        expect(notification.vars).toEqual({ duration: "5 минут" });
+        expect(notification.action?.label).toBe("Обновить страницу");
+        expect(notification.action?.onClick).toBe(onClick);
+    });
+
+    it("carries DuplicateSession's reload action through unchanged", () => {
+        bus.emit("ui:notify", {
+            ...ClientNotificationMap.DuplicateSession,
+            type: "error",
+            duration: 0,
+        });
+
+        const [notification] = useNotificationsStore.getState().notifications;
+
+        expect(notification.action).toBe(
+            ClientNotificationMap.DuplicateSession.action,
+        );
+    });
 });
 
 describe("ui:profile_pick", () => {

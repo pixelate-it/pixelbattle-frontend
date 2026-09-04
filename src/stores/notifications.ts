@@ -17,6 +17,15 @@ export interface NotificationInfo {
      * source for everyone reading in another language.
      */
     vars?: Record<string, string | number>;
+    /**
+     * A single button the card offers besides its own dismiss - "reconnect
+     * this tab" on a duplicate-session notice, for instance, where the copy
+     * would otherwise just tell the player to reload by hand.
+     */
+    action?: {
+        label: string;
+        onClick: () => void;
+    };
 }
 
 export interface NotificationsState {

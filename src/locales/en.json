@@ -167,6 +167,7 @@
     "{{count}} мин": "{{count}} min",
     "Игра открыта в другой вкладке": "The game is open in another tab",
     "Один игрок — одно подключение. Обновите страницу, чтобы играть здесь": "One player, one connection. Reload the page to play here",
+    "Обновить страницу": "Reload the page",
     "Снимок сохранено в буфер обмена": "Snapshot copied to clipboard",
     "Ваш браузер не поддерживает работу c буфером обмена": "Your browser doesn't support clipboard access",
     "Указан множитель меньше нуля или равный нулю": "The multiplier must be greater than zero",

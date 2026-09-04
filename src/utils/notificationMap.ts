@@ -47,7 +47,8 @@ export const ServerNotificationDetailsMap: {
 
         return {
             title: "Тег распущен (С)",
-            message: "«{{name}}» больше не активен, но остаётся в таблице лидеров",
+            message:
+                "«{{name}}» больше не активен, но остаётся в таблице лидеров",
             vars: { name },
         };
     },
@@ -328,6 +329,10 @@ export const ClientNotificationMap: NotificationMap = {
         title: "Игра открыта в другой вкладке",
         message:
             "Один игрок — одно подключение. Обновите страницу, чтобы играть здесь",
+        action: {
+            label: "Обновить страницу",
+            onClick: () => window.location.reload(),
+        },
     },
     SnapshotSuccess: {
         title: "Снимок холста",

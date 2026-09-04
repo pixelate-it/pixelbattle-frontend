@@ -68,6 +68,17 @@ export const Notification = ({
                 <p className={styles.message}>
                     {t(notification.message, notification.vars)}
                 </p>
+                {notification.action && (
+                    <div className={styles.actions}>
+                        <button
+                            type="button"
+                            className={styles.actionButton}
+                            onClick={notification.action.onClick}
+                        >
+                            {t(notification.action.label)}
+                        </button>
+                    </div>
+                )}
             </div>
 
             <button
