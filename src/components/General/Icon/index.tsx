@@ -3,6 +3,7 @@ export interface IconProps {
     icon:
         | "box-arrow"
         | "check"
+        | "clipboard"
         | "color-picker"
         | "discord"
         | "flag"

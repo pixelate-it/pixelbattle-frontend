@@ -4,8 +4,15 @@ import { useTranslation } from "@hooks";
 import { useUploadImage } from "../useUploadImage";
 import styles from "./index.module.css";
 
+/* Feature-detected once, not per render: a phone has no paste keybind at
+ * all, so this is its only way in, but a browser without the API should not
+ * offer a button that can only ever answer with "your browser doesn't
+ * support this". */
+const canPasteFromClipboard =
+    typeof navigator !== "undefined" && Boolean(navigator.clipboard?.read);
+
 export const ImageSelect = () => {
-    const { uploadImage } = useUploadImage();
+    const { uploadImage, pasteFromClipboard } = useUploadImage();
     const [isHovered, setIsHovered] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const { t } = useTranslation();
@@ -68,6 +75,16 @@ export const ImageSelect = () => {
             <Button onClick={() => fileInputRef.current?.click()}>
                 {t("Выберите файл")}
             </Button>
+
+            {canPasteFromClipboard && (
+                <>
+                    <p class={styles.or}>{t("или")}</p>
+
+                    <Button onClick={pasteFromClipboard}>
+                        {t("Вставить из буфера обмена")}
+                    </Button>
+                </>
+            )}
         </div>
     );
 };

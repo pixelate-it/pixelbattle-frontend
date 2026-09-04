@@ -98,5 +98,49 @@ export const useUploadImage = () => {
         fileInput?.click();
     }
 
-    return { addImage, uploadImage };
+    /* The button this backs exists for the case Ctrl+V can't reach at all:
+     * a phone has no paste keybind to press, only a system clipboard that
+     * holds a screenshot or a copied image the same way. Async Clipboard
+     * `read()` is the one API that can reach it from a click instead of a
+     * keystroke. */
+    async function pasteFromClipboard() {
+        if (!navigator.clipboard?.read) {
+            notifications.addNotification({
+                title: "Не удалось вставить изображение",
+                message: "Браузер не поддерживает эту функцию",
+                type: "error",
+            });
+            return;
+        }
+
+        let items: ClipboardItem[];
+        try {
+            items = await navigator.clipboard.read();
+        } catch {
+            notifications.addNotification({
+                title: "Не удалось вставить изображение",
+                message: "Разрешите доступ к буферу обмена и попробуйте снова",
+                type: "error",
+            });
+            return;
+        }
+
+        for (const item of items) {
+            const type = item.types.find((type) => type.startsWith("image/"));
+            if (!type) continue;
+
+            const blob = await item.getType(type);
+            const extension = type.split("/")[1] || "png";
+            void uploadImage(new File([blob], `clipboard.${extension}`, { type }));
+            return;
+        }
+
+        notifications.addNotification({
+            title: "В буфере обмена нет изображения",
+            message: "Скопируйте картинку и попробуйте снова",
+            type: "error",
+        });
+    }
+
+    return { addImage, pasteFromClipboard, uploadImage };
 };

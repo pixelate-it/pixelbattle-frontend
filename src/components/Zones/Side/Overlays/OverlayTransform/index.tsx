@@ -5,6 +5,11 @@ import { useTranslation } from "@hooks";
 import { useUploadImage } from "../useUploadImage";
 import styles from "./index.module.css";
 
+/* Feature-detected once, not per render - see ImageSelect's own copy of
+   this. */
+const canPasteFromClipboard =
+    typeof navigator !== "undefined" && Boolean(navigator.clipboard?.read);
+
 export const OverlayTransform = () => {
     const overlays = useOverlayStore();
 
@@ -14,7 +19,7 @@ export const OverlayTransform = () => {
     const [prevActive, setPrevActive] = useState(false);
     const [nextActive, setNextActive] = useState(false);
 
-    const { addImage } = useUploadImage();
+    const { addImage, pasteFromClipboard } = useUploadImage();
 
     useEffect(() => {
         setPrevActive(overlays.current > 0);
@@ -43,6 +48,15 @@ export const OverlayTransform = () => {
                 <Button onClick={addImage} type="primary">
                     <Icon icon="open-folder" />
                 </Button>
+                {canPasteFromClipboard && (
+                    <Button
+                        onClick={pasteFromClipboard}
+                        type="primary"
+                        title={t("Вставить из буфера обмена")}
+                    >
+                        <Icon icon="clipboard" />
+                    </Button>
+                )}
             </div>
             <div class={styles.actions}>
                 <Button
