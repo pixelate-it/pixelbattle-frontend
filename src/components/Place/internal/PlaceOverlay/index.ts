@@ -44,6 +44,9 @@ export class PlaceOverlay extends Container {
     private pressOrigin = new Point();
     private viewport: Viewport;
     private isCurrent = false;
+    /** Set from `update()`, so `onDragStart` can tell whether All mode makes
+     * a press on a stencil that is not current pick-up-able too. */
+    private viewMode = OverlayViewMode.Single;
     private unsubscribe: (() => void) | null = null;
     private editMode = false;
     private editModeSprite: OverlayDragAvatar | undefined;
@@ -90,14 +93,26 @@ export class PlaceOverlay extends Container {
             this.viewport.plugins.pause("drag");
         }
 
-        /* Hold to pick the stencil up. Only the one being shown, and only when
-         * it is not already being moved - a press on any of the others used to
-         * arm this too, and toggling the mode from a stencil that is not the
-         * current one leaves the arrows and buttons on a different stencil
-         * than the one that answers the drag. */
-        if (!this.editMode && this.isCurrent) {
+        /* Hold to pick the stencil up. Any one being shown - which in Single
+         * mode is only the current one, but in All mode is all of them - and
+         * only when it is not already being moved.
+         *
+         * This used to arm only for the current stencil, on the grounds that
+         * toggling the mode from one that is not current leaves the arrows
+         * and buttons on a different stencil than the one that answers the
+         * drag. That is still true of `toggleDraggingMode`, which is why a
+         * press on a stencil that is not current calls `pickUp` instead: it
+         * moves `current` and enters dragging mode together, in the same
+         * store write, so the two can never end up naming different
+         * stencils. */
+        if (
+            !this.editMode &&
+            (this.isCurrent || this.viewMode === OverlayViewMode.All)
+        ) {
             this.pressTimeout = setTimeout(() => {
-                useOverlayStore.getState().toggleDraggingMode();
+                const overlays = useOverlayStore.getState();
+                if (this.isCurrent) overlays.toggleDraggingMode();
+                else overlays.pickUp(this.id);
             }, config.time.overlayPress);
         }
     }
@@ -171,21 +186,28 @@ export class PlaceOverlay extends Container {
 
     private update = (v: OverlayState) => {
         this.isCurrent = v.current === this.id;
+        this.viewMode = v.viewMode;
 
-        /* Only the one being worked on answers the pointer at all.
+        /* In Single mode, only the current stencil is even shown, so it is
+         * the only one that can answer the pointer. In All mode every
+         * stencil on screen is fair game - a long press picks up whichever
+         * one is actually under the finger, same as `pickColorAt` samples
+         * whichever one is actually under the cursor - so all of them stay
+         * interactive there, not just the one that happens to be current.
          *
          * Stencils are stacked in the order they were added, so a later one is
-         * drawn over an earlier one *and* wins its presses. Nothing came of
-         * those presses either - a stencil that is not current has no drag to
-         * start and no hold to arm - so the press was simply swallowed, and the
-         * stencil underneath could not be picked up or moved until the one on
-         * top was dragged out of the way first.
+         * drawn over an earlier one *and* wins its presses, same as before -
+         * a stencil buried under another one still can't be reached until the
+         * one on top is moved out of the way.
          *
          * "none" rather than "passive": it takes the whole subtree out of hit
          * testing, which is what lets the press through to the stencil below.
          * The accept and cancel buttons live under here too, and they belong to
          * the current stencil, which stays interactive. */
-        this.eventMode = this.isCurrent ? "static" : "none";
+        this.eventMode =
+            this.isCurrent || v.viewMode === OverlayViewMode.All
+                ? "static"
+                : "none";
 
         /* Before the early return below, and that is the whole point: the drag
          * chrome belongs to whichever stencil is current *now*, so a stencil

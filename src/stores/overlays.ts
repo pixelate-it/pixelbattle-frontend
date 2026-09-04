@@ -82,6 +82,16 @@ export interface OverlayState {
     setOpacity: (opacity: number) => void;
     setPosition: (position: Point) => void;
     toggleDraggingMode: () => void;
+    /**
+     * Selects a stencil directly and enters dragging mode on it in one step.
+     *
+     * What a long-press on a stencil that is not already current needs, in
+     * All view mode - `toggleDraggingMode` only flips the *current* one's
+     * dragging state, so calling it after switching `current` out from under
+     * it would, half the time, turn an already-active drag off instead of
+     * handing it to the stencil that was actually pressed.
+     */
+    pickUp: (index: number) => void;
     restoreOldPosition: () => void;
 }
 
@@ -226,6 +236,17 @@ export const useOverlayStore = create<OverlayState>()(
                 set({
                     draggingMode: !state.draggingMode,
                     oldPosition: currentOverlay.position.clone(),
+                });
+            },
+            pickUp: (index: number) => {
+                const state = get();
+                const overlay = state.overlays[index];
+                if (!overlay) return;
+
+                set({
+                    current: index,
+                    draggingMode: true,
+                    oldPosition: overlay.position.clone(),
                 });
             },
         }),
