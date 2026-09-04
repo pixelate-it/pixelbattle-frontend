@@ -53,13 +53,26 @@ export function ProfileView({ profile }: ProfileViewProps) {
         }
     }, [profile]);
 
+    /* GET /bans/:id refuses anyone but the banned player themselves or an
+     * Academy+ moderator (backend's own bans/routes/get.route.ts) - on
+     * purpose, a ban's reason and duration aren't public. Guarded the same
+     * way here so an ordinary player looking at someone else's banned
+     * profile never makes a request that can only 403: AppFetch's generic
+     * error handling raises a "Недостаточно прав" toast for *any* failed
+     * request regardless of whether the caller catches the rejection
+     * afterwards, so the request itself has to not happen. */
+    const canViewBanDetails =
+        !!user &&
+        !!resolvedProfile &&
+        (user.id === resolvedProfile.id || user.role >= UserRole.Academy);
+
     useEffect(() => {
-        if (!resolvedProfile?.banned) return;
+        if (!resolvedProfile?.banned || !canViewBanDetails) return;
 
         AppFetch.checkBan(resolvedProfile.banned)
             .then(setBanned)
             .catch(() => setBanned(null));
-    }, [resolvedProfile?.banned]);
+    }, [resolvedProfile?.banned, canViewBanDetails]);
 
     if (loading) {
         return <div className={styles.wrapper}>{t("Загрузка...")}</div>;
@@ -166,7 +179,9 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                           copyText(
                                               resolvedProfile.id,
                                               t("Скопировано"),
-                                              t("ID пользователя скопирован в буфер обмена"),
+                                              t(
+                                                  "ID пользователя скопирован в буфер обмена",
+                                              ),
                                           )
                                     : undefined
                             }
@@ -183,7 +198,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
                 <Stats userId={resolvedProfile.id} />
             </div>
 
-            {resolvedProfile?.banned && (
+            {resolvedProfile?.banned && canViewBanDetails && (
                 <>
                     <hr className={styles.separator} />
                     <div className={styles.block}>
@@ -238,7 +253,9 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                             resolvedProfile.connections.discord!
                                                 .id,
                                             t("Скопировано"),
-                                            t("Discord ID скопирован в буфер обмена"),
+                                            t(
+                                                "Discord ID скопирован в буфер обмена",
+                                            ),
                                         )
                                     }
                                     style={{ cursor: "pointer" }}
