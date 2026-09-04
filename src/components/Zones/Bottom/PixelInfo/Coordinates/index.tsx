@@ -1,7 +1,7 @@
 import { Point } from "pixi.js";
 import { useInfoStore } from "@stores";
 import { useTranslation } from "@hooks";
-import { canvasCorner, copyPixelLink, fromRender } from "@utils";
+import { canvasCorner, fromRender } from "@utils";
 import styles from "./index.module.css";
 
 export function Coordinates({
@@ -32,23 +32,13 @@ export function Coordinates({
         canvasCorner(useInfoStore.getState().info?.canvas),
     );
 
-    /* Shares this exact pixel, rather than the camera centre that the share
-     * button next door already covers. Shared with the keybind - see
-     * `copyPixelLink`. */
-    const share = () =>
-        copyPixelLink(
-            coordinates,
-            canvasCorner(useInfoStore.getState().info?.canvas),
-        );
-
+    /* Plain readout, not a click target - a coordinate sitting where a
+     * player's cursor already tends to be made "just glance at the numbers"
+     * accidentally copy a link. Sharing this exact pixel is still reachable
+     * through the COPY_LINK keybind, which calls the same `copyPixelLink`. */
     return (
-        <button
-            className={styles.coordinates}
-            style={{ opacity: 1 }}
-            onClick={share}
-            title={t("Скопировать ссылку на этот пиксель")}
-        >
+        <p className={styles.coordinates} style={{ opacity: 1 }}>
             {point.x + ", " + point.y}
-        </button>
+        </p>
     );
 }
