@@ -8,10 +8,9 @@ import styles from "./index.module.css";
 
 export function SideBar() {
     // Tracks which panels are open so .sidebar_container only reserves
-    // room for (and, on iOS, becomes touch-interactive for) a fully open
-    // panel while one actually is - see the comment on .hasOpen in
-    // index.module.css for why an unconditional reservation broke touch
-    // input on the Place canvas underneath.
+    // room for a fully open panel while one actually is - see the comment
+    // on .hasOpen in index.module.css for why an unconditional reservation
+    // broke touch input on the Place canvas underneath.
     const [openPanels, setOpenPanels] = useState<Set<string>>(new Set());
 
     const handleToggle = (id: string) => (opened: boolean) => {
