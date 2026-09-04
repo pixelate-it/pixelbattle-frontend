@@ -1,5 +1,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { detectLocale } from "./i18n";
+import { detectLocale, resolveKey, flattenKeys, type Catalog } from "./i18n";
+import ru from "@locales/ru.json";
+import en from "@locales/en.json";
 
 function stubLanguages(languages: string[]) {
     vi.stubGlobal("navigator", {
@@ -46,5 +48,36 @@ describe("detectLocale", () => {
     it("falls back to navigator.language when navigator.languages is empty", () => {
         vi.stubGlobal("navigator", { languages: [], language: "uk-UA" });
         expect(detectLocale()).toBe("ru");
+    });
+});
+
+describe("resolveKey", () => {
+    const catalog: Catalog = {
+        about: { section_title: "О проекте" }
+    };
+
+    it("resolves a dot-namespaced path to its leaf string", () => {
+        expect(resolveKey(catalog, "about.section_title")).toBe("О проекте");
+    });
+
+    it("returns undefined for a missing path", () => {
+        expect(resolveKey(catalog, "about.missing")).toBeUndefined();
+    });
+
+    it("returns undefined for a legacy Russian-sentence key, so t() falls through", () => {
+        expect(resolveKey(catalog, "О проекте")).toBeUndefined();
+    });
+
+    it("returns undefined for a null catalog (not yet loaded)", () => {
+        expect(resolveKey(null, "about.section_title")).toBeUndefined();
+    });
+});
+
+describe("locale catalogs (@locales)", () => {
+    it("keep the same set of dot-paths across ru and en", () => {
+        const ruKeys = flattenKeys(ru).sort();
+        const enKeys = flattenKeys(en).sort();
+
+        expect(enKeys).toEqual(ruKeys);
     });
 });

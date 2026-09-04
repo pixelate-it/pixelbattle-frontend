@@ -1,14 +1,16 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import { detectLocale, type Locale } from "@utils";
+import { detectLocale, resolveKey, type Locale, type Catalog } from "@utils";
 import { ClientNotificationMap } from "@utils/notificationMap";
 import { bus } from "@utils/events";
 
 type Dictionary = Record<string, string>;
 
-// Russian is the source language the app is written in, so it needs no
-// dictionary. Other locales are code-split and only fetched when selected,
-// off the main thread's critical path.
+// Legacy scheme: Russian is the source language the app is written in, so
+// a Russian call site needs no dictionary - only English is code-split and
+// fetched when selected. Kept only for call sites not yet migrated to the
+// @locales domain catalogs below; new code should use dot-namespaced keys
+// instead of adding here.
 //
 // Exported (mutable) so a test can substitute a rejecting loader for one
 // locale without fighting Vite's own caching of a mocked dynamic import,
@@ -19,9 +21,21 @@ export const loaders: Partial<
     en: () => import("../locales/en.json")
 };
 
+// New scheme: every locale, including ru, is code-split from the pixelbattle-i18n
+// submodule and loaded the same way - dot-namespaced keys are resolved
+// against these catalogs first, falling back to the legacy dict above.
+export const catalogLoaders: Record<
+    Locale,
+    () => Promise<{ default: Catalog }>
+> = {
+    ru: () => import("@locales/ru.json"),
+    en: () => import("@locales/en.json")
+};
+
 interface LocaleState {
     locale: Locale;
     dict: Dictionary | null;
+    catalog: Catalog | null;
     setLocale: (locale: Locale) => Promise<void>;
 }
 
@@ -30,18 +44,23 @@ export const useLocaleStore = create<LocaleState>()(
         (set, get) => ({
             locale: detectLocale(),
             dict: null,
+            catalog: null,
 
             setLocale: async (locale) => {
                 const previous = get();
-                set({ locale, dict: null });
-
-                const loader = loaders[locale];
-                if (!loader) return;
+                set({ locale, dict: null, catalog: null });
 
                 try {
-                    const { default: dict } = await loader();
+                    const [dictResult, catalogResult] = await Promise.all([
+                        loaders[locale]?.(),
+                        catalogLoaders[locale]()
+                    ]);
 
-                    if (get().locale === locale) set({ dict });
+                    if (get().locale === locale)
+                        set({
+                            dict: dictResult?.default ?? null,
+                            catalog: catalogResult.default
+                        });
                 } catch (err) {
                     /* Rolled back rather than left pointed at a dictionary
                      * that never arrived - t()'s `!dict ? key : ...` would
@@ -49,7 +68,11 @@ export const useLocaleStore = create<LocaleState>()(
                      * under a locale claiming to be something else, with
                      * nothing on screen saying why. */
                     if (get().locale === locale)
-                        set({ locale: previous.locale, dict: previous.dict });
+                        set({
+                            locale: previous.locale,
+                            dict: previous.dict,
+                            catalog: previous.catalog
+                        });
 
                     bus.emit("ui:notify", {
                         ...ClientNotificationMap.LocaleLoadFailed,
@@ -76,9 +99,14 @@ useLocaleStore.subscribe((state) => {
 });
 
 export function t(key: string, vars?: Record<string, string | number>) {
-    const { locale, dict } = useLocaleStore.getState();
+    const { locale, dict, catalog } = useLocaleStore.getState();
 
-    let text = locale === "ru" || !dict ? key : (dict[key] ?? key);
+    // Dot-namespaced keys resolve against the new @locales catalog first;
+    // a legacy Russian-sentence key never matches a catalog path, so it
+    // falls through to the old flat dict (en only) and then the key itself.
+    let text =
+        resolveKey(catalog, key) ??
+        (locale === "ru" || !dict ? key : (dict[key] ?? key));
 
     if (vars) {
         for (const [name, value] of Object.entries(vars)) {

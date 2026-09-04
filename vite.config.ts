@@ -32,6 +32,10 @@ export default defineConfig(({ mode }) => {
                         find: "@protocol",
                         replacement: resolve(import.meta.dirname, "./proto")
                     },
+                    {
+                        find: "@locales",
+                        replacement: resolve(import.meta.dirname, "./i18n/i18n")
+                    },
 
                     {
                         find: "@config",
