@@ -219,8 +219,20 @@ export class PlaceOverlay extends Container {
          * drag backdrop and its accept/cancel buttons - visible over the new
          * one, because hide() only hides the picture, not the chrome hung
          * beside it. Two sets of buttons and a black square, and only one of
-         * them answering the pointer. */
-        this.setEditMode(this.isCurrent ? v.draggingMode : false);
+         * them answering the pointer.
+         *
+         * `viewMode !== Nothing` for the same reason: hiding the stencils to
+         * check the drawing against the canvas underneath does not exit
+         * dragging mode - `draggingMode` stays true in the store so the edit
+         * resumes right where it was on the way back - but the chrome is
+         * part of what "hidden" has to mean. Without this the backdrop and
+         * the accept/cancel buttons floated over a canvas that was supposed
+         * to be showing no stencils at all. */
+        this.setEditMode(
+            this.isCurrent &&
+                v.viewMode !== OverlayViewMode.Nothing &&
+                v.draggingMode,
+        );
 
         if (
             (v.current !== this.id && v.viewMode !== OverlayViewMode.All) ||
