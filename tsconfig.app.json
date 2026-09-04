@@ -13,6 +13,8 @@
             "@proto": ["./src/proto"],
             "@shared": ["./shared"],
             "@protocol": ["./proto"],
+            "@locales": ["./i18n/i18n"],
+            "@locales/*": ["./i18n/i18n/*"],
 
             "@config": ["./src/config.ts"],
             "@classes": ["./src/classes"],

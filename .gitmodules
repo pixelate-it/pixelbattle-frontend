@@ -4,3 +4,6 @@
 [submodule "shared"]
 	path = shared
 	url = https://github.com/pixelate-it/pixelbattle-shared.git
+[submodule "i18n"]
+	path = i18n
+	url = https://github.com/pixelate-it/pixelbattle-i18n.git

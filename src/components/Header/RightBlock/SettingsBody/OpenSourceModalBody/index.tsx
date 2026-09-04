@@ -105,7 +105,7 @@ export const OpenSourceModalBody = () => {
     return (
         <div className={styles.wrapper}>
             <div className={styles.section}>
-                <div className={styles.sectionTitle}>{t("Наши проекты")}</div>
+                <div className={styles.sectionTitle}>{t("about.our_projects")}</div>
                 <div className={styles.list}>
                     {OUR_PROJECTS.map((project) => (
                         <a
@@ -129,7 +129,7 @@ export const OpenSourceModalBody = () => {
 
             <div className={styles.section}>
                 <div className={styles.sectionTitle}>
-                    {t("Используемые библиотеки")}
+                    {t("about.libraries_used")}
                 </div>
                 <div className={styles.list}>
                     {DEPENDENCIES.map((dep) => (

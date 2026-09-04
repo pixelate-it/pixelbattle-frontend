@@ -204,18 +204,18 @@ export function SettingsBody() {
             <hr className={styles.divider} />
 
             <div className={styles.section}>
-                <div className={styles.sectionTitle}>{t("О проекте")}</div>
+                <div className={styles.sectionTitle}>{t("about.section_title")}</div>
                 <Button
                     type="secondary"
                     full
                     onClick={() => {
                         modal.open(
-                            t("Открытый код"),
+                            t("about.open_source"),
                             <OpenSourceModalBody></OpenSourceModalBody>,
                         );
                     }}
                 >
-                    {t("Используемые технологии")}
+                    {t("about.technologies_used")}
                 </Button>
             </div>
         </div>
