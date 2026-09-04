@@ -1,4 +1,4 @@
-import { useEffect } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { useInfoStore, useModesStore } from "@stores";
 import { useNow, useTranslation } from "@hooks";
 import { accentColor } from "@utils";
@@ -18,6 +18,11 @@ export function Modes() {
     const modes = useModesStore();
     const info = useInfoStore((state) => state.info);
     const { t } = useTranslation();
+
+    /* Which mode's full description is unfolded, by id - a hover title
+       reaches nobody on a phone, so a click on the name has to say the same
+       thing where a touch can find it. */
+    const [expandedId, setExpandedId] = useState<string | null>(null);
 
     const states = modes.states();
 
@@ -44,26 +49,42 @@ export function Modes() {
             {states.map((mode) => {
                 const manifest = modes.manifest(mode.id);
                 const detail = describe(mode, now, area, t);
+                const isExpanded = expandedId === mode.id;
 
                 return (
-                    <div
-                        key={mode.id}
-                        className={styles.mode}
-                        style={{
-                            "--accent": accentColor(manifest?.accent ?? 0),
-                        }}
-                        /* The full description on hover rather than on screen:
-                           it is a paragraph, and the dropdown is not where
-                           someone reads one. The mode's own card has it in
-                           full - a click on any pixel it painted. */
-                        title={manifest ? t(manifest.description) : undefined}
-                    >
-                        <span className={styles.swatch} />
-                        <span className={styles.name}>
-                            {t(manifest?.name ?? mode.id)}
-                        </span>
-                        {detail && (
-                            <span className={styles.detail}>{detail}</span>
+                    <div key={mode.id} className={styles.entry}>
+                        <div
+                            className={styles.mode}
+                            style={{
+                                "--accent": accentColor(manifest?.accent ?? 0),
+                            }}
+                        >
+                            <span className={styles.swatch} />
+                            <button
+                                type="button"
+                                className={styles.name}
+                                title={
+                                    manifest
+                                        ? t(manifest.description)
+                                        : undefined
+                                }
+                                onClick={() =>
+                                    setExpandedId(isExpanded ? null : mode.id)
+                                }
+                            >
+                                {t(manifest?.name ?? mode.id)}
+                            </button>
+                            {detail && (
+                                <span className={styles.detail}>
+                                    {detail}
+                                </span>
+                            )}
+                        </div>
+
+                        {isExpanded && manifest && (
+                            <p className={styles.description}>
+                                {t(manifest.description)}
+                            </p>
                         )}
                     </div>
                 );

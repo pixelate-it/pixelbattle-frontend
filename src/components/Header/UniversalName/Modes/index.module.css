@@ -16,6 +16,12 @@
     font-size: 13px;
 }
 
+.entry {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
 .mode {
     display: flex;
     flex-direction: row;
@@ -33,9 +39,26 @@
     background: var(--accent, #555);
 }
 
+/* A button rather than a span, so a touch as well as a mouse can reach the
+   description below - hover's `title` still covers the desktop case. */
 .name {
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    font: inherit;
     color: var(--accent, inherit);
     font-weight: 500;
+    cursor: pointer;
+}
+
+.description {
+    max-width: 240px;
+    margin: 0;
+    white-space: normal;
+    word-break: break-word;
+    font-size: 12px;
+    opacity: 0.7;
 }
 
 /* Pushed to the right edge of the row, and never wrapped: "13% (4759)" broken
