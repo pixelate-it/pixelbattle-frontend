@@ -13,11 +13,6 @@ import { useState } from "preact/hooks";
 import { KeyBindsModalBody } from "./KeyBindsModalBody";
 import { OpenSourceModalBody } from "./OpenSourceModalBody";
 
-const LOCALE_NAMES = {
-    ru: "Русский",
-    en: "English",
-};
-
 export function SettingsBody() {
     const { lastRTT, averageRTT, jitter } = useWebsocketStore();
     const modal = useModalStore();
@@ -196,7 +191,7 @@ export function SettingsBody() {
                             setLocale(next);
                         }}
                     >
-                        {LOCALE_NAMES[locale]}
+                        {t("$meta.language_name")}
                     </Button>
                 </div>
             </div>
