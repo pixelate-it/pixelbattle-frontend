@@ -5,6 +5,7 @@ import {
     formatRelativeTime,
     formatTimeUntil,
 } from "./relativeTime";
+import { registerBcp47 } from "./i18n";
 
 const NOW = new Date("2026-07-26T18:00:00.000Z").getTime();
 
@@ -17,9 +18,13 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 describe("dateLocale", () => {
-    it("maps the UI locales to BCP-47 tags", () => {
-        expect(dateLocale("ru")).toBe("ru-RU");
-        expect(dateLocale("en")).toBe("en-US");
+    it("falls back to the bare locale code when no bcp47 tag is registered", () => {
+        expect(dateLocale("de")).toBe("de");
+    });
+
+    it("returns the registered $meta.bcp47 tag once a catalog has loaded", () => {
+        registerBcp47("pt", { $meta: { bcp47: "pt-BR" } });
+        expect(dateLocale("pt")).toBe("pt-BR");
     });
 });
 

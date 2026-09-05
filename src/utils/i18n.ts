@@ -1,7 +1,7 @@
 import ruCatalog from "@locales/ru.json";
 
 // A locale catalog from @locales/*.json: domains nest arbitrarily deep,
-// leaves are the translated strings. $meta (date format, alias tags, etc.)
+// leaves are the translated strings. $meta (bcp47 tag, alias tags, etc.)
 // is not a domain and is skipped by both helpers below - string[] only
 // ever appears inside it (e.g. $meta.aliases).
 export type Catalog = { [key: string]: string | string[] | Catalog };
@@ -47,6 +47,18 @@ export function resolveKey(
     }
 
     return typeof node === "string" ? node : undefined;
+}
+
+// $meta.bcp47 per locale, filled in as each catalog loads (registerBcp47,
+// called from stores/locale.ts). dateLocale() (relativeTime.ts) reads this
+// instead of importing the Zustand store directly, which would cycle back
+// through @utils to get here in the first place. Falls back to the locale's
+// own code before the catalog has loaded, or if it doesn't set the field -
+// itself a valid, if less region-specific, BCP-47 tag.
+export const bcp47Tags = new Map<string, string>();
+
+export function registerBcp47(locale: Locale, catalog: Catalog): void {
+    bcp47Tags.set(locale, resolveKey(catalog, "$meta.bcp47") ?? locale);
 }
 
 export function flattenKeys(catalog: Catalog, prefix = ""): string[] {

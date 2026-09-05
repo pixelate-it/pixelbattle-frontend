@@ -1,12 +1,15 @@
-import type { Locale } from "./i18n";
+import { bcp47Tags, type Locale } from "./i18n";
 
 /**
  * BCP-47 tag for a UI locale, for the Intl APIs.
  *
- * Mirrors the inline mapping already used in Admin.tsx and ProfileView.
+ * Reads $meta.bcp47 off that locale's own catalog once it has loaded
+ * (bcp47Tags, filled in by stores/locale.ts) and falls back to the bare
+ * locale code otherwise - which Intl accepts fine on its own, just without
+ * the more specific region variant.
  */
 export function dateLocale(locale: Locale): string {
-    return locale === "ru" ? "ru-RU" : "en-US";
+    return bcp47Tags.get(locale) ?? locale;
 }
 
 /* Largest unit first would need a reverse scan; going smallest-up lets the loop

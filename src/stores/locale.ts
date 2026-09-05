@@ -4,6 +4,7 @@ import {
     detectLocale,
     resolveKey,
     catalogLoaders,
+    registerBcp47,
     type Locale,
     type Catalog,
 } from "@utils";
@@ -37,6 +38,7 @@ export const useLocaleStore = create<LocaleState>()(
                 try {
                     const { default: catalog } = await catalogLoaders[locale]();
 
+                    registerBcp47(locale, catalog);
                     if (get().locale === locale) set({ catalog });
                 } catch (err) {
                     /* Rolled back rather than left pointed at a catalog that
