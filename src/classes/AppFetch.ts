@@ -406,6 +406,9 @@ export class AppFetch {
      */
     private static refreshInFlight: Promise<void> | null = null;
 
+    /** When the last refresh actually succeeded, for `refreshTokenUnlessRecent`. */
+    private static lastRefreshAt = 0;
+
     public static refreshToken(): Promise<void> {
         if (AppFetch.refreshInFlight) return AppFetch.refreshInFlight;
 
@@ -418,6 +421,26 @@ export class AppFetch {
         return run;
     }
 
+    /**
+     * Refreshes unless one succeeded within `maxAgeMs`, for callers that run
+     * on a retry loop rather than in answer to a 401.
+     *
+     * `AppWebSocket.reconnect()` refreshes before *every* attempt, so an
+     * outage that drops the socket repeatedly - a phone waking up, a flaky
+     * mobile connection - spends one request per attempt on a token that is
+     * good for fifteen minutes. The route is rate-limited per IP, and an IP
+     * is a household: two devices on one connection share the budget, and
+     * both of them reconnecting at once is exactly when it runs out. What
+     * came back then was a 429 the client could only read as "your session
+     * is gone", which is where the logouts came from.
+     */
+    public static refreshTokenUnlessRecent(maxAgeMs: number): Promise<void> {
+        if (Date.now() - AppFetch.lastRefreshAt < maxAgeMs)
+            return Promise.resolve();
+
+        return AppFetch.refreshToken();
+    }
+
     private static async doRefreshToken(): Promise<void> {
         const response = await AppFetch.baseFetch({
             url: "/auth/refresh",
@@ -425,12 +448,31 @@ export class AppFetch {
             withCredentials: true,
         });
 
-        if (!response.ok) {
+        if (response.ok) {
+            AppFetch.lastRefreshAt = Date.now();
+            return;
+        }
+
+        /* Only an actual refusal of the credentials means the session is
+         * gone. A 429 (the route is rate-limited per IP, which is per
+         * household), a 502 from the tunnel, a gateway timeout - none of
+         * those say anything about the refresh cookie, and clearing the
+         * profile on them logged people out for a blip they never saw. It
+         * read as "the login keeps falling off", most visibly on iOS, where
+         * coming back to a suspended tab fires a reconnect storm and a page
+         * bootstrap at the same moment.
+         *
+         * Both directions still throw: the caller asked for a fresh token and
+         * has not got one either way. What differs is whether the page now
+         * claims to know the player is signed out. */
+        if (response.status === 401) {
             const { useProfileStore } = await import("@stores");
             useProfileStore.setState({ user: null });
 
             throw new Error("Session expired");
         }
+
+        throw new Error(`Refresh failed: ${response.status}`);
     }
 
     public static logout(): Promise<unknown> {

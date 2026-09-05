@@ -105,8 +105,18 @@ describe("AppFetch.userStats", () => {
             ok: true,
             text: async () =>
                 JSON.stringify({
-                    user: { id: "42", username: null, role: null, avatar: null },
-                    lifetime: { placed: 0, survived: 0, seasons: 0, achievements: [] },
+                    user: {
+                        id: "42",
+                        username: null,
+                        role: null,
+                        avatar: null,
+                    },
+                    lifetime: {
+                        placed: 0,
+                        survived: 0,
+                        seasons: 0,
+                        achievements: [],
+                    },
                     seasons: [],
                 }),
         }));
@@ -203,6 +213,88 @@ describe("AppFetch's 401 refresh-and-retry", () => {
 
         await AppFetch.refreshToken();
         await AppFetch.refreshToken();
+
+        expect(refreshCalls).toBe(2);
+    });
+});
+
+/**
+ * The refresh route is rate-limited per IP, and an IP is a household - two
+ * devices waking up together, or one iOS tab restoring while its socket
+ * reconnects, spend the budget on nothing unusual. Every non-ok answer used
+ * to clear the profile, so a 429 nobody saw read as being signed out.
+ */
+describe("AppFetch.refreshToken", () => {
+    let fetchMock: ReturnType<typeof vi.fn>;
+    let useProfileStore: (typeof import("@stores"))["useProfileStore"];
+
+    beforeEach(async () => {
+        ({ useProfileStore } = await import("@stores"));
+        useProfileStore.setState({ user: { id: "42" } as never });
+
+        fetchMock = vi.fn();
+        vi.stubGlobal("fetch", fetchMock);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it("keeps the session when the refresh is rate-limited rather than refused", async () => {
+        fetchMock.mockResolvedValue({
+            status: 429,
+            ok: false,
+            text: async () => "",
+        });
+
+        await expect(AppFetch.refreshToken()).rejects.toBeTruthy();
+
+        expect(useProfileStore.getState().user).not.toBeNull();
+    });
+
+    it("keeps the session when the gateway fails", async () => {
+        fetchMock.mockResolvedValue({
+            status: 502,
+            ok: false,
+            text: async () => "",
+        });
+
+        await expect(AppFetch.refreshToken()).rejects.toBeTruthy();
+
+        expect(useProfileStore.getState().user).not.toBeNull();
+    });
+
+    it("clears the session when the refresh token is actually refused", async () => {
+        fetchMock.mockResolvedValue({
+            status: 401,
+            ok: false,
+            text: async () => "",
+        });
+
+        await expect(AppFetch.refreshToken()).rejects.toBeTruthy();
+
+        expect(useProfileStore.getState().user).toBeNull();
+    });
+
+    /* The reconnect loop refreshes before every attempt, so an outage that
+     * drops the socket repeatedly is what ran the per-IP budget out. */
+    it("skips a reconnect's refresh when one succeeded a moment ago", async () => {
+        let refreshCalls = 0;
+        fetchMock.mockImplementation(async () => {
+            refreshCalls++;
+            return { status: 200, ok: true, text: async () => "" };
+        });
+
+        await AppFetch.refreshToken();
+        expect(refreshCalls).toBe(1);
+
+        await AppFetch.refreshTokenUnlessRecent(60_000);
+        await AppFetch.refreshTokenUnlessRecent(60_000);
+
+        expect(refreshCalls).toBe(1);
+
+        // A window of zero is every caller that genuinely wants one now.
+        await AppFetch.refreshTokenUnlessRecent(0);
 
         expect(refreshCalls).toBe(2);
     });

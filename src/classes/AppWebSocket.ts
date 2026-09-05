@@ -218,13 +218,17 @@ export class AppWebSocket {
         try {
             await AppFetch.refreshToken();
         } catch {
-            /* The session really is gone - refreshToken() has already cleared
-             * the profile, so the UI now agrees with the server. Say it once,
-             * where the suppressed toast would have been. */
-            bus.emit("ui:notify", {
-                ...ConnectionNotificationMap[ErrorCode.USER_NOT_FOUND],
-                type: "error",
-            });
+            /* Only when the refresh actually refused the credentials, which
+             * is the one case that clears the profile. A rate-limited or
+             * failed-outright refresh says nothing about the session, and
+             * telling a player who is still signed in that they are not is
+             * how a blip on the network read as being logged out. */
+            if (!useProfileStore.getState().user) {
+                bus.emit("ui:notify", {
+                    ...ConnectionNotificationMap[ErrorCode.USER_NOT_FOUND],
+                    type: "error",
+                });
+            }
 
             return;
         }
@@ -878,9 +882,17 @@ export class AppWebSocket {
                  * hangs (a captive portal, a proxy holding the socket open)
                  * would strand the reconnect with nothing scheduled behind
                  * it. A stale token only costs an unauthenticated socket, so
-                 * connecting anyway beats not connecting. */
+                 * connecting anyway beats not connecting.
+                 *
+                 * Skipped when one succeeded a moment ago: this runs before
+                 * every attempt, so an outage that drops the socket over and
+                 * over spent a request per attempt on a token good for
+                 * fifteen minutes - and the route's per-IP budget is shared
+                 * by every device in the household. */
                 await Promise.race([
-                    AppFetch.refreshToken(),
+                    AppFetch.refreshTokenUnlessRecent(
+                        config.ws.refreshMinInterval,
+                    ),
                     new Promise((resolve) =>
                         setTimeout(resolve, config.ws.refreshTimeout),
                     ),
