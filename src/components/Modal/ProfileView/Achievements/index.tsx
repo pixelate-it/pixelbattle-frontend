@@ -10,15 +10,21 @@ import styles from "./index.module.css";
  * drift the moment a flag is appended.
  *
  * The description is where the actual threshold lives, so a player can tell
- * "achievements.dedication" from "achievements.prolific" without guessing.
+ * "Усердие" from "Плодовитый" without guessing.
  */
 const LABELS: Record<Achievement, { label: string; description: string }> = {
     "first-pixel": {
         label: "achievements.first_pixel",
         description: "achievements.place_your_first_pixel",
     },
-    hundred: { label: "achievements.century", description: "achievements.100_pixels_all_time" },
-    thousand: { label: "achievements.thousand", description: "achievements.1_000_pixels_all_time" },
+    hundred: {
+        label: "achievements.century",
+        description: "achievements.100_pixels_all_time",
+    },
+    thousand: {
+        label: "achievements.thousand",
+        description: "achievements.1_000_pixels_all_time",
+    },
     "ten-thousand": {
         label: "achievements.ten_thousand",
         description: "achievements.10_000_pixels_all_time",
@@ -27,7 +33,10 @@ const LABELS: Record<Achievement, { label: string; description: string }> = {
         label: "achievements.hundred_thousand",
         description: "achievements.100_000_pixels_all_time",
     },
-    veteran: { label: "achievements.veteran", description: "achievements.play_three_seasons" },
+    veteran: {
+        label: "achievements.veteran",
+        description: "achievements.play_three_seasons",
+    },
     "old-guard": {
         label: "achievements.old_guard",
         description: "achievements.play_ten_seasons",
@@ -36,8 +45,14 @@ const LABELS: Record<Achievement, { label: string; description: string }> = {
         label: "achievements.season_champion",
         description: "achievements.first_by_pixels_placed_in_a_season",
     },
-    podium: { label: "achievements.podium", description: "achievements.top_three_in_a_season" },
-    "top-ten": { label: "achievements.top_10", description: "achievements.top_ten_in_a_season" },
+    podium: {
+        label: "achievements.podium",
+        description: "achievements.top_three_in_a_season",
+    },
+    "top-ten": {
+        label: "achievements.top_10",
+        description: "achievements.top_ten_in_a_season",
+    },
     dedication: {
         label: "achievements.dedication",
         description: "achievements.1_000_pixels_in_one_season",
@@ -48,11 +63,13 @@ const LABELS: Record<Achievement, { label: string; description: string }> = {
     },
     survivor: {
         label: "achievements.survivor",
-        description: "achievements.100_of_your_pixels_lasted_to_the_end_of_a_season",
+        description:
+            "achievements.100_of_your_pixels_lasted_to_the_end_of_a_season",
     },
     landlord: {
         label: "achievements.landlord",
-        description: "achievements.1_000_of_your_pixels_lasted_to_the_end_of_a_season",
+        description:
+            "achievements.1_000_of_your_pixels_lasted_to_the_end_of_a_season",
     },
     "early-bird": {
         label: "achievements.early_bird",
@@ -64,7 +81,8 @@ const LABELS: Record<Achievement, { label: string; description: string }> = {
     },
     marathon: {
         label: "achievements.marathon",
-        description: "achievements.12_hours_between_your_first_and_last_pixel_of_a_se",
+        description:
+            "achievements.12_hours_between_your_first_and_last_pixel_of_a_se",
     },
     "team-player": {
         label: "achievements.team_player",

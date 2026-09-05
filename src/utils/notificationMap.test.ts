@@ -21,7 +21,9 @@ describe("TagDisbandCooldown copy", () => {
             NOW,
         );
 
-        expect(copy?.message).toBe("notifications.youll_be_able_to_found_another_one_time");
+        expect(copy?.message).toBe(
+            "notifications.youll_be_able_to_found_another_one_time",
+        );
         expect(copy?.vars).toEqual({ time: "через 7 дней" });
     });
 

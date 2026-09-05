@@ -8,7 +8,10 @@ export function ProfilePick() {
     const { t } = useTranslation();
 
     return (
-        <div className={styles.wrapper} title={t("palette.open_author_profile")}>
+        <div
+            className={styles.wrapper}
+            title={t("palette.open_author_profile")}
+        >
             <input
                 type="checkbox"
                 name="profile-pick"

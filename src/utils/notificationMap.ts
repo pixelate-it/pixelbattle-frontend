@@ -156,7 +156,8 @@ export const ServerNotificationMap: NotificationMap = {
     },
     CanvasShrink: {
         title: "notifications.the_canvas_can_only_grow_s",
-        message: "notifications.the_new_size_must_be_larger_than_the_current_one",
+        message:
+            "notifications.the_new_size_must_be_larger_than_the_current_one",
     },
     CanvasTooLarge: {
         title: "notifications.the_canvas_is_too_large_s",
@@ -228,7 +229,8 @@ export const ServerNotificationMap: NotificationMap = {
     },
     TagDisbanded: {
         title: "notifications.tag_disbanded_s",
-        message: "notifications.it_is_no_longer_active_but_it_stays_on_the_leaderb",
+        message:
+            "notifications.it_is_no_longer_active_but_it_stays_on_the_leaderb",
     },
 
     /* Game modes. The message the server sends is the useful half - it names
@@ -260,11 +262,13 @@ export const ServerNotificationMap: NotificationMap = {
     },
     RollbackTooLarge: {
         title: "notifications.too_many_pixels_s",
-        message: "notifications.the_rollback_would_touch_more_pixels_than_one_pass",
+        message:
+            "notifications.the_rollback_would_touch_more_pixels_than_one_pass",
     },
     RollbackBanDuration: {
         title: "notifications.a_ban_duration_is_required_s",
-        message: "notifications.a_ban_issued_with_a_rollback_cannot_be_permanent",
+        message:
+            "notifications.a_ban_issued_with_a_rollback_cannot_be_permanent",
     },
 };
 
@@ -292,7 +296,8 @@ export const ConnectionNotificationMap: NotificationMap = {
      * this is why the pixel did not land. */
     [ErrorCode.PIXEL_COLOR_NOT_ALLOWED]: {
         title: "notifications.color_is_not_in_the_palette_s",
-        message: "notifications.only_colors_from_the_seasons_palette_can_be_placed",
+        message:
+            "notifications.only_colors_from_the_seasons_palette_can_be_placed",
     },
 };
 
@@ -373,10 +378,11 @@ export const ClientNotificationMap: NotificationMap = {
     },
     /* The canvas is still showing a past moment when this is raised, and
      * nothing on screen says so any more - the readout has already gone back
-     * to "common.now" - so this has to. */
+     * to "Сейчас" - so this has to. */
     HistoryReturnFailed: {
         title: "notifications.couldnt_return_to_the_present",
-        message: "notifications.the_canvas_is_still_showing_the_past_reload_the_pa",
+        message:
+            "notifications.the_canvas_is_still_showing_the_past_reload_the_pa",
     },
     /* setLocale rolls the locale back on this, so without a word for it the
      * switch just silently did nothing - the source Russian text kept

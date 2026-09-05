@@ -98,7 +98,7 @@ export function BanForm({ userId }: BanFormProps) {
         const timer = setTimeout(() => {
             AppFetch.rollbackUser({ id: userId, hours, apply: false })
                 .then((result) => live && setPreview(result.pixels))
-                /* Never leave it reading "ban.counting" - a rate-limited or
+                /* Never leave it reading "Считаем..." - a rate-limited or
                  * failed preview has to say so, or the moderator waits for a
                  * number that is not coming. AppFetch has already toasted the
                  * reason. */
@@ -198,7 +198,9 @@ export function BanForm({ userId }: BanFormProps) {
                     one. */}
                 {term === undefined && (
                     <div className={styles.invalid}>
-                        {t("ban.a_term_in_days_must_be_a_whole_number_at_least_1")}
+                        {t(
+                            "ban.a_term_in_days_must_be_a_whole_number_at_least_1",
+                        )}
                     </div>
                 )}
             </div>
@@ -241,7 +243,9 @@ export function BanForm({ userId }: BanFormProps) {
                                 : preview === null
                                   ? t("ban.counting")
                                   : preview === 0
-                                    ? t("ban.no_pixels_of_theirs_in_this_period")
+                                    ? t(
+                                          "ban.no_pixels_of_theirs_in_this_period",
+                                      )
                                     : t("ban.count_px_will_be_rolled_back", {
                                           count: preview.toLocaleString(
                                               dateLocale(locale),

@@ -41,7 +41,8 @@ export async function copyText(value: string, title: string, message: string) {
         bus.emit("ui:notify", {
             type: "error",
             title: "notifications.couldnt_copy",
-            message: "notifications.your_browser_doesnt_support_clipboard_access",
+            message:
+                "notifications.your_browser_doesnt_support_clipboard_access",
         });
     }
 }

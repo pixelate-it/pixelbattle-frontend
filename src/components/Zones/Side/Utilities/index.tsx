@@ -82,7 +82,7 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
          * present is the live canvas rather than a rendered frame. Clamping it
          * onto the timeline instead - which is what used to happen - showed
          * exactly what the player was already looking at, but dressed as
-         * history: a timestamp where "common.now" belongs, and a button offering to
+         * history: a timestamp where "Сейчас" belongs, and a button offering to
          * take them back to the present they had never left. */
         if (shared >= to) {
             clearHistoryUrl();
@@ -214,7 +214,9 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
                         }`}
                         title={
                             travel.active
-                                ? t("utilities.not_available_while_viewing_history")
+                                ? t(
+                                      "utilities.not_available_while_viewing_history",
+                                  )
                                 : undefined
                         }
                     >
@@ -239,7 +241,9 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
                 <span className={styles.section}>{t("utilities.history")}</span>
 
                 {!started ? (
-                    <p className={styles.hint}>{t("common.the_season_hasnt_started_yet")}</p>
+                    <p className={styles.hint}>
+                        {t("common.the_season_hasnt_started_yet")}
+                    </p>
                 ) : (
                     <>
                         <output className={styles.readout}>
@@ -354,7 +358,9 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
                                     so say so rather than let the canvas look
                                     frozen. */}
                                 <p className={styles.hint}>
-                                    {t("utilities.new_pixels_arent_shown_while_viewing_history")}
+                                    {t(
+                                        "utilities.new_pixels_arent_shown_while_viewing_history",
+                                    )}
                                 </p>
                                 <Button
                                     onClick={() => void travel.close()}
