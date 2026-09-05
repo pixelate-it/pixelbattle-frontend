@@ -35,6 +35,7 @@ export const config = {
                 enabled: true,
                 durationMs: 250,
             },
+            zoomSpeed: 2,
         },
         keyBinds: {
             map: {
@@ -50,6 +51,8 @@ export const config = {
                 [KeyEventType.NEXT_OVERLAY]: "",
                 [KeyEventType.TOGGLE_OVERLAY_VISIBLE]: "",
                 [KeyEventType.CENTER_ON_OVERLAY]: "",
+                [KeyEventType.ZOOM_IN]: "",
+                [KeyEventType.ZOOM_OUT]: "",
             },
             enableByDefault: false,
         },
@@ -123,6 +126,27 @@ export const config = {
         defaultLevel: 0.25,
         maxLevel: 3,
         minLevelPx: 5,
+        /* What the viewport's own clampZoom plugin is given, and the same
+         * bounds the keyboard zoom stops at. One source for both: held past the
+         * end, the key would otherwise push the scale somewhere the plugin
+         * yanks it back from on its next update, which reads as the canvas
+         * fighting the key. */
+        clamp: {
+            minScale: 1,
+            maxScale: 50,
+        },
+        /* Held-key zoom (KeyEventType.ZOOM_IN / ZOOM_OUT).
+         *
+         * The speed is a *factor per second*, not an addition: zoom is
+         * multiplicative, so a constant step is a crawl at 50x and a jump at
+         * 1x. At 2 the canvas doubles every second it is held, whichever end of
+         * the range it started from. Bounds are what the settings slider
+         * offers. */
+        keyboard: {
+            minSpeed: 1.2,
+            maxSpeed: 8,
+            step: 0.1,
+        },
     },
     hover: {
         outlineSize: 0.1,

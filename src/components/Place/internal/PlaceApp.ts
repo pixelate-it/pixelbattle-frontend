@@ -6,6 +6,7 @@ import {
     useInfoStore,
     usePickerStore,
     usePlaceStore,
+    useSettingsStore,
     type PlaceState,
 } from "@stores";
 import type { AppImage } from "@classes";
@@ -15,6 +16,8 @@ import {
     fromRender,
     toRender,
     writeViewParams,
+    KeyEventType,
+    type PlaceKeyEvent,
 } from "@utils";
 import { bus } from "@utils/events";
 import { PlaceContainer } from "./PlaceContainer";
@@ -57,6 +60,70 @@ export class PlaceApp {
         });
     };
 
+    /**
+     * Which zoom keys are down, as -1 / 0 / +1.
+     *
+     * Both at once cancel out rather than one winning: the keys are held, and
+     * whichever the player lets go of first should be the one that stops.
+     */
+    private zoomHeld = { in: false, out: false };
+
+    private readonly onZoomKey =
+        (down: boolean) =>
+        ({ key }: PlaceKeyEvent) => {
+            if (key === KeyEventType.ZOOM_IN) this.zoomHeld.in = down;
+            if (key === KeyEventType.ZOOM_OUT) this.zoomHeld.out = down;
+        };
+
+    private readonly onZoomDown = this.onZoomKey(true);
+    private readonly onZoomUp = this.onZoomKey(false);
+
+    /**
+     * Advances a held zoom, once per rendered frame.
+     *
+     * On the ticker rather than a `setInterval`, so the zoom is applied on the
+     * same schedule it is drawn on and a backgrounded tab stops rather than
+     * accumulating.
+     *
+     * The speed is a factor per second and is applied as `speed ** seconds`,
+     * not `speed * seconds`: zoom is multiplicative, so anything additive
+     * crawls at 50x and jumps at 1x. Raising it to the frame's own elapsed time
+     * also makes the result independent of the frame rate - a 30fps machine
+     * covers the same distance per second held as a 144fps one.
+     */
+    private readonly onZoomTick = () => {
+        const direction =
+            (this.zoomHeld.in ? 1 : 0) - (this.zoomHeld.out ? 1 : 0);
+        if (!direction) return;
+
+        /* The lock holds the camera still, and it is one button covering the
+         * whole camera - pausing the viewport's own drag/wheel/pinch plugins
+         * says nothing about a path that does not go through them. */
+        if (usePickerStore.getState().isEnabled.lock) return;
+
+        const { minScale, maxScale } = config.zoom.clamp;
+        const seconds = this.app.ticker.deltaMS / 1000;
+        const speed = useSettingsStore.getState().zoomSpeed;
+
+        const next = clamp(
+            this.viewport.scale.x * speed ** (direction * seconds),
+            minScale,
+            maxScale,
+        );
+        if (next === this.viewport.scale.x) return;
+
+        this.viewport.setZoom(next, true);
+
+        /* pixi-viewport raises its events from the input plugins only, so a
+         * camera moved by code has to say so itself or the address bar keeps
+         * naming the zoom the player has just left. Debounced downstream (see
+         * watchCamera), so a whole held press still costs one URL write. */
+        this.viewport.emit("moved", {
+            viewport: this.viewport,
+            type: "animate",
+        });
+    };
+
     private readonly onReload = (image: AppImage) => {
         // The world *is* the canvas, so an expansion has to widen the
         // viewport's bounds too - otherwise drag/clamp keep confining the user
@@ -85,6 +152,9 @@ export class PlaceApp {
         usePickerStore.getState().subOnKeyboard();
         bus.on("place:reload", this.onReload);
         bus.on("place:shift", this.onShift);
+        bus.on("place:key_down", this.onZoomDown);
+        bus.on("place:key_up", this.onZoomUp);
+        this.app.ticker.add(this.onZoomTick);
     }
 
     public static async create(
@@ -172,11 +242,7 @@ export class PlaceApp {
             disableOnContextMenu: true,
         });
 
-        viewport
-            .drag()
-            .pinch()
-            .wheel()
-            .clampZoom({ minScale: 1, maxScale: 50 });
+        viewport.drag().pinch().wheel().clampZoom(config.zoom.clamp);
 
         app.stage.addChild(viewport);
 
@@ -340,6 +406,9 @@ export class PlaceApp {
         window.removeEventListener("resize", this.onResize);
         bus.off("place:reload", this.onReload);
         bus.off("place:shift", this.onShift);
+        bus.off("place:key_down", this.onZoomDown);
+        bus.off("place:key_up", this.onZoomUp);
+        this.app.ticker.remove(this.onZoomTick);
 
         /* Left subscribed, this outlives the viewport it closes over and
          * pauses plugins on a destroyed one after the next remount. */

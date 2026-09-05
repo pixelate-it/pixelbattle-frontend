@@ -1,4 +1,4 @@
-import { Button, Checkbox, Parameter, TextField } from "@components";
+import { Button, Checkbox, Parameter, Range, TextField } from "@components";
 import styles from "./index.module.css";
 import {
     useKeyboardStore,
@@ -37,7 +37,9 @@ export function SettingsBody() {
     return (
         <div className={styles.wrapper}>
             <div className={styles.section}>
-                <div className={styles.sectionTitle}>{t("settings.connection")}</div>
+                <div className={styles.sectionTitle}>
+                    {t("settings.connection")}
+                </div>
                 <div className={styles.params}>
                     <Parameter
                         value={`${Math.round(lastRTT)}ms`}
@@ -57,7 +59,9 @@ export function SettingsBody() {
             <hr className={styles.divider} />
 
             <div className={styles.section}>
-                <div className={styles.sectionTitle}>{t("settings.controls")}</div>
+                <div className={styles.sectionTitle}>
+                    {t("settings.controls")}
+                </div>
                 {isTouchDevice ? (
                     <>
                         <Checkbox
@@ -69,7 +73,9 @@ export function SettingsBody() {
                         </Checkbox>
                         {settings.longPressPicker.enabled && (
                             <div className={styles.cursor}>
-                                <label htmlFor="">{t("settings.delay_ms")}</label>
+                                <label htmlFor="">
+                                    {t("settings.delay_ms")}
+                                </label>
                                 <TextField
                                     placeholder={t("common.ms")}
                                     type="number"
@@ -91,8 +97,7 @@ export function SettingsBody() {
                                     onBlur={(value) => {
                                         const settled = settleDraft(
                                             value,
-                                            settings.longPressPicker
-                                                .durationMs,
+                                            settings.longPressPicker.durationMs,
                                             durationBounds,
                                         );
 
@@ -110,9 +115,7 @@ export function SettingsBody() {
                         <Checkbox
                             name={"hot-keys"}
                             onChange={() => {
-                                keyboard.setEnable(
-                                    keyboard.mode !== "enabled",
-                                );
+                                keyboard.setEnable(keyboard.mode !== "enabled");
                             }}
                             syncValue={keyboard.mode !== "disabled"}
                         >
@@ -127,18 +130,34 @@ export function SettingsBody() {
                             (see KeyBindsModalBody), so this is belt and braces for
                             any other route out of it. */}
                         {keyboard.mode !== "disabled" && (
-                            <Button
-                                type="secondary"
-                                full
-                                onClick={() => {
-                                    modal.open(
-                                        "settings.hotkey_settings",
-                                        <KeyBindsModalBody></KeyBindsModalBody>,
-                                    );
-                                }}
-                            >
-                                {t("settings.key_bindings")}
-                            </Button>
+                            <>
+                                <Button
+                                    type="secondary"
+                                    full
+                                    onClick={() => {
+                                        modal.open(
+                                            "settings.hotkey_settings",
+                                            <KeyBindsModalBody></KeyBindsModalBody>,
+                                        );
+                                    }}
+                                >
+                                    {t("settings.key_bindings")}
+                                </Button>
+                                {/* Under the same condition: the zoom binds are
+                                    the only thing the speed drives, so it has
+                                    nothing to say wherever they cannot be
+                                    bound. */}
+                                <Range
+                                    name="zoom-speed"
+                                    label={t("settings.zoom_speed")}
+                                    min={config.zoom.keyboard.minSpeed}
+                                    max={config.zoom.keyboard.maxSpeed}
+                                    step={config.zoom.keyboard.step}
+                                    value={settings.zoomSpeed}
+                                    display={`${settings.zoomSpeed.toFixed(1)}x`}
+                                    onChange={settings.setZoomSpeed}
+                                />
+                            </>
                         )}
                     </>
                 )}
@@ -147,7 +166,9 @@ export function SettingsBody() {
             <hr className={styles.divider} />
 
             <div className={styles.section}>
-                <div className={styles.sectionTitle}>{t("settings.interface")}</div>
+                <div className={styles.sectionTitle}>
+                    {t("settings.interface")}
+                </div>
                 <div className={styles.cursor}>
                     <label htmlFor="">{t("settings.cursor_mode")}</label>
                     <Button
@@ -165,7 +186,9 @@ export function SettingsBody() {
 
                 {!isTouchDevice && (
                     <div className={styles.cursor}>
-                        <label htmlFor="">{t("settings.cooldown_position")}</label>
+                        <label htmlFor="">
+                            {t("settings.cooldown_position")}
+                        </label>
                         <Button
                             onClick={() => {
                                 settings.toggleCooldownPosition();
@@ -199,7 +222,9 @@ export function SettingsBody() {
             <hr className={styles.divider} />
 
             <div className={styles.section}>
-                <div className={styles.sectionTitle}>{t("about.section_title")}</div>
+                <div className={styles.sectionTitle}>
+                    {t("about.section_title")}
+                </div>
                 <Button
                     type="secondary"
                     full

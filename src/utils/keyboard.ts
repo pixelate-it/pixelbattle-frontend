@@ -18,10 +18,14 @@ export enum KeyEventType {
     NEXT_OVERLAY,
     TOGGLE_OVERLAY_VISIBLE,
     CENTER_ON_OVERLAY,
+    /* Held, not tapped: these two run for as long as their key is down, which
+     * is why `place:key_up` has a subscriber at all and why a window that
+     * blurs mid-press has to announce a release (see the keyboard store's
+     * `releaseAll`). A latch nobody unlatches is a canvas that never stops
+     * zooming. */
+    ZOOM_IN,
+    ZOOM_OUT,
 }
-
-export const KeyEventNames = Object.keys(KeyEventType);
-export const KeyEventValues = Object.values(KeyEventType);
 
 export type PlaceKeyEvent = {
     shiftKey: boolean;
@@ -41,6 +45,8 @@ export const keyElementToUiName: Record<KeyEventType, string> = {
     [KeyEventType.NEXT_OVERLAY]: "hotkeys.next_stencil",
     [KeyEventType.TOGGLE_OVERLAY_VISIBLE]: "hotkeys.show_hide_stencils",
     [KeyEventType.CENTER_ON_OVERLAY]: "hotkeys.camera_to_the_current_stencil",
+    [KeyEventType.ZOOM_IN]: "hotkeys.zoom_in",
+    [KeyEventType.ZOOM_OUT]: "hotkeys.zoom_out",
 };
 
 export const keyElementToUiNameKeys = Object.keys(keyElementToUiName);

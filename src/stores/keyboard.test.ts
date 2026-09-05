@@ -240,4 +240,27 @@ describe("useKeyboardStore dispatch", () => {
 
         expect(fired).toHaveLength(2);
     });
+
+    /* A window that loses focus mid-press never delivers the keyup, and an
+     * action that runs *while* its key is down (zooming) only lets go on
+     * `place:key_up` - so forgetting the key silently was a canvas that kept
+     * zooming with nothing held and no key left to press to stop it. */
+    it("announces a release for every key still held when the window blurs", () => {
+        const released: PlaceKeyEvent[] = [];
+        bus.on("place:key_up", (event) => released.push(event));
+
+        useKeyboardStore.getState().addEventListeners();
+        press("KeyQ");
+        window.dispatchEvent(new Event("blur"));
+
+        expect(released).toEqual([
+            { shiftKey: false, key: KeyEventType.PUT_PIXEL },
+        ]);
+
+        // And it is genuinely released, not merely announced as one.
+        press("KeyQ");
+        expect(fired).toHaveLength(2);
+
+        useKeyboardStore.getState().removeEventListeners();
+    });
 });

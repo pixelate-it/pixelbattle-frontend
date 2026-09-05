@@ -4,6 +4,7 @@ export * from "./ColorPicker";
 export * from "./Dropdown";
 export * from "./Icon";
 export * from "./Parameter";
+export * from "./Range";
 export * from "./SelectKeyButton";
 export * from "./TextField";
 export * from "./WindowBox";

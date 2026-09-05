@@ -25,8 +25,31 @@ export type KeyboardMode = "bind-select" | "disabled" | "enabled";
 const held = new Set<string>();
 
 /* A window that loses focus mid-press never delivers the keyup - the key would
- * stay "held" forever and stop working. Alt-tabbing away is a release. */
-const releaseAll = () => held.clear();
+ * stay "held" forever and stop working. Alt-tabbing away is a release.
+ *
+ * Announced as one, too, and not merely forgotten: an action that runs *while*
+ * its key is down (zooming) latches on `place:key_down` and only lets go on
+ * `place:key_up`, so a focus change mid-press would otherwise leave the canvas
+ * zooming with nothing held and no key left to press to stop it. */
+const releaseAll = () => {
+    const { mode, keyAliases } = useKeyboardStore.getState();
+
+    if (mode === "enabled") {
+        for (const code of held) {
+            const bound = Object.entries(keyAliases).find(
+                ([, alias]) => alias === code,
+            );
+
+            if (bound)
+                bus.emit("place:key_up", {
+                    shiftKey: false,
+                    key: Number(bound[0]) as KeyEventType,
+                });
+        }
+    }
+
+    held.clear();
+};
 
 /**
  * `isTypingTarget` (in `@utils/keyboard`) is what decides this - shared with

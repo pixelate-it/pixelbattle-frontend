@@ -1,0 +1,103 @@
+/* Grid rather than two nested flex rows, so `inline` is a change of template
+   on one element instead of a different tree per layout. */
+.wrapper {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+        "label value"
+        "input input";
+    align-items: center;
+    gap: 4px 8px;
+    width: 100%;
+}
+
+.wrapper.inline {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: "label input value";
+    gap: 6px;
+
+    /* Shorter than the stacked form: three of these sit in the palette bar, and
+       the row they add is height the canvas loses. */
+    & .input {
+        height: 14px;
+    }
+
+    /* The readout is three digits at most (255, 360) and reserving that much
+       keeps the tracks the same length across all three rows, rather than the
+       R row being wider than G because its value is shorter. */
+    & .value {
+        min-width: 3ch;
+    }
+}
+
+.label {
+    grid-area: label;
+    color: var(--gray-text);
+    cursor: pointer;
+}
+
+.value {
+    grid-area: value;
+    justify-self: end;
+    /* Tabular figures so the readout does not shuffle its own width while the
+       thumb is being dragged, which drags everything beside it along. */
+    font-variant-numeric: tabular-nums;
+    color: var(--white);
+}
+
+.input {
+    --range-fill: var(--primary);
+
+    grid-area: input;
+    appearance: none;
+    width: 100%;
+    min-width: 0;
+    height: 16px;
+    background: transparent;
+    cursor: pointer;
+
+    &:disabled {
+        cursor: default;
+        opacity: 0.5;
+    }
+
+    /* WebKit and Firefox each drop the whole rule if they meet a selector they
+       do not know, so the two pseudo-elements cannot be grouped. */
+    &::-webkit-slider-runnable-track {
+        height: 4px;
+        border-radius: 2px;
+        background: var(--window-background-2);
+    }
+
+    &::-moz-range-track {
+        height: 4px;
+        border-radius: 2px;
+        background: var(--window-background-2);
+    }
+
+    &::-webkit-slider-thumb {
+        appearance: none;
+        width: 14px;
+        height: 14px;
+        /* The thumb is laid out against the track's box, so half its overhang
+           has to be taken back by hand to sit centred on a 4px track. */
+        margin-top: -5px;
+        border: 1px solid var(--white);
+        border-radius: 50%;
+        background: var(--range-fill);
+    }
+
+    &::-moz-range-thumb {
+        width: 14px;
+        height: 14px;
+        border: 1px solid var(--white);
+        border-radius: 50%;
+        background: var(--range-fill);
+    }
+
+    &:focus-visible {
+        outline: 1px solid var(--white);
+        outline-offset: 2px;
+        border-radius: 2px;
+    }
+}
