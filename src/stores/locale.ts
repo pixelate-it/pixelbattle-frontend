@@ -1,23 +1,22 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import { detectLocale, resolveKey, type Locale, type Catalog } from "@utils";
+import {
+    detectLocale,
+    resolveKey,
+    catalogLoaders,
+    type Locale,
+    type Catalog,
+} from "@utils";
 import { ClientNotificationMap } from "@utils/notificationMap";
 import { bus } from "@utils/events";
 
-// Every locale, including ru, is code-split from the pixelbattle-i18n
-// submodule and loaded the same way - dot-namespaced keys are resolved
-// against these catalogs.
-//
-// Exported (mutable) so a test can substitute a rejecting loader for one
-// locale without fighting Vite's own caching of a mocked dynamic import,
-// which does not replay a rejection the same way twice.
-export const catalogLoaders: Record<
-    Locale,
-    () => Promise<{ default: Catalog }>
-> = {
-    ru: () => import("@locales/ru.json"),
-    en: () => import("@locales/en.json")
-};
+// catalogLoaders (every locale, including ru, code-split from the
+// pixelbattle-i18n submodule) lives in @utils/i18n, discovered via
+// import.meta.glob - re-exported from there so a test can still substitute
+// a rejecting loader for one locale without fighting Vite's own caching of
+// a mocked dynamic import, which does not replay a rejection the same way
+// twice.
+export { catalogLoaders };
 
 interface LocaleState {
     locale: Locale;

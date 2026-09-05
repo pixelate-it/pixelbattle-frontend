@@ -1,13 +1,39 @@
 import ruCatalog from "@locales/ru.json";
 
-export const SUPPORTED_LOCALES = ["ru", "en"] as const;
-export type Locale = (typeof SUPPORTED_LOCALES)[number];
-
 // A locale catalog from @locales/*.json: domains nest arbitrarily deep,
 // leaves are the translated strings. $meta (date format, alias tags, etc.)
 // is not a domain and is skipped by both helpers below - string[] only
 // ever appears inside it (e.g. $meta.aliases).
 export type Catalog = { [key: string]: string | string[] | Catalog };
+
+// One entry per locale JSON file under the i18n submodule (@locales) -
+// adding a translation there is enough on its own, nothing here needs
+// touching. Loaders stay lazy (import.meta.glob's default), so a locale
+// nobody selected never ships its catalog to the client.
+const catalogModules = import.meta.glob<{ default: Catalog }>(
+    "@locales/*.json",
+);
+
+export const catalogLoaders: Record<
+    string,
+    () => Promise<{ default: Catalog }>
+> = Object.fromEntries(
+    Object.entries(catalogModules).map(([path, load]) => [
+        path.match(/([^/]+)\.json$/)![1],
+        load,
+    ]),
+);
+
+// "ru" first - it's the source language everything else is translated from
+// - then the rest alphabetically. Order only matters to the settings button
+// that cycles through SUPPORTED_LOCALES.
+export const SUPPORTED_LOCALES = Object.keys(catalogLoaders).sort((a, b) => {
+    if (a === "ru") return -1;
+    if (b === "ru") return 1;
+    return a.localeCompare(b);
+});
+
+export type Locale = string;
 
 export function resolveKey(
     catalog: Catalog | null,
