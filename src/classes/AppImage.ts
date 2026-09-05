@@ -283,6 +283,24 @@ export class AppImage extends EventTarget {
          * same reason. One dropped pixel is the cheaper failure. */
         if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
 
+        /* Out of bounds is dropped, not written. The index below is row-major,
+         * so an x past the right edge is a perfectly valid offset one row down
+         * - `(502, 5)` on a 500-wide canvas is pixel `(2, 6)` - and the write
+         * lands on somebody else's artwork instead of nowhere. Reachable
+         * whenever the store's canvas and this image have briefly disagreed:
+         * incoming socket pixels are translated through the *store's* corner
+         * (see `bootstrap/socket.events.ts`), and a resize that keeps the
+         * dimensions while moving the corner passes `imageMatchesCanvas()`.
+         * `fillRect` clamps for the same reason; refusing is the right answer
+         * here, since a single pixel has no in-bounds part to keep. */
+        if (
+            point.x < 0 ||
+            point.y < 0 ||
+            point.x >= this.size.x ||
+            point.y >= this.size.y
+        )
+            return;
+
         const data = this.buffer;
         const [r, g, b] = color.toUint8RgbArray();
         const index = (point.x + point.y * this.size.x) * 4;
