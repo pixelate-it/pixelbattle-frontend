@@ -75,9 +75,8 @@ describe("BanForm", () => {
         /* detectLocale() reads navigator.languages, which is "en-US" under
          * jsdom - so assertions would be against whatever en.json happens to
          * say. Pinned to the source language instead - dot-namespaced keys
-         * still need the real ru catalog to resolve to Russian text, since
-         * unlike the legacy dict, t() doesn't treat ru as free. */
-        useLocaleStore.setState({ locale: "ru", dict: null, catalog: ruCatalog });
+         * need the real ru catalog loaded to resolve to Russian text. */
+        useLocaleStore.setState({ locale: "ru", catalog: ruCatalog });
 
         // The form lives in a modal, and closing it is how "the ban went
         // through" is signalled - seed one so close() is observable.

@@ -5,7 +5,6 @@ import {
     ServerNotificationDetailsMap,
     ServerNotificationMap,
 } from "./notificationMap";
-import en from "../locales/en.json";
 import enCatalog from "@locales/en.json";
 import { flattenKeys } from "./i18n";
 
@@ -73,10 +72,8 @@ describe("translations", () => {
     /* These strings never appear inside a t("...") call - the card is handed a
      * key the store put there - so nothing else notices when one has no
      * English entry. Which is how a Russian "the game is open in another tab"
-     * came to sit under an English "No connection" in the same stack. Most
-     * copy has since moved to dot-namespaced keys in the pixelbattle-i18n
-     * catalog - check both that and whatever's left of the legacy dict. */
-    const dictionary = en as Record<string, string>;
+     * came to sit under an English "No connection" in the same stack. All of
+     * it now lives as dot-namespaced keys in the pixelbattle-i18n catalog. */
     const catalogKeys = new Set(flattenKeys(enCatalog));
 
     const copies = [
@@ -102,7 +99,7 @@ describe("translations", () => {
     it("has an English entry for every notification string", () => {
         const missing = copies.flatMap(([code, copy]) =>
             [copy.title, copy.message]
-                .filter((text) => !(text in dictionary) && !catalogKeys.has(text))
+                .filter((text) => !catalogKeys.has(text))
                 .map((text) => `${code}: ${text}`),
         );
 
