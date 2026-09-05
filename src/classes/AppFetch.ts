@@ -203,7 +203,9 @@ export class AppFetch {
     }
 
     public static search(query: string): Promise<ProfileSearch> {
-        return AppFetch.get<ProfileSearch>(`/users/search?q=${query}`);
+        return AppFetch.get<ProfileSearch>(
+            `/users/search?q=${encodeURIComponent(query)}`,
+        );
     }
 
     /** `point` is the pixel's own coordinate, so it may be negative. */
@@ -520,7 +522,29 @@ export class AppFetch {
         const text = await response.text();
         if (!text) return {} as T;
 
-        const data = JSON.parse(text);
+        /* A body that is not JSON at all - a proxy's HTML 502, a captive
+         * portal's login page, a gateway timeout - still has to come back as
+         * the `ErrorResponse` every caller catches. Letting `JSON.parse` throw
+         * meant the `SyntaxError` escaped *before* `processError` below, so the
+         * one moment the backend is unreachable was also the one moment nothing
+         * was said about it: callers that read `error.code` found none, and no
+         * toast was raised at all. The message is a translation key rather than
+         * the body, which at this point is somebody else's HTML. */
+        let data: unknown;
+
+        try {
+            data = JSON.parse(text);
+        } catch {
+            const error: ErrorResponse = {
+                statusCode: response.status,
+                code: "Unknown",
+                message: "notifications.try_reloading_the_page",
+            };
+
+            await AppFetch.processError(error);
+
+            throw error;
+        }
 
         if (!response.ok) {
             await AppFetch.processError(data as ErrorResponse);
@@ -575,9 +599,8 @@ export class AppFetch {
      * never race the store side of that cycle the way a static one did.
      */
     private static async processError(error: ErrorResponse) {
-        const { useLocaleStore, useNotificationsStore } = await import(
-            "@stores"
-        );
+        const { useLocaleStore, useNotificationsStore } =
+            await import("@stores");
 
         /* Copy written from the response's own details wins, so a refusal that
          * came with a deadline or a limit says what it was. It declines when
