@@ -1,5 +1,3 @@
-import ruCatalog from "@locales/ru.json";
-
 // A locale catalog from @locales/*.json: domains nest arbitrarily deep,
 // leaves are the translated strings. $meta (bcp47 tag, alias tags, etc.)
 // is not a domain and is skipped by both helpers below - string[] only
@@ -24,12 +22,21 @@ export const catalogLoaders: Record<
     ]),
 );
 
-// "ru" first - it's the source language everything else is translated from
-// - then the rest alphabetically. Order only matters to the settings button
-// that cycles through SUPPORTED_LOCALES.
+/**
+ * The language the app is written in; every other catalog is a translation of
+ * it, and its keys are the ones the code passes to `t()`.
+ *
+ * Named rather than spelled out at each site because it is a *role*, not a
+ * preference: it is what sorts first in the settings cycle, and what a locale
+ * whose own catalog will not load degrades to.
+ */
+export const SOURCE_LOCALE = "ru";
+
+// The source language first, then the rest alphabetically. Order only matters
+// to the settings button that cycles through SUPPORTED_LOCALES.
 export const SUPPORTED_LOCALES = Object.keys(catalogLoaders).sort((a, b) => {
-    if (a === "ru") return -1;
-    if (b === "ru") return 1;
+    if (a === SOURCE_LOCALE) return -1;
+    if (b === SOURCE_LOCALE) return 1;
     return a.localeCompare(b);
 });
 
@@ -74,11 +81,30 @@ export function flattenKeys(catalog: Catalog, prefix = ""): string[] {
     });
 }
 
-// Languages whose speakers are overwhelmingly more likely to understand
-// Russian than English - default them to "ru" instead of the "en" fallback.
-// The alias list (currently be, uk) lives in ru.json's $meta over there
-// rather than here, so it's maintained alongside the language it describes.
-const RUSSIAN_SPHERE = new Set(["ru", ...ruCatalog.$meta.aliases]);
+/**
+ * Languages whose speakers are overwhelmingly more likely to understand Russian
+ * than English - defaulted to "ru" instead of the fallback below.
+ *
+ * The list's home is ru.json's `$meta.aliases`, alongside the language it
+ * describes; this is a copy, kept honest by `i18n.test.ts`, which asserts the
+ * two agree. Reading it from the catalog directly is what a static
+ * `import ru.json` was doing, and a module that is also one of the lazy
+ * `catalogLoaders` cannot be half-imported: Rollup inlines it whole into the
+ * eager chunk, so 36 kB of Russian shipped to every visitor - including the
+ * ones reading in English, who then downloaded their own catalog on top of it.
+ */
+export const RUSSIAN_SPHERE = new Set([SOURCE_LOCALE, "be", "uk"]);
+
+/**
+ * The locale for a browser that asked for nothing this build has.
+ *
+ * Not the literal "en" it used to be: locales are discovered from the submodule
+ * now, so a set without an `en.json` would name a locale with no loader, and
+ * `catalogLoaders[locale]()` throws `TypeError: not a function` before anything
+ * has a catalog at all.
+ */
+const FALLBACK_LOCALE =
+    (SUPPORTED_LOCALES.includes("en") ? "en" : SUPPORTED_LOCALES[0]) ?? "en";
 
 export function detectLocale(): Locale {
     const candidates = navigator.languages?.length
@@ -88,9 +114,18 @@ export function detectLocale(): Locale {
     for (const tag of candidates) {
         const primary = tag.toLowerCase().split("-")[0];
 
-        if (RUSSIAN_SPHERE.has(primary)) return "ru";
+        /* Discovery first, aliases second. The alias table is what to do with a
+         * language that has *no* catalog - tested ahead of the discovered set,
+         * it would swallow the moment one is added, and a Belarusian or
+         * Ukrainian translation would ship, appear in the settings cycle, and
+         * never be picked automatically for the audience it was written for. */
         if (SUPPORTED_LOCALES.includes(primary)) return primary;
+        if (
+            RUSSIAN_SPHERE.has(primary) &&
+            SUPPORTED_LOCALES.includes(SOURCE_LOCALE)
+        )
+            return SOURCE_LOCALE;
     }
 
-    return "en";
+    return FALLBACK_LOCALE;
 }

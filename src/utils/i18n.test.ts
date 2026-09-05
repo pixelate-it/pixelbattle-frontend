@@ -1,12 +1,18 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { detectLocale, resolveKey, flattenKeys, type Catalog } from "./i18n";
+import {
+    detectLocale,
+    resolveKey,
+    flattenKeys,
+    RUSSIAN_SPHERE,
+    type Catalog,
+} from "./i18n";
 import ru from "@locales/ru.json";
 import en from "@locales/en.json";
 
 function stubLanguages(languages: string[]) {
     vi.stubGlobal("navigator", {
         languages,
-        language: languages[0]
+        language: languages[0],
     });
 }
 
@@ -53,7 +59,7 @@ describe("detectLocale", () => {
 
 describe("resolveKey", () => {
     const catalog: Catalog = {
-        about: { section_title: "О проекте" }
+        about: { section_title: "О проекте" },
     };
 
     it("resolves a dot-namespaced path to its leaf string", () => {
@@ -74,6 +80,16 @@ describe("resolveKey", () => {
 });
 
 describe("locale catalogs (@locales)", () => {
+    /* RUSSIAN_SPHERE is a copy of ru.json's $meta.aliases - reading the catalog
+     * directly would pull all 36 kB of it into the eager bundle, since Rollup
+     * inlines a module that is both statically and dynamically imported. The
+     * copy is only safe while this holds. */
+    it("keep RUSSIAN_SPHERE in step with ru.json's $meta.aliases", () => {
+        expect([...RUSSIAN_SPHERE].sort()).toEqual(
+            ["ru", ...ru.$meta.aliases].sort(),
+        );
+    });
+
     it("keep the same set of dot-paths across ru and en", () => {
         const ruKeys = flattenKeys(ru).sort();
         const enKeys = flattenKeys(en).sort();
