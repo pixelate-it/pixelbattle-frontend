@@ -47,7 +47,7 @@ export function Stats({ userId }: StatsProps) {
     if (failed) return null;
 
     if (!stats) {
-        return <div className={styles.empty}>{t("Загрузка...")}</div>;
+        return <div className={styles.empty}>{t("common.loading")}</div>;
     }
 
     const { lifetime, seasons } = stats;
@@ -55,7 +55,7 @@ export function Stats({ userId }: StatsProps) {
     if (!lifetime.seasons && !seasons.length && !lifetime.achievements.length) {
         return (
             <div className={styles.empty}>
-                {t("Ещё не участвовал ни в одном завершённом сезоне")}
+                {t("profile.has_not_taken_part_in_a_finished_season_yet")}
             </div>
         );
     }
@@ -66,9 +66,9 @@ export function Stats({ userId }: StatsProps) {
         <div className={styles.wrapper}>
             <div className={styles.totals}>
                 {[
-                    [t("Поставлено"), lifetime.placed],
-                    [t("Осталось"), lifetime.survived],
-                    [t("Сезонов"), lifetime.seasons],
+                    [t("profile.placed"), lifetime.placed],
+                    [t("profile.survived"), lifetime.survived],
+                    [t("profile.seasons"), lifetime.seasons],
                 ].map(([label, value]) => (
                     <div className={styles.total} key={label}>
                         <div className={styles.value}>
@@ -86,7 +86,7 @@ export function Stats({ userId }: StatsProps) {
                     {shown.map((season) => (
                         <div className={styles.season} key={season.game}>
                             <div className={styles.name}>
-                                {season.name ?? t("Сезон")}
+                                {season.name ?? t("profile.season")}
                                 {season.endedAt !== null && (
                                     <span className={styles.date}>
                                         {formatDate(season.endedAt, locale)}
@@ -94,8 +94,8 @@ export function Stats({ userId }: StatsProps) {
                                 )}
                             </div>
                             <div className={styles.numbers}>
-                                <span title={t("Место")}>#{season.rank}</span>
-                                <span title={t("Поставлено")}>
+                                <span title={t("profile.rank")}>#{season.rank}</span>
+                                <span title={t("profile.placed")}>
                                     {season.placed.toLocaleString(
                                         dateLocale(locale),
                                     )}
@@ -113,8 +113,8 @@ export function Stats({ userId }: StatsProps) {
                     onClick={() => setExpanded((prev) => !prev)}
                 >
                     {expanded
-                        ? t("Свернуть")
-                        : t("Ещё {{count}}", {
+                        ? t("profile.show_less")
+                        : t("profile.count_more", {
                               count: String(seasons.length - VISIBLE_SEASONS),
                           })}
                 </button>

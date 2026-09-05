@@ -38,8 +38,8 @@ export function Members({ tag, isOwner, onChange }: MembersProps) {
         try {
             await AppFetch.kickTagMember(tag.id, member.id);
             notify({
-                title: t("Теги"),
-                message: t("{{name}} исключён", { name: member.username }),
+                title: t("common.tags"),
+                message: t("tags.name_was_kicked", { name: member.username }),
                 type: "success",
             });
             await load();
@@ -57,8 +57,8 @@ export function Members({ tag, isOwner, onChange }: MembersProps) {
         try {
             await AppFetch.transferTag(tag.id, member.id);
             notify({
-                title: t("Теги"),
-                message: t("{{name}} теперь владелец", {
+                title: t("common.tags"),
+                message: t("tags.name_is_now_the_owner", {
                     name: member.username,
                 }),
                 type: "success",
@@ -76,19 +76,19 @@ export function Members({ tag, isOwner, onChange }: MembersProps) {
        cannot undo - only the new owner can hand it back. */
     const confirmTransfer = (member: TagMember) =>
         openModal(
-            t("Передача тега"),
+            t("tags.transfer_tag"),
             <ConfirmDialog
-                message="{{name}} станет владельцем тега, а вы — обычным участником. Вернуть его сможет только новый владелец."
+                message="tags.name_becomes_the_tags_owner_and_you_become_an_ordi"
                 values={{ name: member.username }}
-                confirmLabel="Передать"
+                confirmLabel="tags.transfer"
                 onConfirm={() => void transfer(member)}
             />,
         );
 
-    if (!members) return <p className={styles.state}>{t("Загрузка...")}</p>;
+    if (!members) return <p className={styles.state}>{t("common.loading")}</p>;
 
     if (members.length === 0) {
-        return <p className={styles.state}>{t("Пока никого нет")}</p>;
+        return <p className={styles.state}>{t("tags.nobody_here_yet")}</p>;
     }
 
     return (
@@ -107,7 +107,7 @@ export function Members({ tag, isOwner, onChange }: MembersProps) {
                     </button>
 
                     {member.id === tag.owner ? (
-                        <span className={styles.owner}>{t("Владелец")}</span>
+                        <span className={styles.owner}>{t("tags.owner")}</span>
                     ) : isOwner ? (
                         /* Both owner actions live on the row rather than in
                            Settings: this is where the people are, and handing
@@ -119,7 +119,7 @@ export function Members({ tag, isOwner, onChange }: MembersProps) {
                                 disabled={busy === member.id}
                                 onClick={() => confirmTransfer(member)}
                             >
-                                {t("Передать")}
+                                {t("tags.transfer")}
                             </button>
                             <button
                                 type="button"
@@ -127,7 +127,7 @@ export function Members({ tag, isOwner, onChange }: MembersProps) {
                                 disabled={busy === member.id}
                                 onClick={() => void kick(member)}
                             >
-                                {t("Исключить")}
+                                {t("tags.kick")}
                             </button>
                         </span>
                     ) : null}

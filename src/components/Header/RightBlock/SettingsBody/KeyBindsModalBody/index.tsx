@@ -54,7 +54,7 @@ export const KeyBindsModalBody = () => {
                 }}
                 type="danger"
             >
-                {t("Очистить")}
+                {t("hotkeys.clear")}
             </Button>
         </div>
     );

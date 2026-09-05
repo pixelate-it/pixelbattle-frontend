@@ -82,7 +82,7 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
          * present is the live canvas rather than a rendered frame. Clamping it
          * onto the timeline instead - which is what used to happen - showed
          * exactly what the player was already looking at, but dressed as
-         * history: a timestamp where "Сейчас" belongs, and a button offering to
+         * history: a timestamp where "common.now" belongs, and a button offering to
          * take them back to the present they had never left. */
         if (shared >= to) {
             clearHistoryUrl();
@@ -193,7 +193,7 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
 
     return (
         <WindowBox
-            title={t("Утилиты")}
+            title={t("utilities.tools")}
             onToggle={onToggle}
             defaultOpen={shared !== null}
         >
@@ -214,12 +214,12 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
                         }`}
                         title={
                             travel.active
-                                ? t("Недоступно при просмотре истории")
+                                ? t("utilities.not_available_while_viewing_history")
                                 : undefined
                         }
                     >
                         <Icon icon="heat" />
-                        {t("Тепловая карта")}
+                        {t("utilities.heatmap")}
                     </span>
                 </Checkbox>
 
@@ -230,20 +230,20 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
                 >
                     <span className={styles.toggle}>
                         <Icon icon="lock" />
-                        {t("Закрепить позицию холста")}
+                        {t("common.lock_canvas_position")}
                     </span>
                 </Checkbox>
 
                 <hr className={styles.divider} />
 
-                <span className={styles.section}>{t("История")}</span>
+                <span className={styles.section}>{t("utilities.history")}</span>
 
                 {!started ? (
-                    <p className={styles.hint}>{t("Сезон ещё не начался")}</p>
+                    <p className={styles.hint}>{t("common.the_season_hasnt_started_yet")}</p>
                 ) : (
                     <>
                         <output className={styles.readout}>
-                            {travel.active ? stamp(travel.at) : t("Сейчас")}
+                            {travel.active ? stamp(travel.at) : t("common.now")}
                             {travel.isLoading && (
                                 <span className={styles.loading}>…</span>
                             )}
@@ -256,8 +256,8 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
                             <button
                                 type="button"
                                 className={styles.step}
-                                aria-label={t("На минуту назад")}
-                                title={t("На минуту назад")}
+                                aria-label={t("utilities.a_minute_back")}
+                                title={t("utilities.a_minute_back")}
                                 onPointerDown={() => startRepeat(-STEP_MS)}
                                 onPointerUp={stopRepeat}
                                 onPointerLeave={stopRepeat}
@@ -278,8 +278,8 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
                                  * themselves on hover and these two - the ones
                                  * that actually change the date - said nothing
                                  * at all. */
-                                title={t("История")}
-                                aria-label={t("История")}
+                                title={t("utilities.history")}
+                                aria-label={t("utilities.history")}
                                 /* A notch is a minute, which is the resolution
                                  * a season-wide slider cannot offer by drag. */
                                 onWheel={(event) => {
@@ -302,8 +302,8 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
                             <button
                                 type="button"
                                 className={styles.step}
-                                aria-label={t("На минуту вперёд")}
-                                title={t("На минуту вперёд")}
+                                aria-label={t("utilities.a_minute_forward")}
+                                title={t("utilities.a_minute_forward")}
                                 onPointerDown={() => startRepeat(STEP_MS)}
                                 onPointerUp={stopRepeat}
                                 onPointerLeave={stopRepeat}
@@ -316,7 +316,7 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
                         <div className={styles.ends}>
                             <span>{stamp(from)}</span>
                             <span>
-                                {travel.active ? stamp(to) : t("Сейчас")}
+                                {travel.active ? stamp(to) : t("common.now")}
                             </span>
                         </div>
 
@@ -326,8 +326,8 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
                         <input
                             type="datetime-local"
                             className={styles.moment}
-                            title={t("Точное время")}
-                            aria-label={t("Точное время")}
+                            title={t("utilities.exact_time")}
+                            aria-label={t("utilities.exact_time")}
                             min={toDateTimeInput(from)}
                             max={toDateTimeInput(to)}
                             value={toDateTimeInput(
@@ -344,7 +344,7 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
 
                         {travel.error && (
                             <p className={styles.error}>
-                                {t("Не удалось загрузить")}
+                                {t("utilities.couldnt_load")}
                             </p>
                         )}
 
@@ -354,13 +354,13 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
                                     so say so rather than let the canvas look
                                     frozen. */}
                                 <p className={styles.hint}>
-                                    {t("Новые пиксели не показываются")}
+                                    {t("utilities.new_pixels_arent_shown_while_viewing_history")}
                                 </p>
                                 <Button
                                     onClick={() => void travel.close()}
                                     full
                                 >
-                                    {t("Вернуться в настоящее")}
+                                    {t("utilities.back_to_the_present")}
                                 </Button>
                             </>
                         )}

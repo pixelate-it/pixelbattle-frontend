@@ -37,7 +37,7 @@ export function SettingsBody() {
     return (
         <div className={styles.wrapper}>
             <div className={styles.section}>
-                <div className={styles.sectionTitle}>{t("Соединение")}</div>
+                <div className={styles.sectionTitle}>{t("settings.connection")}</div>
                 <div className={styles.params}>
                     <Parameter
                         value={`${Math.round(lastRTT)}ms`}
@@ -57,7 +57,7 @@ export function SettingsBody() {
             <hr className={styles.divider} />
 
             <div className={styles.section}>
-                <div className={styles.sectionTitle}>{t("Управление")}</div>
+                <div className={styles.sectionTitle}>{t("settings.controls")}</div>
                 {isTouchDevice ? (
                     <>
                         <Checkbox
@@ -65,13 +65,13 @@ export function SettingsBody() {
                             onChange={() => settings.toggleLongPressPicker()}
                             syncValue={settings.longPressPicker.enabled}
                         >
-                            {t("Пипетка при долгом нажатии")}
+                            {t("settings.long_press_eyedropper")}
                         </Checkbox>
                         {settings.longPressPicker.enabled && (
                             <div className={styles.cursor}>
-                                <label htmlFor="">{t("Задержка (мс)")}</label>
+                                <label htmlFor="">{t("settings.delay_ms")}</label>
                                 <TextField
-                                    placeholder={t("мс")}
+                                    placeholder={t("common.ms")}
                                     type="number"
                                     min={durationBounds.min}
                                     max={durationBounds.max}
@@ -116,7 +116,7 @@ export function SettingsBody() {
                             }}
                             syncValue={keyboard.mode !== "disabled"}
                         >
-                            {t("Функция горячих клавиш")}
+                            {t("settings.hotkeys")}
                         </Checkbox>
                         {/* Any mode but "disabled". Testing for "enabled" alone
                             meant a binding left half-made - the picker opened, then
@@ -132,12 +132,12 @@ export function SettingsBody() {
                                 full
                                 onClick={() => {
                                     modal.open(
-                                        "Настройки горячих клавиш",
+                                        "settings.hotkey_settings",
                                         <KeyBindsModalBody></KeyBindsModalBody>,
                                     );
                                 }}
                             >
-                                {t("Привязка клавиш")}
+                                {t("settings.key_bindings")}
                             </Button>
                         )}
                     </>
@@ -147,39 +147,39 @@ export function SettingsBody() {
             <hr className={styles.divider} />
 
             <div className={styles.section}>
-                <div className={styles.sectionTitle}>{t("Интерфейс")}</div>
+                <div className={styles.sectionTitle}>{t("settings.interface")}</div>
                 <div className={styles.cursor}>
-                    <label htmlFor="">{t("Режимы курсора")}</label>
+                    <label htmlFor="">{t("settings.cursor_mode")}</label>
                     <Button
                         onClick={() => {
                             settings.toggleSmoothing();
                         }}
                     >
                         {settings.cursorMode === "visible"
-                            ? t("Виден")
+                            ? t("common.visible")
                             : settings.cursorMode === "smooth-visible"
-                              ? t("Плавный")
-                              : t("Скрыт")}
+                              ? t("settings.smooth")
+                              : t("settings.hidden")}
                     </Button>
                 </div>
 
                 {!isTouchDevice && (
                     <div className={styles.cursor}>
-                        <label htmlFor="">{t("Позиция кулдауна")}</label>
+                        <label htmlFor="">{t("settings.cooldown_position")}</label>
                         <Button
                             onClick={() => {
                                 settings.toggleCooldownPosition();
                             }}
                         >
                             {settings.cooldownPosition === "bottom"
-                                ? t("Снизу")
-                                : t("У курсора")}
+                                ? t("settings.bottom")
+                                : t("settings.at_cursor")}
                         </Button>
                     </div>
                 )}
 
                 <div className={styles.cursor}>
-                    <label htmlFor="">{t("Язык")}</label>
+                    <label htmlFor="">{t("settings.language")}</label>
                     <Button
                         onClick={() => {
                             const next =

@@ -11,10 +11,10 @@ import styles from "./index.module.css";
  * that are neither Running nor Ended differ in the tooltip alone, which is
  * where the distinction is actually worth reading. */
 const STATUS_LABELS: Record<GameStatus, string> = {
-    [GameStatus.Scheduled]: "Сезон ещё не начался",
-    [GameStatus.Running]: "Сезон идёт",
-    [GameStatus.Ended]: "Сезон завершён",
-    [GameStatus.Cancelled]: "Сезон отменён",
+    [GameStatus.Scheduled]: "common.the_season_hasnt_started_yet",
+    [GameStatus.Running]: "header.the_season_is_running",
+    [GameStatus.Ended]: "header.the_season_is_over",
+    [GameStatus.Cancelled]: "header.the_season_was_cancelled",
 };
 
 /**
@@ -26,7 +26,7 @@ const MEDIA_LABELS: Record<string, string> = {
     youtube: "YouTube",
     discord: "Discord",
     github: "GitHub",
-    help: "Помощь",
+    help: "header.help",
 };
 
 export function UniversalName() {
@@ -63,7 +63,7 @@ export function UniversalName() {
     return (
         <Dropdown
             name={
-                <div className={styles.name_wrapper} title={t("Об игре")}>
+                <div className={styles.name_wrapper} title={t("header.about_the_game")}>
                     {isActive && (
                         <div
                             title={t(statusLabel)}
@@ -84,10 +84,10 @@ export function UniversalName() {
                         <div
                             title={t(
                                 live
-                                    ? "Онлайн"
+                                    ? "common.online"
                                     : connecting
-                                      ? "Подключение…"
-                                      : "Нет соединения",
+                                      ? "header.connecting"
+                                      : "header.no_connection",
                             )}
                             className={styles.online}
                         >
@@ -111,17 +111,17 @@ export function UniversalName() {
                 <>
                     <div className={styles.params}>
                         <Parameter
-                            label={t("Кулдаун")}
-                            value={info.info!.cooldown + t("мс")}
+                            label={t("header.cooldown")}
+                            value={info.info!.cooldown + t("common.ms")}
                         />
                         <Parameter
-                            label={t("Размер")}
+                            label={t("header.size")}
                             value={
                                 place.image!.size.x + "x" + place.image!.size.y
                             }
                         />
                         {/* <Parameter
-                            label="Онлайн"
+                            label="common.online"
                             value={info.info!.online.toString()}
                         /> */}
                     </div>

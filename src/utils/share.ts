@@ -21,8 +21,8 @@ export async function copyPixelLink(render: Coordinate, corner: Corner) {
 
     await copyText(
         viewParamsUrl({ ...point, zoom }, window.location),
-        "Ссылка скопирована",
-        "Она откроет холст на этом пикселе",
+        "notifications.link_copied",
+        "notifications.it_opens_the_canvas_on_this_pixel",
     );
 }
 
@@ -40,8 +40,8 @@ export async function copyText(value: string, title: string, message: string) {
     } catch {
         bus.emit("ui:notify", {
             type: "error",
-            title: "Не удалось скопировать",
-            message: "Ваш браузер не поддерживает работу c буфером обмена",
+            title: "notifications.couldnt_copy",
+            message: "notifications.your_browser_doesnt_support_clipboard_access",
         });
     }
 }

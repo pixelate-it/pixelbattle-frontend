@@ -113,11 +113,11 @@ export function FlaggedPlayers() {
     const describeViolation = (entry: FlaggedEntry) =>
         [
             entry.sprt.reclaimRate === "suspicious" &&
-                t("часто забирает пиксели обратно ({{count}} раз)", {
+                t("admin.often_takes_pixels_back_count_times", {
                     count: String(entry.reclaimCount),
                 }),
             entry.sprt.runRate === "suspicious" &&
-                t("почти не повторяет цвет ({{count}} разных)", {
+                t("admin.rarely_repeats_a_color_count_distinct", {
                     count: String(entry.distinctColors),
                 }),
         ]
@@ -126,31 +126,31 @@ export function FlaggedPlayers() {
 
     return (
         <section className={styles.card}>
-            <h2 className={styles.subtitle}>{t("Флагнутые игроки")}</h2>
+            <h2 className={styles.subtitle}>{t("admin.flagged_players")}</h2>
             <p className={styles.muted}>
                 {t(
-                    "Статистические сигналы, не приговор - см. профиль игрока для подробностей.",
+                    "admin.statistical_signals_not_a_verdict_see_the_players",
                 )}
             </p>
 
             {failed && (
                 <p className={styles.error}>
-                    {t("Не удалось загрузить список")}
+                    {t("admin.couldnt_load_the_list")}
                 </p>
             )}
 
             {!failed && !data && (
-                <p className={styles.muted}>{t("Загрузка...")}</p>
+                <p className={styles.muted}>{t("common.loading")}</p>
             )}
 
             {data && !data.running && (
                 <p className={styles.muted}>
-                    {t("Сезон сейчас не идёт - смотреть пока нечего")}
+                    {t("admin.the_season_isnt_running_right_now_theres_nothing_t")}
                 </p>
             )}
 
             {data && data.running && data.entries.length === 0 && (
-                <p className={styles.muted}>{t("Пока никого")}</p>
+                <p className={styles.muted}>{t("admin.nobody_yet")}</p>
             )}
 
             {data && data.entries.length > 0 && (
@@ -181,7 +181,7 @@ export function FlaggedPlayers() {
                         onClick={() => step(-1)}
                         disabled={page === 0 || loading}
                     >
-                        {t("Назад")}
+                        {t("admin.back")}
                     </Button>
 
                     <form
@@ -192,7 +192,7 @@ export function FlaggedPlayers() {
                             gap: "0.5em",
                         }}
                     >
-                        <span className={styles.muted}>{t("Стр.")}</span>
+                        <span className={styles.muted}>{t("admin.page")}</span>
                         <TextField
                             type="number"
                             placeholder="1"
@@ -202,7 +202,7 @@ export function FlaggedPlayers() {
                             max={totalPages}
                         />
                         <span className={styles.muted}>
-                            {t("из {{total}}", { total: String(totalPages) })}
+                            {t("admin.of_total", { total: String(totalPages) })}
                         </span>
                     </form>
 
@@ -210,7 +210,7 @@ export function FlaggedPlayers() {
                         onClick={() => step(1)}
                         disabled={page + 1 >= totalPages || loading}
                     >
-                        {t("Вперёд")}
+                        {t("admin.next")}
                     </Button>
                 </div>
             )}

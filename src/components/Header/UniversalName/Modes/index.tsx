@@ -44,7 +44,7 @@ export function Modes() {
 
     return (
         <div className={styles.modes}>
-            <p className={styles.title}>{t("Режимы сезона")}</p>
+            <p className={styles.title}>{t("modes.season_modes")}</p>
 
             {states.map((mode) => {
                 const manifest = modes.manifest(mode.id);
@@ -121,7 +121,7 @@ function describe(
 
         const left = Math.max(0, inflation.shrinkAt - now);
 
-        return `${held} · ${t("сжатие через")} ${countdown(left)}`;
+        return `${held} · ${t("modes.shrinks_in")} ${countdown(left)}`;
     }
 
     const infection = mode.infection;
@@ -133,7 +133,7 @@ function describe(
            negative reads as a bug rather than as "any second now". */
         const left = Math.max(0, infection.respawnAt - now);
 
-        return `${t("вспышка через")} ${countdown(left)}`;
+        return `${t("modes.outbreak_in")} ${countdown(left)}`;
     }
 
     if (!infection.infected) return null;

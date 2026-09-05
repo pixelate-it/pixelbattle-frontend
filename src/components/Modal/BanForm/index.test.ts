@@ -4,6 +4,7 @@ import { act } from "preact/test-utils";
 import { AppFetch } from "@classes";
 import { useLocaleStore, useModalStore } from "@stores";
 import { BanForm } from "./index";
+import ruCatalog from "@locales/ru.json";
 
 /* JSX would make this a .tsx, which the suite's `src/**\/*.test.ts` glob does
  * not pick up - so the tree is built with h() instead. */
@@ -73,8 +74,10 @@ describe("BanForm", () => {
 
         /* detectLocale() reads navigator.languages, which is "en-US" under
          * jsdom - so assertions would be against whatever en.json happens to
-         * say. Pinned to the source language, where t() returns the key. */
-        useLocaleStore.setState({ locale: "ru", dict: null });
+         * say. Pinned to the source language instead - dot-namespaced keys
+         * still need the real ru catalog to resolve to Russian text, since
+         * unlike the legacy dict, t() doesn't treat ru as free. */
+        useLocaleStore.setState({ locale: "ru", dict: null, catalog: ruCatalog });
 
         // The form lives in a modal, and closing it is how "the ban went
         // through" is signalled - seed one so close() is observable.

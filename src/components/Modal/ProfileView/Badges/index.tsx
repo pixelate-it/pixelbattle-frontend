@@ -10,10 +10,10 @@ const iconUrl = (badge: BadgeIdentifier) =>
     `/images/badges/${badge.toLowerCase()}.svg`;
 
 const LABELS: Record<BadgeIdentifier, string> = {
-    DEVELOPER: "разработчик",
-    MODERATOR: "модератор",
-    SPONSOR: "спонсор",
-    ACTIVE: "активный игрок",
+    DEVELOPER: "profile.developer",
+    MODERATOR: "profile.moderator",
+    SPONSOR: "profile.sponsor",
+    ACTIVE: "profile.active_player",
 };
 
 interface BadgesProps {

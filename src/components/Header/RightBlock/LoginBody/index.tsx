@@ -27,40 +27,40 @@ export function LoginBody() {
 
     return (
         <div class={styles.wrapper}>
-            {t("Для начала...")}
+            {t("auth.before_we_begin")}
             <div class={styles.checkboxes}>
                 <Checkbox
                     name="terms"
                     onChange={(val) => updateAgreement("terms", val)}
                 >
-                    {t("Я согласен с")}{" "}
+                    {t("auth.i_agree_to_the")}{" "}
                     <a
                         href={config.media.help[0] + "/legal/privacy"}
                         target="_blank"
                     >
-                        {t("Политикой конфиденциальности")}
+                        {t("auth.privacy_policy")}
                     </a>{" "}
-                    {t("и")}{" "}
+                    {t("auth.and")}{" "}
                     <a
                         href={config.media.help[0] + "/legal/terms"}
                         target="_blank"
                     >
-                        {t("Условиями использования")}
+                        {t("auth.terms_of_use")}
                     </a>
                 </Checkbox>
                 <Checkbox
                     name="rules"
                     onChange={(val) => updateAgreement("rules", val)}
                 >
-                    {t("Я согласен с")}{" "}
+                    {t("auth.i_agree_to_the")}{" "}
                     <a href={config.media.help[0] + "/rules"} target="_blank">
-                        {t("Правилами PixelBattle")}
+                        {t("auth.pixelbattle_rules")}
                     </a>
                 </Checkbox>
             </div>
 
             <Button href="/login" disabled={!isAllowed}>
-                {t("Войти")}
+                {t("auth.log_in")}
             </Button>
         </div>
     );

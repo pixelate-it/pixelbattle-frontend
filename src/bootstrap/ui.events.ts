@@ -64,7 +64,7 @@ bus.on("ui:profile_pick", async (point) => {
                 /* Static: the card already names the mode, in the mode's own
                    color. Putting the name in the title too made it the only
                    thing on screen said twice. */
-                "Описание режима",
+                "notifications.about_this_mode",
                 h(ModeView, {
                     id: pixel.system.id,
                     name: pixel.system.name,
@@ -78,7 +78,7 @@ bus.on("ui:profile_pick", async (point) => {
             useModalStore
                 .getState()
                 .open(
-                    "Профиль",
+                    "header.profile",
                     h(ProfileView, { profile: Promise.resolve(null) }),
                 );
             return;

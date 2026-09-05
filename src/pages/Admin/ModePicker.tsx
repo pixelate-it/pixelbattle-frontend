@@ -213,7 +213,7 @@ export function ModeFields({
                                     placeholder(
                                         field,
                                         manifest.defaults[name],
-                                    ) ?? (required ? t("обязательно") : "")
+                                    ) ?? (required ? t("admin.required") : "")
                                 }
                                 value={draft[name] ?? ""}
                                 onInput={(value: string) =>

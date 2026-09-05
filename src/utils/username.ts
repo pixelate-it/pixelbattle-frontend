@@ -12,15 +12,15 @@ export const USERNAME_MAX_LENGTH = 16;
  */
 export function validateUsername(value: string): string | null {
     if (value.length < USERNAME_MIN_LENGTH) {
-        return "Минимум 3 символа";
+        return "profile.at_least_3_characters";
     }
 
     if (value.length > USERNAME_MAX_LENGTH) {
-        return "Максимум 16 символов";
+        return "profile.at_most_16_characters";
     }
 
     if (!USERNAME_PATTERN.test(value)) {
-        return "Только латиница, цифры, точка, дефис и подчёркивание";
+        return "profile.latin_letters_digits_dot_dash_and_underscore_only";
     }
 
     return null;

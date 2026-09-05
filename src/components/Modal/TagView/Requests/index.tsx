@@ -39,22 +39,22 @@ export function Requests({ tag, onChange }: RequestsProps) {
                 );
 
                 notify({
-                    title: t("Теги"),
+                    title: t("common.tags"),
                     /* The request resolves either way, but the applicant may
                        have joined elsewhere in the meantime - saying "accepted"
                        when nobody arrived would be a lie. */
                     message: joined
-                        ? t("{{name}} принят", {
+                        ? t("tags.name_was_accepted", {
                               name: request.user?.username ?? "",
                           })
-                        : t("Игрок уже состоит в другом теге"),
+                        : t("tags.that_player_already_belongs_to_another_tag"),
                     type: joined ? "success" : "error",
                 });
             } else {
                 await AppFetch.rejectTagRequest(tag.id, request.id);
                 notify({
-                    title: t("Теги"),
-                    message: t("Заявка отклонена"),
+                    title: t("common.tags"),
+                    message: t("tags.request_rejected"),
                     type: "success",
                 });
             }
@@ -69,10 +69,10 @@ export function Requests({ tag, onChange }: RequestsProps) {
         }
     };
 
-    if (!requests) return <p className={styles.state}>{t("Загрузка...")}</p>;
+    if (!requests) return <p className={styles.state}>{t("common.loading")}</p>;
 
     if (requests.length === 0) {
-        return <p className={styles.state}>{t("Нет заявок")}</p>;
+        return <p className={styles.state}>{t("tags.no_pending_requests")}</p>;
     }
 
     return (
@@ -81,7 +81,7 @@ export function Requests({ tag, onChange }: RequestsProps) {
                 <li key={request.id} className={styles.row}>
                     <div className={styles.who}>
                         <span className={styles.name}>
-                            {request.user?.username ?? t("Неизвестный игрок")}
+                            {request.user?.username ?? t("tags.unknown_player")}
                         </span>
                         <time
                             className={styles.when}
@@ -98,7 +98,7 @@ export function Requests({ tag, onChange }: RequestsProps) {
                             disabled={busy === request.id}
                             onClick={() => void resolve(request, true)}
                         >
-                            {t("Принять")}
+                            {t("tags.accept")}
                         </button>
                         <button
                             type="button"
@@ -106,7 +106,7 @@ export function Requests({ tag, onChange }: RequestsProps) {
                             disabled={busy === request.id}
                             onClick={() => void resolve(request, false)}
                         >
-                            {t("Отклонить")}
+                            {t("tags.reject")}
                         </button>
                     </div>
                 </li>

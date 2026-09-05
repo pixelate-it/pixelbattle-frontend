@@ -20,7 +20,7 @@ export interface PlaceState {
      * Most callers are "the canvas may have changed" signals and have nothing
      * to do with the answer. Leaving time travel does: it is the one caller
      * for which a snapshot that never landed leaves a *wrong* canvas on
-     * screen - the past, under a readout saying "Сейчас" - rather than merely
+     * screen - the past, under a readout saying "common.now" - rather than merely
      * a stale one.
      */
     fetchImage: () => Promise<boolean>;

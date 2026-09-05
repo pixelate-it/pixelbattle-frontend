@@ -67,8 +67,8 @@ export function ModeView({ id, name, accent }: ModeViewProps) {
 
             notify({
                 type: "success",
-                title: t("Режим откачен"),
-                message: t("Пикселей возвращено: ") + reverted,
+                title: t("modes.mode_reverted"),
+                message: t("modes.pixels_put_back") + reverted,
             });
         } catch {
             /* AppFetch already reported it. */
@@ -102,7 +102,7 @@ export function ModeView({ id, name, accent }: ModeViewProps) {
                     <div className={styles.name}>
                         {t(manifest?.name ?? name)}
                     </div>
-                    <div className={styles.kind}>{t("режим сезона")}</div>
+                    <div className={styles.kind}>{t("modes.season_mode")}</div>
                 </div>
             </div>
 
@@ -110,15 +110,15 @@ export function ModeView({ id, name, accent }: ModeViewProps) {
                 {manifest
                     ? t(manifest.description)
                     : loading
-                      ? t("Загрузка...")
+                      ? t("common.loading")
                       : t(
-                            "Этот пиксель поставил игровой режим, а не игрок. Описание недоступно.",
+                            "modes.a_game_mode_placed_this_pixel_not_a_player_no_desc",
                         )}
             </p>
 
             <p className={styles.note}>
                 {t(
-                    "Пиксели режима не принадлежат никому из игроков и не идут в статистику. Их можно закрашивать как обычные.",
+                    "modes.a_modes_pixels_belong_to_no_player_and_count_towar",
                 )}
             </p>
 
@@ -126,11 +126,11 @@ export function ModeView({ id, name, accent }: ModeViewProps) {
                 <>
                     <p className={styles.note}>
                         {t(
-                            "Откат остановит режим и вернёт то, что он закрасил — настолько далеко, насколько хватает записи. Всё, до чего откат не дотянулся, останется на холсте ничьим.",
+                            "modes.reverting_stops_the_mode_and_puts_back_what_it_pai",
                         )}
                     </p>
                     <Button type="danger" onClick={revert}>
-                        {t("Откатить режим")}
+                        {t("modes.revert_this_mode")}
                     </Button>
                 </>
             )}

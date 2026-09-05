@@ -29,18 +29,18 @@ export type PlaceKeyEvent = {
 };
 
 export const keyElementToUiName: Record<KeyEventType, string> = {
-    [KeyEventType.PUT_PIXEL]: "Установить пиксель",
-    [KeyEventType.COLOR_PICK]: "Добавить цвет пикселя",
-    [KeyEventType.PROFILE_PICK]: "Открыть профиль по пикселю",
-    [KeyEventType.TOGGLE_OVERLAYS]: "Следующий режим трафаретов",
-    [KeyEventType.TOGGLE_SNAPSHOT]: "Начать/Закончить снимок холста",
-    [KeyEventType.TOGGLE_LOCK]: "Закрепить положение холста",
-    [KeyEventType.DISABLE_SNAPSHOT]: "Отключить снимок холста",
-    [KeyEventType.TOGGLE_HEATMAP]: "Включить/выключить тепловую карту",
-    [KeyEventType.COPY_LINK]: "Скопировать ссылку на пиксель",
-    [KeyEventType.NEXT_OVERLAY]: "Следующий трафарет",
-    [KeyEventType.TOGGLE_OVERLAY_VISIBLE]: "Показать/скрыть трафареты",
-    [KeyEventType.CENTER_ON_OVERLAY]: "Камеру на текущий трафарет",
+    [KeyEventType.PUT_PIXEL]: "hotkeys.place_pixel",
+    [KeyEventType.COLOR_PICK]: "hotkeys.pick_pixel_color",
+    [KeyEventType.PROFILE_PICK]: "hotkeys.open_pixel_author_profile",
+    [KeyEventType.TOGGLE_OVERLAYS]: "hotkeys.next_overlay_mode",
+    [KeyEventType.TOGGLE_SNAPSHOT]: "hotkeys.start_finish_canvas_snapshot",
+    [KeyEventType.TOGGLE_LOCK]: "hotkeys.lock_canvas_position",
+    [KeyEventType.DISABLE_SNAPSHOT]: "hotkeys.disable_canvas_snapshot",
+    [KeyEventType.TOGGLE_HEATMAP]: "hotkeys.toggle_the_heatmap",
+    [KeyEventType.COPY_LINK]: "hotkeys.copy_a_link_to_the_pixel",
+    [KeyEventType.NEXT_OVERLAY]: "hotkeys.next_stencil",
+    [KeyEventType.TOGGLE_OVERLAY_VISIBLE]: "hotkeys.show_hide_stencils",
+    [KeyEventType.CENTER_ON_OVERLAY]: "hotkeys.camera_to_the_current_stencil",
 };
 
 export const keyElementToUiNameKeys = Object.keys(keyElementToUiName);

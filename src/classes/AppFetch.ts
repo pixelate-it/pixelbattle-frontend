@@ -591,7 +591,7 @@ export class AppFetch {
 
         if (!notification) {
             notification = {
-                title: "Неизвестная ошибка (С)",
+                title: "notifications.unknown_error_s",
                 message: error.message,
             };
         }

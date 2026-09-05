@@ -47,9 +47,9 @@ const NO_RETRY_ON_WAKE = new Set<number>([
 /** Renders a lockout's remaining time the way the toast should read it. */
 function humanizeDuration(ms: number): string {
     const seconds = Math.ceil(ms / 1000);
-    if (seconds < 60) return t("{{count}} сек", { count: seconds });
+    if (seconds < 60) return t("notifications.count_sec", { count: seconds });
 
-    return t("{{count}} мин", { count: Math.ceil(seconds / 60) });
+    return t("notifications.count_min", { count: Math.ceil(seconds / 60) });
 }
 
 // Instance-based (not static) so tests can construct isolated instances
@@ -717,7 +717,7 @@ export class AppWebSocket {
                     ...ClientNotificationMap.RateLimited,
                     ...(known && {
                         message:
-                            "Подключение будет восстановлено через {{duration}}",
+                            "notifications.the_connection_will_come_back_in_duration",
                         vars: { duration: humanizeDuration(remaining) },
                     }),
                     type: "error",

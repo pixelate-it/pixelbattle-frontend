@@ -58,7 +58,7 @@ export class PlacePointer extends Container {
             const { cursorMode } = useSettingsStore.getState();
             /* `hovering`, not an unconditional `true`. The cursor is a
              * highlight of the pixel under the pointer, and before the pointer
-             * has been over one there is no pixel to highlight - so the "Виден"
+             * has been over one there is no pixel to highlight - so the "common.visible"
              * mode used to open the page with the marker sitting on world
              * (0, 0), half off the corner of the canvas, on top of nothing the
              * player had pointed at. Same reason it has to go out again when

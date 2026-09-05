@@ -25,8 +25,8 @@ export const useUploadImage = () => {
 
         if (isBiggerThatCanvas) {
             notifications.addNotification({
-                title: "Слишком большое изображение",
-                message: "Размер изображения больше игрового поля",
+                title: "overlays.image_too_large",
+                message: "overlays.the_image_is_larger_than_the_game_field",
                 type: "error",
             });
 
@@ -106,8 +106,8 @@ export const useUploadImage = () => {
     async function pasteFromClipboard() {
         if (!navigator.clipboard?.read) {
             notifications.addNotification({
-                title: "Не удалось вставить изображение",
-                message: "Браузер не поддерживает эту функцию",
+                title: "overlays.couldnt_paste_the_image",
+                message: "overlays.your_browser_doesnt_support_this",
                 type: "error",
             });
             return;
@@ -118,8 +118,8 @@ export const useUploadImage = () => {
             items = await navigator.clipboard.read();
         } catch {
             notifications.addNotification({
-                title: "Не удалось вставить изображение",
-                message: "Разрешите доступ к буферу обмена и попробуйте снова",
+                title: "overlays.couldnt_paste_the_image",
+                message: "overlays.allow_clipboard_access_and_try_again",
                 type: "error",
             });
             return;
@@ -136,8 +136,8 @@ export const useUploadImage = () => {
         }
 
         notifications.addNotification({
-            title: "В буфере обмена нет изображения",
-            message: "Скопируйте картинку и попробуйте снова",
+            title: "overlays.theres_no_image_on_the_clipboard",
+            message: "overlays.copy_an_image_and_try_again",
             type: "error",
         });
     }

@@ -162,13 +162,13 @@ export const config = {
     media: {
         youtube: [
             "https://youtube.pixelbattle.fun",
-            "YouTube канал Pixelate It!",
+            "links.pixelate_it_youtube_channel",
         ],
         discord: [
             "https://discord.pixelbattle.fun",
-            "Discord-сервер Pixelate It!",
+            "links.pixelate_it_discord_server",
         ],
         github: ["https://github.pixelbattle.fun", "GitHub Pixelate It!"],
-        help: ["https://help.pixelbattle.fun", "Страница помощи"],
+        help: ["https://help.pixelbattle.fun", "links.help_page"],
     },
 };

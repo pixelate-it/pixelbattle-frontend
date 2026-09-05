@@ -31,8 +31,8 @@ interface ConfirmDialogProps {
 export function ConfirmDialog({
     message,
     values,
-    confirmLabel = "Подтвердить",
-    cancelLabel = "Отмена",
+    confirmLabel = "modal.confirm",
+    cancelLabel = "common.cancel",
     onConfirm,
     onCancel,
 }: ConfirmDialogProps) {

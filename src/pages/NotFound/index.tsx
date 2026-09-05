@@ -9,9 +9,9 @@ export function NotFound() {
     return (
         <div className={styles.container}>
             <section className={styles.wrapper}>
-                <h1 className={styles.title}>{t("Страница не найдена")}</h1>
+                <h1 className={styles.title}>{t("not_found.page_not_found")}</h1>
                 <p className={styles.message}>
-                    {t("Возможно вы перешли по неправильному адресу")}
+                    {t("not_found.you_may_have_followed_a_broken_link")}
                 </p>
                 <a
                     href="/"
@@ -22,7 +22,7 @@ export function NotFound() {
                         route("/", true);
                     }}
                 >
-                    {t("Вернуться на главную")}
+                    {t("common.back_to_home")}
                 </a>
             </section>
         </div>

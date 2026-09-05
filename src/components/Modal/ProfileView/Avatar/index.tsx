@@ -35,12 +35,12 @@ export function Avatar({ profile, onUpdated }: AvatarProps) {
      * there is one modal slot - so cancelling puts the profile back rather than
      * returning to it, which is why `back` exists. */
     const confirmRemove = () =>
-        openConfirm(isSelf ? "Удаление аватара" : "Удаление аватара игрока", {
+        openConfirm(isSelf ? "profile.removing_the_avatar" : "profile.removing_a_players_avatar", {
             message: isSelf
-                ? "Удалить аватар? Чтобы вернуть его, придётся снова выделить тот же участок холста — а он к тому времени может выглядеть иначе."
-                : "Удалить аватар игрока {{name}}?",
+                ? "profile.remove_the_avatar_getting_it_back_means_selecting"
+                : "profile.remove_name_s_avatar",
             values: { name: profile.username },
-            confirmLabel: "Удалить",
+            confirmLabel: "profile.remove",
             onConfirm: () => void remove(),
         });
 
@@ -57,10 +57,10 @@ export function Avatar({ profile, onUpdated }: AvatarProps) {
 
             notify({
                 type: "success",
-                title: "Аватар удалён",
+                title: "profile.avatar_removed",
                 message: isSelf
-                    ? "Вы можете выбрать новый на холсте"
-                    : "Аватар игрока сброшен",
+                    ? "profile.you_can_pick_a_new_one_from_the_canvas"
+                    : "profile.the_players_avatar_has_been_reset",
             });
         } catch {
             /* already surfaced by AppFetch.processError */
@@ -89,10 +89,10 @@ export function Avatar({ profile, onUpdated }: AvatarProps) {
                     disabled={pending}
                     title={
                         isSelf
-                            ? t("Удалить аватар")
-                            : t("Удалить аватар игрока")
+                            ? t("profile.remove_avatar")
+                            : t("profile.remove_this_players_avatar")
                     }
-                    aria-label={t("Удалить аватар")}
+                    aria-label={t("profile.remove_avatar")}
                 >
                     <Icon icon="plus" size={10} />
                 </button>

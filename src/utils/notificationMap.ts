@@ -34,8 +34,8 @@ export const ServerNotificationDetailsMap: {
         if (details.entity !== "tag") return null;
 
         return {
-            title: "Тег не найден (С)",
-            message: "Проверьте ссылку",
+            title: "notifications.tag_not_found_s",
+            message: "notifications.check_the_link",
         };
     },
 
@@ -46,9 +46,9 @@ export const ServerNotificationDetailsMap: {
         if (typeof name !== "string") return null;
 
         return {
-            title: "Тег распущен (С)",
+            title: "notifications.tag_disbanded_s",
             message:
-                "«{{name}}» больше не активен, но остаётся в таблице лидеров",
+                "notifications.name_is_no_longer_active_but_it_stays_on_the_leade",
             vars: { name },
         };
     },
@@ -64,8 +64,8 @@ export const ServerNotificationDetailsMap: {
         if (typeof until !== "number" || until <= now) return null;
 
         return {
-            title: "Недавно распущен тег (С)",
-            message: "Создать новый можно будет {{time}}",
+            title: "notifications.you_disbanded_a_tag_recently_s",
+            message: "notifications.youll_be_able_to_found_another_one_time",
             vars: { time: formatTimeUntil(until, locale, now) },
         };
     },
@@ -80,8 +80,8 @@ export const ServerNotificationDetailsMap: {
         if (typeof until !== "number" || until <= now) return null;
 
         return {
-            title: "Недавно переименован тег (С)",
-            message: "Переименовать снова можно будет {{time}}",
+            title: "notifications.this_tag_was_renamed_recently_s",
+            message: "notifications.it_can_be_renamed_again_time",
             vars: { time: formatTimeUntil(until, locale, now) },
         };
     },
@@ -89,32 +89,32 @@ export const ServerNotificationDetailsMap: {
 
 export const ServerNotificationMap: NotificationMap = {
     UserCooldown: {
-        title: "Кулдаун активен (С)",
-        message: "Подождите пару секунд",
+        title: "notifications.cooldown_active_s",
+        message: "notifications.please_wait_a_few_seconds",
     },
     RateLimit: {
-        title: "Рейт лимит (С)",
-        message: "Подождите пару секунд",
+        title: "notifications.rate_limit_s",
+        message: "notifications.please_wait_a_few_seconds",
     },
     TokenBanned: {
-        title: "Аккаунт забанен (С)",
-        message: "Ваш аккаунт забанен",
+        title: "notifications.account_banned_s",
+        message: "notifications.your_account_is_banned",
     },
     NotAuthorized: {
-        title: "Необходимо авторизоваться (С)",
-        message: "Вероятно, ваш токен истёк",
+        title: "notifications.authorization_required_s",
+        message: "notifications.your_token_has_probably_expired",
     },
     /* Both of the backend's generic document errors. Without an entry the
      * toast reads "Неизвестная ошибка" over the raw English message the API
      * sent - which is how a disbanded tag came to announce itself as
      * "Entity is not found". */
     EntityNotFound: {
-        title: "Не найдено (С)",
-        message: "Похоже, этого больше не существует",
+        title: "notifications.not_found_s",
+        message: "notifications.this_doesnt_seem_to_exist_anymore",
     },
     EntityInvalid: {
-        title: "Неверные данные (С)",
-        message: "Проверьте, что вы отправляете",
+        title: "notifications.invalid_data_s",
+        message: "notifications.check_what_youre_sending",
     },
     /* Every schema rejection arrives under this one code, carrying AJV's own
      * account of which keyword failed - too technical to put in front of a
@@ -122,12 +122,12 @@ export const ServerNotificationMap: NotificationMap = {
      * Without an entry, though, this was "Неизвестная ошибка" over the word
      * "Validation error". */
     Validation: {
-        title: "Проверьте введённые данные (С)",
-        message: "Что-то заполнено не так",
+        title: "notifications.check_what_you_entered_s",
+        message: "notifications.something_is_filled_in_incorrectly",
     },
     UsernameTaken: {
-        title: "Никнейм занят (С)",
-        message: "Придумайте другой",
+        title: "notifications.username_taken_s",
+        message: "notifications.please_pick_another_one",
     },
     /* Avatar cropping. The client checks the same three things before it
      * uploads, so these are the backstop for a stale tab or a request built by
@@ -135,36 +135,36 @@ export const ServerNotificationMap: NotificationMap = {
      * API's own English sentence, which is exactly how "Avatar region too
      * small" reached a player. */
     AvatarRegion: {
-        title: "Неверная область (С)",
-        message: "Выделите участок холста заново",
+        title: "notifications.invalid_selection_s",
+        message: "notifications.select_an_area_of_the_canvas_again",
     },
     AvatarShape: {
-        title: "Аватар должен быть квадратом (С)",
-        message: "Ширина и высота выделения должны совпадать",
+        title: "notifications.avatar_must_be_square_s",
+        message: "notifications.the_selections_width_and_height_must_match",
     },
     AvatarSize: {
-        title: "Слишком маленькая область (С)",
-        message: "Для аватара выделите участок побольше",
+        title: "notifications.selection_too_small_s",
+        message: "notifications.select_a_larger_area_for_an_avatar",
     },
     NotEnoughPrivileges: {
-        title: "Недостаточно прав (С)",
-        message: "Это действие вам недоступно",
+        title: "notifications.not_enough_privileges_s",
+        message: "notifications.this_action_is_not_available_to_you",
     },
     InvalidGameState: {
-        title: "Неподходящее состояние игры (С)",
-        message: "Это действие сейчас недоступно",
+        title: "notifications.wrong_game_state_s",
+        message: "notifications.this_action_is_unavailable_right_now",
     },
     CanvasShrink: {
-        title: "Холст можно только расширять (С)",
-        message: "Новый размер должен быть больше текущего",
+        title: "notifications.the_canvas_can_only_grow_s",
+        message: "notifications.the_new_size_must_be_larger_than_the_current_one",
     },
     CanvasTooLarge: {
-        title: "Холст слишком большой (С)",
-        message: "Запись не выдержит холст такого размера",
+        title: "notifications.the_canvas_is_too_large_s",
+        message: "notifications.a_recording_cannot_hold_a_canvas_that_size",
     },
     InvalidSchedule: {
-        title: "Неверное расписание (С)",
-        message: "Проверьте даты начала и конца",
+        title: "notifications.invalid_schedule_s",
+        message: "notifications.check_the_start_and_end_dates",
     },
 
     /* Tags. The code is the error class name minus its "Error" suffix - see
@@ -172,63 +172,63 @@ export const ServerNotificationMap: NotificationMap = {
      * falls back to "Неизвестная ошибка", which tells nobody why their action
      * was refused. */
     TagNameTaken: {
-        title: "Название занято (С)",
-        message: "Придумайте другое",
+        title: "notifications.name_taken_s",
+        message: "notifications.please_pick_another_one_2",
     },
     TagAlreadyOwned: {
-        title: "У вас уже есть тег (С)",
-        message: "Один игрок может владеть только одним тегом",
+        title: "notifications.you_already_own_a_tag_s",
+        message: "notifications.a_player_can_own_only_one_tag",
     },
     NotTagOwner: {
-        title: "Недостаточно прав (С)",
-        message: "Это может сделать только владелец тега",
+        title: "notifications.not_enough_privileges_s",
+        message: "notifications.only_the_tag_owner_can_do_that",
     },
     AlreadyInTag: {
-        title: "Вы уже состоите в теге (С)",
-        message: "Сначала покиньте текущий тег",
+        title: "notifications.you_are_already_in_a_tag_s",
+        message: "notifications.leave_your_current_tag_first",
     },
     NotTagMember: {
-        title: "Игрок не в теге (С)",
-        message: "Этот игрок не состоит в этом теге",
+        title: "notifications.player_is_not_a_member_s",
+        message: "notifications.that_player_is_not_in_this_tag",
     },
     TagOwnerCannotLeave: {
-        title: "Вы владелец тега (С)",
-        message: "Передайте тег другому участнику или распустите его",
+        title: "notifications.you_own_this_tag_s",
+        message: "notifications.transfer_it_to_another_member_or_disband_it",
     },
     TagRequestPending: {
-        title: "Заявка уже подана (С)",
-        message: "Дождитесь ответа владельца",
+        title: "notifications.request_already_pending_s",
+        message: "notifications.wait_for_the_owner_to_respond",
     },
     TagJoinMode: {
-        title: "Способ вступления изменился (С)",
-        message: "Обновите страницу и попробуйте снова",
+        title: "notifications.joining_mode_changed_s",
+        message: "notifications.reload_the_page_and_try_again",
     },
     TagRequestResolved: {
-        title: "Заявка уже обработана (С)",
-        message: "Кто-то успел раньше",
+        title: "notifications.request_already_handled_s",
+        message: "notifications.someone_got_there_first",
     },
     /* Distinct from the one above on purpose: that one is the owner having got
      * there first, this one is there being nothing to withdraw - a second press
      * on a button that has already done its work, or a tab left open. */
     TagRequestMissing: {
-        title: "Заявки нет (С)",
-        message: "Её уже отозвали или обработали",
+        title: "notifications.no_request_s",
+        message: "notifications.it_has_already_been_withdrawn_or_handled",
     },
     TagTransferTarget: {
-        title: "Нельзя передать тег (С)",
-        message: "Передать тег можно только участнику",
+        title: "notifications.cannot_transfer_the_tag_s",
+        message: "notifications.a_tag_can_only_be_transferred_to_a_member",
     },
     TagDisbandCooldown: {
-        title: "Недавно распущен тег (С)",
-        message: "Создать новый можно будет через некоторое время",
+        title: "notifications.you_disbanded_a_tag_recently_s",
+        message: "notifications.youll_be_able_to_found_another_one_later",
     },
     TagRenameCooldown: {
-        title: "Недавно переименован тег (С)",
-        message: "Переименовать снова можно будет через некоторое время",
+        title: "notifications.this_tag_was_renamed_recently_s",
+        message: "notifications.it_can_be_renamed_again_later",
     },
     TagDisbanded: {
-        title: "Тег распущен (С)",
-        message: "Он больше не активен, но остаётся в таблице лидеров",
+        title: "notifications.tag_disbanded_s",
+        message: "notifications.it_is_no_longer_active_but_it_stays_on_the_leaderb",
     },
 
     /* Game modes. The message the server sends is the useful half - it names
@@ -237,34 +237,34 @@ export const ServerNotificationMap: NotificationMap = {
        error" over that message, which is how the mode config editor first
        looked when a save was refused. */
     InvalidModeConfig: {
-        title: "Настройки режима не приняты (С)",
-        message: "Проверьте поля формы",
+        title: "notifications.mode_settings_refused_s",
+        message: "notifications.check_the_fields",
     },
     UnknownMode: {
-        title: "Неизвестный режим (С)",
-        message: "Сервер не знает режима с таким идентификатором",
+        title: "notifications.unknown_mode_s",
+        message: "notifications.the_server_has_no_mode_with_that_id",
     },
     DuplicateMode: {
-        title: "Режим уже в списке (С)",
-        message: "Один режим нельзя добавить дважды",
+        title: "notifications.mode_already_listed_s",
+        message: "notifications.a_mode_cannot_be_added_twice",
     },
     IncompatibleModes: {
-        title: "Режимы несовместимы (С)",
-        message: "Два таких режима не могут работать в одном сезоне",
+        title: "notifications.modes_are_incompatible_s",
+        message: "notifications.two_such_modes_cannot_run_in_one_season",
     },
 
     // Moderator rollback - see src/core/errors/api/canvas in the backend.
     RollbackUnavailable: {
-        title: "Откат недоступен (С)",
-        message: "У этого сезона нет записи, из которой можно откатить",
+        title: "notifications.rollback_unavailable_s",
+        message: "notifications.this_season_has_no_recording_to_roll_back_from",
     },
     RollbackTooLarge: {
-        title: "Слишком много пикселей (С)",
-        message: "Откат затронул бы больше пикселей, чем разрешено за раз",
+        title: "notifications.too_many_pixels_s",
+        message: "notifications.the_rollback_would_touch_more_pixels_than_one_pass",
     },
     RollbackBanDuration: {
-        title: "Нужен срок блокировки (С)",
-        message: "Блокировка вместе с откатом не может быть вечной",
+        title: "notifications.a_ban_duration_is_required_s",
+        message: "notifications.a_ban_issued_with_a_rollback_cannot_be_permanent",
     },
 };
 
@@ -275,122 +275,122 @@ export const ConnectionNotificationMap: NotificationMap = {
      * the pixel quietly reverts and nothing is said, which looks like the
      * click never registered. */
     [ErrorCode.UNSPECIFIED]: {
-        title: "Не удалось поставить пиксель (С)",
-        message: "Попробуйте ещё раз",
+        title: "notifications.couldnt_place_the_pixel_s",
+        message: "notifications.please_try_again",
     },
     [ErrorCode.USER_COOLDOWN]: {
-        title: "Кулдаун активен (С)",
-        message: "Подождите пару секунд",
+        title: "notifications.cooldown_active_s",
+        message: "notifications.please_wait_a_few_seconds",
     },
     [ErrorCode.USER_NOT_FOUND]: {
-        title: "Необходимо авторизоваться (С)",
-        message: "Вы не вошли в дискорд аккаунт",
+        title: "notifications.authorization_required_s",
+        message: "notifications.you_are_not_signed_in_with_discord",
     },
     /* A season running the palette mode. The refusal carries the allowed set
      * and the client resyncs from it, so by the time this is read the bar
      * already shows the right colors - the toast is only there to say that
      * this is why the pixel did not land. */
     [ErrorCode.PIXEL_COLOR_NOT_ALLOWED]: {
-        title: "Цвет вне палитры (С)",
-        message: "В этом сезоне можно ставить только цвета из палитры",
+        title: "notifications.color_is_not_in_the_palette_s",
+        message: "notifications.only_colors_from_the_seasons_palette_can_be_placed",
     },
 };
 
 export const ClientNotificationMap: NotificationMap = {
     Banned: {
-        title: "Аккаунт забанен",
-        message: "Ваш аккаунт забанен",
+        title: "notifications.account_banned",
+        message: "notifications.your_account_is_banned",
     },
     Cooldown: {
-        title: "Подождите пару секунд",
-        message: "Кулдаун активен",
+        title: "notifications.please_wait_a_few_seconds",
+        message: "notifications.cooldown_active",
     },
     "Not logged": {
-        title: "Необходимо авторизоваться",
-        message: "Вы не вошли в дискорд аккаунт",
+        title: "notifications.authorization_required",
+        message: "notifications.you_are_not_signed_in_with_discord",
     },
     "Game ended": {
-        title: "Ждите новой игры",
-        message: "Игра окончена",
+        title: "notifications.wait_for_a_new_game",
+        message: "notifications.the_game_has_ended",
     },
     NoConnection: {
-        title: "Нет подключения",
-        message: "Попробуйте перезагрузить страницу",
+        title: "notifications.no_connection",
+        message: "notifications.try_reloading_the_page",
     },
     TimeTravel: {
-        title: "Вы смотрите прошлое",
-        message: "Вернитесь в настоящее, чтобы ставить пиксели",
+        title: "notifications.you_are_viewing_the_past",
+        message: "notifications.return_to_the_present_to_place_pixels",
     },
     RateLimited: {
-        title: "Временная блокировка",
-        message: "Слишком много запросов, подождите немного",
+        title: "notifications.temporarily_blocked",
+        message: "notifications.too_many_requests_please_wait_a_moment",
     },
     DuplicateSession: {
-        title: "Игра открыта в другой вкладке",
+        title: "notifications.the_game_is_open_in_another_tab",
         message:
-            "Один игрок — одно подключение. Обновите страницу, чтобы играть здесь",
+            "notifications.one_player_one_connection_reload_the_page_to_play",
         action: {
-            label: "Обновить страницу",
+            label: "notifications.reload_the_page",
             onClick: () => window.location.reload(),
         },
     },
     SnapshotSuccess: {
-        title: "Снимок холста",
-        message: "Снимок сохранено в буфер обмена",
+        title: "snapshot.canvas_snapshot",
+        message: "notifications.snapshot_copied_to_clipboard",
     },
     SnapshotFailed: {
-        title: "Снимок холста",
-        message: "Ваш браузер не поддерживает работу c буфером обмена",
+        title: "snapshot.canvas_snapshot",
+        message: "notifications.your_browser_doesnt_support_clipboard_access",
     },
     SnapshotNegativeScale: {
-        title: "Снимок холста",
-        message: "Указан множитель меньше нуля или равный нулю",
+        title: "snapshot.canvas_snapshot",
+        message: "notifications.the_multiplier_must_be_greater_than_zero",
     },
     SnapshotScaleClamped: {
-        title: "Множитель уменьшен",
+        title: "notifications.multiplier_reduced",
         message:
-            "Для выделенной области он был слишком большим — снимок сохранён с максимально возможным",
+            "notifications.it_was_too_large_for_the_selected_area_the_snapsho",
     },
     SnapshotAvatarWrongShape: {
-        title: "Аватар должен быть квадратом",
-        message: "Ну а как иначе-то?",
+        title: "notifications.avatar_must_be_square",
+        message: "notifications.how_else_would_it_work",
     },
     SnapshotAvatarTooSmall: {
-        title: "Слишком маленькая область",
-        message: "Для аватара нужно хотя бы {{size}}×{{size}} пикселей",
+        title: "notifications.selection_too_small",
+        message: "notifications.an_avatar_needs_at_least_size_size_pixels",
     },
     SnapshotAvatarSuccess: {
-        title: "Снимок холста",
-        message: "Аватар успешно установлен",
+        title: "snapshot.canvas_snapshot",
+        message: "notifications.avatar_set_successfully",
     },
     FillAreaSuccess: {
-        title: "Заливка",
-        message: "Область успешно закрашена",
+        title: "notifications.fill",
+        message: "notifications.the_area_was_filled_successfully",
     },
     KeyboardSettingsRepeat: {
-        title: "Кнопка уже зарегистрирована",
-        message: "Кнопка уже зарегистрирована",
+        title: "notifications.key_already_assigned",
+        message: "notifications.key_already_assigned",
     },
     /* The canvas is still showing a past moment when this is raised, and
      * nothing on screen says so any more - the readout has already gone back
-     * to "Сейчас" - so this has to. */
+     * to "common.now" - so this has to. */
     HistoryReturnFailed: {
-        title: "Не удалось вернуться в настоящее",
-        message: "На холсте всё ещё прошлое — обновите страницу",
+        title: "notifications.couldnt_return_to_the_present",
+        message: "notifications.the_canvas_is_still_showing_the_past_reload_the_pa",
     },
     /* setLocale rolls the locale back on this, so without a word for it the
      * switch just silently did nothing - the source Russian text kept
      * showing under whatever locale the player picked. */
     LocaleLoadFailed: {
-        title: "Не удалось загрузить перевод",
-        message: "Проверьте соединение и попробуйте снова",
+        title: "notifications.failed_to_load_the_translation",
+        message: "notifications.check_your_connection_and_try_again",
     },
     /* The backstop for a profile-pick lookup that never got a response at
      * all (a network failure, before AppFetch.processError's own notice for
      * a structured API error would even run) - without it, the click just
      * looked like it had done nothing. */
     ProfilePickFailed: {
-        title: "Не удалось открыть профиль",
-        message: "Попробуйте ещё раз",
+        title: "notifications.couldnt_open_the_profile",
+        message: "notifications.please_try_again",
     },
 };

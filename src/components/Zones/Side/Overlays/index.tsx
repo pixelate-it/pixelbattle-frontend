@@ -13,17 +13,17 @@ export const Overlays = ({ onToggle }: OverlaysProps) => {
     const overlays = useOverlayStore();
     const { t } = useTranslation();
     return (
-        <WindowBox title={t("Трафареты")} onToggle={onToggle}>
+        <WindowBox title={t("overlays.overlays")} onToggle={onToggle}>
             {overlays.current !== -1 ? (
                 <>
                     <OverlayTransform />
                     <div className={styles.group}>
                         <Button onClick={overlays.nextMode}>
                             {overlays.viewMode === OverlayViewMode.Single
-                                ? t("Режим одного трафарета")
+                                ? t("overlays.single_overlay_mode")
                                 : overlays.viewMode === OverlayViewMode.All
-                                  ? t("Режим всех трафаретов")
-                                  : t("Трафареты скрыты")}
+                                  ? t("overlays.all_overlays_mode")
+                                  : t("overlays.overlays_hidden")}
                         </Button>
                     </div>
                 </>

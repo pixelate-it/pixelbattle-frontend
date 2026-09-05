@@ -42,7 +42,7 @@ describe("ui:notify", () => {
         // dropping the duration here is what used to make it fade into
         // nothing.
         bus.emit("ui:notify", {
-            title: "Игра открыта в другой вкладке",
+            title: "notifications.the_game_is_open_in_another_tab",
             message: "Обновите страницу",
             type: "error",
             duration: 0,
@@ -61,17 +61,17 @@ describe("ui:notify", () => {
         const onClick = vi.fn();
 
         bus.emit("ui:notify", {
-            title: "Временная блокировка",
-            message: "Подключение будет восстановлено через {{duration}}",
+            title: "notifications.temporarily_blocked",
+            message: "notifications.the_connection_will_come_back_in_duration",
             type: "error",
             vars: { duration: "5 минут" },
-            action: { label: "Обновить страницу", onClick },
+            action: { label: "notifications.reload_the_page", onClick },
         });
 
         const [notification] = useNotificationsStore.getState().notifications;
 
         expect(notification.vars).toEqual({ duration: "5 минут" });
-        expect(notification.action?.label).toBe("Обновить страницу");
+        expect(notification.action?.label).toBe("notifications.reload_the_page");
         expect(notification.action?.onClick).toBe(onClick);
     });
 

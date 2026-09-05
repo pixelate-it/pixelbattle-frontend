@@ -75,13 +75,13 @@ export function ProfileView({ profile }: ProfileViewProps) {
     }, [resolvedProfile?.banned, canViewBanDetails]);
 
     if (loading) {
-        return <div className={styles.wrapper}>{t("Загрузка...")}</div>;
+        return <div className={styles.wrapper}>{t("common.loading")}</div>;
     }
 
     if (!resolvedProfile) {
         return (
             <div className={styles.wrapper}>
-                {t("Не удалось загрузить профиль")}
+                {t("profile.failed_to_load_profile")}
             </div>
         );
     }
@@ -115,11 +115,11 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                                 [UserRole.RESERVED_2]: null,
                                                 [UserRole.RESERVED_3]: null,
                                                 [UserRole.Academy]:
-                                                    t("академия модерации"),
+                                                    t("profile.moderation_academy"),
                                                 [UserRole.Moderator]:
-                                                    t("модератор"),
+                                                    t("profile.moderator"),
                                                 [UserRole.Admin]:
-                                                    t("администратор"),
+                                                    t("profile.administrator"),
                                             }[resolvedProfile.role]
                                         }
                                     </div>
@@ -155,7 +155,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
                 {[
                     ["ID", resolvedProfile.id],
                     [
-                        t("Дата регистрации"),
+                        t("profile.registration_date"),
                         `${new Date(
                             Snowflake.decode(resolvedProfile.id).timestamp,
                         ).toLocaleString(dateLocaleStr, {
@@ -178,9 +178,9 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                     ? () =>
                                           copyText(
                                               resolvedProfile.id,
-                                              t("Скопировано"),
+                                              t("profile.copied"),
                                               t(
-                                                  "ID пользователя скопирован в буфер обмена",
+                                                  "profile.user_id_copied_to_clipboard",
                                               ),
                                           )
                                     : undefined
@@ -204,10 +204,10 @@ export function ProfileView({ profile }: ProfileViewProps) {
                     <div className={styles.block}>
                         {[
                             [
-                                t("Блокировка"),
+                                t("profile.ban"),
                                 banned
                                     ? banned.until
-                                        ? `${t("до")} ${new Date(
+                                        ? `${t("common.until")} ${new Date(
                                               banned.until,
                                           ).toLocaleString(dateLocaleStr, {
                                               day: "numeric",
@@ -219,15 +219,15 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                               hour: "2-digit",
                                               minute: "2-digit",
                                           })}`
-                                        : t("навсегда")
+                                        : t("profile.forever")
                                     : "...",
                             ],
                             [
-                                t("Причина"),
+                                t("modal.reason"),
                                 banned
                                     ? banned.reason
                                         ? banned.reason
-                                        : t("Не указана")
+                                        : t("profile.not_specified")
                                     : "...",
                             ],
                         ].map(([name, value]) => (
@@ -252,9 +252,9 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                         copyText(
                                             resolvedProfile.connections.discord!
                                                 .id,
-                                            t("Скопировано"),
+                                            t("profile.copied"),
                                             t(
-                                                "Discord ID скопирован в буфер обмена",
+                                                "profile.discord_id_copied_to_clipboard",
                                             ),
                                         )
                                     }
@@ -284,10 +284,10 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                 type="danger"
                                 onClick={() =>
                                     open(
-                                        "Выход из аккаунта",
+                                        "profile.log_out",
                                         <ConfirmDialog
-                                            message="Вы точно хотите выйти из аккаунта?"
-                                            confirmLabel="Выйти"
+                                            message="profile.are_you_sure_you_want_to_log_out"
+                                            confirmLabel="profile.log_out_2"
                                             onConfirm={() =>
                                                 navigate("/logout")
                                             }
@@ -295,7 +295,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                     )
                                 }
                             >
-                                {t("Выйти из аккаунта")}
+                                {t("profile.log_out_3")}
                             </Button>
                         )}
                         {user &&
@@ -306,7 +306,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                 <Button
                                     onClick={() =>
                                         open(
-                                            "Блокировка пользователя",
+                                            "profile.ban_user",
                                             <BanForm
                                                 userId={resolvedProfile.id}
                                             />,
@@ -314,7 +314,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                     }
                                     type="danger"
                                 >
-                                    {t("Забанить")}
+                                    {t("modal.ban")}
                                 </Button>
                             )}
                         {/* Rolling pixels back lives inside the ban form
@@ -333,7 +333,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                     }}
                                     type="primary"
                                 >
-                                    {t("Разбанить")}
+                                    {t("profile.unban")}
                                 </Button>
                             )}
                     </div>

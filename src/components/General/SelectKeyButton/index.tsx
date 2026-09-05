@@ -16,9 +16,9 @@ export const SelectKeyButton = ({ keyType }: Props) => {
             keyboard.mode === "bind-select" &&
             keyboard.bindSelectKey === keyType
         )
-            return t("Сбросить");
+            return t("hotkeys.reset");
         if (keyboard.keyAliases[keyType]) return keyboard.keyAliases[keyType];
-        else return t("Не назначена");
+        else return t("hotkeys.not_assigned");
     };
 
     return (

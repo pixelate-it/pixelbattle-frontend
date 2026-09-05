@@ -7,22 +7,22 @@ import { dateLocale } from "@utils";
 import styles from "./index.module.css";
 
 const PRESETS = [
-    { label: "1 день", days: 1 },
-    { label: "3 дня", days: 3 },
-    { label: "7 дней", days: 7 },
-    { label: "14 дней", days: 14 },
-    { label: "30 дней", days: 30 },
-    { label: "Навсегда", days: null },
+    { label: "ban.1_day", days: 1 },
+    { label: "ban.3_days", days: 3 },
+    { label: "ban.7_days", days: 7 },
+    { label: "ban.14_days", days: 14 },
+    { label: "ban.30_days", days: 30 },
+    { label: "ban.forever", days: null },
 ];
 
 /* Windows the rollback route accepts - ROLLBACK_MAX_HOURS caps it at 24 by
  * default, so nothing offered here can be refused out of hand. */
 const ROLLBACK_PRESETS = [
-    { label: "1 час", hours: 1 },
-    { label: "3 часа", hours: 3 },
-    { label: "6 часов", hours: 6 },
-    { label: "12 часов", hours: 12 },
-    { label: "24 часа", hours: 24 },
+    { label: "ban.1_hour", hours: 1 },
+    { label: "common.3_hours", hours: 3 },
+    { label: "ban.6_hours", hours: 6 },
+    { label: "ban.12_hours", hours: 12 },
+    { label: "ban.24_hours", hours: 24 },
 ];
 
 /* Each preview is a full replay of the season recording on the server, so
@@ -98,7 +98,7 @@ export function BanForm({ userId }: BanFormProps) {
         const timer = setTimeout(() => {
             AppFetch.rollbackUser({ id: userId, hours, apply: false })
                 .then((result) => live && setPreview(result.pixels))
-                /* Never leave it reading "Считаем..." - a rate-limited or
+                /* Never leave it reading "ban.counting" - a rate-limited or
                  * failed preview has to say so, or the moderator waits for a
                  * number that is not coming. AppFetch has already toasted the
                  * reason. */
@@ -149,15 +149,15 @@ export function BanForm({ userId }: BanFormProps) {
     return (
         <div className={styles.wrapper}>
             <div className={styles.block}>
-                <div>{t("Причина")}</div>
+                <div>{t("modal.reason")}</div>
                 <TextField
-                    placeholder={t("Не указано")}
+                    placeholder={t("ban.not_specified")}
                     value={reason}
                     onInput={setReason}
                 />
             </div>
             <div className={styles.block}>
-                <div>{t("Срок")}</div>
+                <div>{t("ban.duration")}</div>
                 <div className={styles.presets}>
                     {PRESETS.map(({ label, days }) => (
                         <button
@@ -182,7 +182,7 @@ export function BanForm({ userId }: BanFormProps) {
                         </button>
                     ))}
                     <TextField
-                        placeholder={t("Свой срок (дни)")}
+                        placeholder={t("ban.custom_duration_days")}
                         type="number"
                         min={1}
                         value={customDays}
@@ -198,7 +198,7 @@ export function BanForm({ userId }: BanFormProps) {
                     one. */}
                 {term === undefined && (
                     <div className={styles.invalid}>
-                        {t("Срок в днях — целое число, не меньше 1")}
+                        {t("ban.a_term_in_days_must_be_a_whole_number_at_least_1")}
                     </div>
                 )}
             </div>
@@ -209,7 +209,7 @@ export function BanForm({ userId }: BanFormProps) {
                     syncValue={rollback}
                     onChange={setRollback}
                 >
-                    {t("Откатить пиксели игрока")}
+                    {t("ban.roll_back_their_pixels")}
                 </Checkbox>
 
                 {rollback && (
@@ -237,12 +237,12 @@ export function BanForm({ userId }: BanFormProps) {
                         </div>
                         <div className={styles.preview}>
                             {previewFailed
-                                ? t("Не удалось посчитать — попробуйте ещё раз")
+                                ? t("ban.could_not_count_try_again")
                                 : preview === null
-                                  ? t("Считаем...")
+                                  ? t("ban.counting")
                                   : preview === 0
-                                    ? t("В этом периоде нет его пикселей")
-                                    : t("Будет откачено {{count}} пикс.", {
+                                    ? t("ban.no_pixels_of_theirs_in_this_period")
+                                    : t("ban.count_px_will_be_rolled_back", {
                                           count: preview.toLocaleString(
                                               dateLocale(locale),
                                           ),
@@ -257,7 +257,7 @@ export function BanForm({ userId }: BanFormProps) {
                 type="danger"
                 disabled={busy || term === undefined}
             >
-                {rollback ? t("Забанить и откатить") : t("Забанить")}
+                {rollback ? t("ban.ban_and_roll_back") : t("modal.ban")}
             </Button>
         </div>
     );

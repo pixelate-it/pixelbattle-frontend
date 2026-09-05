@@ -17,7 +17,7 @@ export function Coordinates({
         // Fixes jumping when sidebar in scroll mode
         return (
             <p className={[styles.coordinates, styles.empty].join(" ")}>
-                {t("Пусто")}
+                {t("zones.empty")}
             </p>
         );
     }
