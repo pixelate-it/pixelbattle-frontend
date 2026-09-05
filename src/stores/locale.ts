@@ -8,9 +8,12 @@ type Dictionary = Record<string, string>;
 
 // Legacy scheme: Russian is the source language the app is written in, so
 // a Russian call site needs no dictionary - only English is code-split and
-// fetched when selected. Kept only for call sites not yet migrated to the
-// @locales domain catalogs below; new code should use dot-namespaced keys
-// instead of adding here.
+// fetched when selected. All UI copy has moved to the @locales domain
+// catalogs below; the handful of keys still here are the ones that can't
+// move - t(mode.name)/t(mode.description) resolve game-mode manifests that
+// live in the pixelbattle-shared submodule, itself consumed by the backend
+// too, so the Russian text IS the wire format, not just a translation key.
+// New code should use dot-namespaced keys instead of adding here.
 //
 // Exported (mutable) so a test can substitute a rejecting loader for one
 // locale without fighting Vite's own caching of a mocked dynamic import,

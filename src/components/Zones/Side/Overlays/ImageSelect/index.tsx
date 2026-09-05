@@ -60,9 +60,9 @@ export const ImageSelect = () => {
             onDragOver={hover}
             onDragLeave={unhover}
         >
-            <p class={styles.label}>{t("Перетащите изображение")}</p>
+            <p class={styles.label}>{t("overlays.drop_an_image_here")}</p>
 
-            <p class={styles.or}>{t("или")}</p>
+            <p class={styles.or}>{t("zones.or")}</p>
 
             <input
                 type="file"
@@ -73,15 +73,15 @@ export const ImageSelect = () => {
             />
 
             <Button onClick={() => fileInputRef.current?.click()}>
-                {t("Выберите файл")}
+                {t("overlays.choose_a_file")}
             </Button>
 
             {canPasteFromClipboard && (
                 <>
-                    <p class={styles.or}>{t("или")}</p>
+                    <p class={styles.or}>{t("zones.or")}</p>
 
                     <Button onClick={pasteFromClipboard}>
-                        {t("Вставить из буфера обмена")}
+                        {t("overlays.paste_from_clipboard")}
                     </Button>
                 </>
             )}

@@ -58,14 +58,14 @@ export function TagView({ tag }: TagViewProps) {
         }
     };
 
-    if (loading) return <div className={styles.state}>{t("Загрузка...")}</div>;
+    if (loading) return <div className={styles.state}>{t("common.loading")}</div>;
 
     if (!resolved) {
         return (
             <div className={styles.state}>
                 {disbanded
-                    ? t("Тег распущен")
-                    : t("Не удалось загрузить тег")}
+                    ? t("common.tag_disbanded")
+                    : t("tags.couldnt_load_this_tag")}
             </div>
         );
     }
@@ -77,8 +77,8 @@ export function TagView({ tag }: TagViewProps) {
     const canManage = canManageTag(viewer, resolved);
 
     const tabs: { id: TabId; label: string; badge?: number }[] = [
-        { id: "overview", label: t("Обзор") },
-        { id: "members", label: t("Участники"), badge: resolved.memberCount },
+        { id: "overview", label: t("tags.overview") },
+        { id: "members", label: t("tags.members"), badge: resolved.memberCount },
         /* Owner-only, and the queue only exists at all when joining needs
          * approving - a free-join tag can never have a pending request, so an
          * empty tab would just be a dead end. */
@@ -86,13 +86,13 @@ export function TagView({ tag }: TagViewProps) {
             ? [
                   {
                       id: "requests" as TabId,
-                      label: t("Заявки"),
+                      label: t("tags.requests"),
                       badge: resolved.pendingRequests,
                   },
               ]
             : []),
         ...(canManage
-            ? [{ id: "settings" as TabId, label: t("Настройки") }]
+            ? [{ id: "settings" as TabId, label: t("common.settings") }]
             : []),
     ];
 

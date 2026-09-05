@@ -1,7 +1,7 @@
 import { usePickerStore } from "@stores";
 import type { Viewport } from "pixi-viewport";
 
-/** What "Закрепить позицию холста" holds down. */
+/** What "common.lock_canvas_position" holds down. */
 const MOVEMENT_PLUGINS = ["drag", "wheel", "pinch"] as const;
 
 /**

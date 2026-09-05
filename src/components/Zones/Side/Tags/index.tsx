@@ -91,13 +91,13 @@ export function Tags({ opened, onToggle }: TagsProps) {
     );
 
     return (
-        <WindowBox title={t("Теги")} onToggle={onToggle}>
+        <WindowBox title={t("common.tags")} onToggle={onToggle}>
             {/* Above the list rather than beside it: the column is narrow, and
                 the search replaces what is under it rather than adding a
                 second section to scroll past. */}
             <div className={styles.search}>
                 <TextField
-                    placeholder={t("Найти тег")}
+                    placeholder={t("tags.find_a_tag")}
                     value={query}
                     onInput={setQuery}
                     max={TAG_NAME_MAX_LENGTH}
@@ -106,9 +106,9 @@ export function Tags({ opened, onToggle }: TagsProps) {
 
             {results !== null ? (
                 searching && results.length === 0 ? (
-                    <p className={styles.empty}>{t("Поиск...")}</p>
+                    <p className={styles.empty}>{t("common.searching")}</p>
                 ) : results.length === 0 ? (
-                    <p className={styles.empty}>{t("Ничего не найдено")}</p>
+                    <p className={styles.empty}>{t("tags.nothing_found")}</p>
                 ) : (
                     <ul className={styles.list}>
                         {results.map((tag) => (
@@ -146,11 +146,11 @@ export function Tags({ opened, onToggle }: TagsProps) {
                     </ul>
                 )
             ) : error && !standings ? (
-                <p className={styles.empty}>{t("Не удалось загрузить теги")}</p>
+                <p className={styles.empty}>{t("tags.couldnt_load_tags")}</p>
             ) : !standings ? (
-                <p className={styles.empty}>{t("Загрузка...")}</p>
+                <p className={styles.empty}>{t("common.loading")}</p>
             ) : rows.length === 0 ? (
-                <p className={styles.empty}>{t("Пока никто не закрасил")}</p>
+                <p className={styles.empty}>{t("tags.nobody_has_claimed_any_pixels_yet")}</p>
             ) : (
                 <ol className={styles.list}>
                     {rows.map((tag, index) => {
@@ -170,7 +170,7 @@ export function Tags({ opened, onToggle }: TagsProps) {
                                         "--tag-color": tagColor(tag.color),
                                     }}
                                 >
-                                    {tag.name ?? t("Без тега")}
+                                    {tag.name ?? t("tags.untagged")}
                                 </span>
 
                                 {/* Share of attributed pixels, as a bar behind
@@ -204,7 +204,7 @@ export function Tags({ opened, onToggle }: TagsProps) {
                                 {tag.disbanded ? (
                                     <div
                                         className={className}
-                                        title={t("Тег распущен")}
+                                        title={t("common.tag_disbanded")}
                                     >
                                         {content}
                                     </div>
@@ -232,7 +232,7 @@ export function Tags({ opened, onToggle }: TagsProps) {
                 <div className={styles.footer}>
                     {!viewer ? (
                         <p className={styles.hint}>
-                            {t("Войдите, чтобы создать или выбрать тег")}
+                            {t("tags.sign_in_to_create_or_join_a_tag")}
                         </p>
                     ) : ownTag ? (
                         <button
@@ -242,7 +242,7 @@ export function Tags({ opened, onToggle }: TagsProps) {
                             onClick={() => navigate(`/tags/${ownTag.id}`)}
                         >
                             <span className={styles.mineLabel}>
-                                {t("Ваш тег")}
+                                {t("tags.your_tag")}
                             </span>
                             <span className={styles.mineName}>
                                 {ownTag.name}

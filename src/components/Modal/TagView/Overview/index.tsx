@@ -45,7 +45,7 @@ export function Overview({ tag, isOwner, onChange }: OverviewProps) {
             const result = await run();
 
             apply?.(result);
-            notify({ title: t("Теги"), message: done, type: "success" });
+            notify({ title: t("common.tags"), message: done, type: "success" });
 
             // Reconciliation, not the update - deliberately not awaited.
             void refreshProfile();
@@ -60,7 +60,7 @@ export function Overview({ tag, isOwner, onChange }: OverviewProps) {
     const join = () =>
         act(
             () => AppFetch.joinTag(tag.id),
-            isRequest ? t("Заявка отправлена") : t("Вы вступили в тег"),
+            isRequest ? t("tags.request_sent") : t("tags.you_joined_the_tag"),
             /* A request-mode tag answers `joined: false`. A queued request is
              * not a membership, and claiming one would show a tag that the
              * next refetch takes straight back off them. */
@@ -78,12 +78,12 @@ export function Overview({ tag, isOwner, onChange }: OverviewProps) {
      * to apply - a pending request was never a membership, so there is nothing
      * on the viewer's profile to take back off. */
     const cancel = () =>
-        act(() => AppFetch.cancelTagRequest(tag.id), t("Заявка отозвана"));
+        act(() => AppFetch.cancelTagRequest(tag.id), t("tags.request_withdrawn"));
 
     const leave = () =>
         act(
             () => AppFetch.leaveTag(tag.id),
-            t("Вы вышли из тега"),
+            t("tags.you_left_the_tag"),
             () => setTag(null),
         );
 
@@ -119,7 +119,7 @@ export function Overview({ tag, isOwner, onChange }: OverviewProps) {
 
                     <span className={styles.ownerText}>
                         <span className={styles.ownerLabel}>
-                            {t("Владелец")}
+                            {t("tags.owner")}
                         </span>
                         <span
                             className={styles.ownerName}
@@ -133,17 +133,17 @@ export function Overview({ tag, isOwner, onChange }: OverviewProps) {
 
             <dl className={styles.facts}>
                 <div className={styles.fact}>
-                    <dt>{t("Участников")}</dt>
+                    <dt>{t("tags.members_2")}</dt>
                     <dd>{tag.memberCount.toLocaleString()}</dd>
                 </div>
 
                 <div className={styles.fact}>
-                    <dt>{t("Вступление")}</dt>
-                    <dd>{isRequest ? t("По заявке") : t("Свободное")}</dd>
+                    <dt>{t("tags.joining")}</dt>
+                    <dd>{isRequest ? t("tags.by_request") : t("tags.open")}</dd>
                 </div>
 
                 <div className={styles.fact}>
-                    <dt>{t("Создан")}</dt>
+                    <dt>{t("tags.created")}</dt>
                     <dd>
                         <time dateTime={new Date(tag.createdAt).toISOString()}>
                             {new Date(tag.createdAt).toLocaleString(
@@ -170,33 +170,33 @@ export function Overview({ tag, isOwner, onChange }: OverviewProps) {
                            that can only fail. */
                         <p className={styles.hint}>
                             {t(
-                                "Передайте тег другому участнику или распустите его, чтобы выйти",
+                                "tags.transfer_the_tag_to_another_member_or_disband_it_t",
                             )}
                         </p>
                     ) : (
                         <Button type="danger" onClick={leave} disabled={busy}>
-                            {t("Покинуть тег")}
+                            {t("tags.leave_tag")}
                         </Button>
                     )
                 ) : viewer ? (
                     /* An application already filed turns the button into the
-                       way out of it. Left as "Подать заявку" it was a button
+                       way out of it. Left as "tags.request_to_join" it was a button
                        that could only be pressed once - a second press came
                        back as "you already have a pending request", which is
                        the server explaining a state the screen had not shown -
                        and there was no way at all to take one back. */
                     tag.requested ? (
                         <Button type="danger" onClick={cancel} disabled={busy}>
-                            {t("Отозвать заявку")}
+                            {t("tags.cancel_request")}
                         </Button>
                     ) : (
                         <Button onClick={join} disabled={busy}>
-                            {isRequest ? t("Подать заявку") : t("Вступить")}
+                            {isRequest ? t("tags.request_to_join") : t("tags.join")}
                         </Button>
                     )
                 ) : (
                     <p className={styles.hint}>
-                        {t("Войдите, чтобы вступить в тег")}
+                        {t("tags.sign_in_to_join_a_tag")}
                     </p>
                 )}
             </div>

@@ -18,7 +18,7 @@ export function Info({ info }: { info: PixelInfo | null | "loading" }) {
     if (info === null) {
         return (
             <div className={[styles.wrapper, styles.empty].join(" ")}>
-                {t("Пусто")}
+                {t("zones.empty")}
             </div>
         );
     }
@@ -31,7 +31,7 @@ export function Info({ info }: { info: PixelInfo | null | "loading" }) {
                     opacity: info ? 1 : 0,
                 }}
             >
-                {t("Загрузка...")}
+                {t("common.loading")}
             </div>
         );
     }
@@ -45,7 +45,7 @@ export function Info({ info }: { info: PixelInfo | null | "loading" }) {
             <p className={styles.info}>
                 {/* A mode is not a player and must not read as one: same slot,
                     its own color, and named rather than left blank. Without
-                    this an infected pixel says "Без автора", which is what a
+                    this an infected pixel says "zones.no_author", which is what a
                     moderator fill says - a different thing entirely. */}
                 <strong
                     className={styles.author}
@@ -59,7 +59,7 @@ export function Info({ info }: { info: PixelInfo | null | "loading" }) {
                 >
                     {system
                         ? t(system.name)
-                        : (author?.username ?? t("Без автора"))}
+                        : (author?.username ?? t("zones.no_author"))}
                 </strong>
                 {info.tag && (
                     /* In the team's own color, run through tagColor first -

@@ -576,7 +576,9 @@ describe("AppWebSocket", () => {
         socket.close(SocketCloseCode.LOCKED_OUT, "5000");
 
         expect(notifications).toHaveLength(1);
-        expect(notifications[0].message).toContain("{{duration}}");
+        expect(notifications[0].message).toBe(
+            "notifications.the_connection_will_come_back_in_duration",
+        );
         // jsdom's default navigator.language resolves detectLocale() to "en".
         expect(notifications[0].vars?.duration).toBe("5 sec");
 

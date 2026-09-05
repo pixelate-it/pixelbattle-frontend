@@ -67,11 +67,11 @@ export function SearchBody() {
                 field that never answers, which reads as a broken search
                 rather than as a rule. */}
             {query.length < 2 && (
-                <div className={styles.hint}>{t("Минимум 2 символа")}</div>
+                <div className={styles.hint}>{t("search.at_least_2_characters")}</div>
             )}
-            {loading && <div className={styles.hint}>{t("Поиск...")}</div>}
+            {loading && <div className={styles.hint}>{t("common.searching")}</div>}
             {!loading && query.length >= 2 && results.length === 0 && (
-                <div className={styles.hint}>{t("Никого не найдено")}</div>
+                <div className={styles.hint}>{t("search.no_one_found")}</div>
             )}
             <div className={styles.results}>
                 {results.map((user) => (

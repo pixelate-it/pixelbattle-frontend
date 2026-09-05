@@ -38,22 +38,22 @@ describe("validateUsername", () => {
     it("rejects names that are too short", () => {
         // The pattern alone would accept these - the length bound is what
         // keeps the client in step with the backend's JSON schema.
-        expect(validateUsername("")).toBe("Минимум 3 символа");
-        expect(validateUsername("ab")).toBe("Минимум 3 символа");
+        expect(validateUsername("")).toBe("profile.at_least_3_characters");
+        expect(validateUsername("ab")).toBe("profile.at_least_3_characters");
     });
 
     it("rejects names that are too long", () => {
         expect(validateUsername("a".repeat(USERNAME_MAX_LENGTH + 1))).toBe(
-            "Максимум 16 символов",
+            "profile.at_most_16_characters",
         );
     });
 
     it("rejects disallowed characters", () => {
         expect(validateUsername("user name")).toBe(
-            "Только латиница, цифры, точка, дефис и подчёркивание",
+            "profile.latin_letters_digits_dot_dash_and_underscore_only",
         );
         expect(validateUsername("пользователь")).toBe(
-            "Только латиница, цифры, точка, дефис и подчёркивание",
+            "profile.latin_letters_digits_dot_dash_and_underscore_only",
         );
     });
 });

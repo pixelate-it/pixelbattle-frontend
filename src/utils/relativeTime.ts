@@ -50,7 +50,7 @@ const dateFormatters = new Map<string, Intl.DateTimeFormat>();
  *
  * Used for placement times the server can only bound rather than pin down. A
  * relative phrasing is not an option there: "более " needs the genitive in
- * Russian ("более 3 часов") while Intl produces the nominative ("3 часа"), so
+ * Russian ("более 3 часов") while Intl produces the nominative ("common.3_hours"), so
  * gluing them together is ungrammatical for most counts.
  */
 export function formatDate(

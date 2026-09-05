@@ -39,7 +39,7 @@ export function Settings({ tag, onChange }: SettingsProps) {
             const result = await task();
 
             apply?.(result);
-            notify({ title: t("Теги"), message: done, type: "success" });
+            notify({ title: t("common.tags"), message: done, type: "success" });
             await onChange();
         } catch {
             // AppFetch surfaced the server's message already.
@@ -59,7 +59,7 @@ export function Settings({ tag, onChange }: SettingsProps) {
                         ? { color }
                         : {}),
                 }),
-            t("Настройки сохранены"),
+            t("tags.settings_saved"),
             /* The owner is a member of their own tag, so a rename or a recolor
              * is also a change to the chip on their profile and in the sidebar.
              * Guarded by id in case an owner is somehow editing a tag they do
@@ -84,22 +84,22 @@ export function Settings({ tag, onChange }: SettingsProps) {
                             ? TagJoinMode.Request
                             : TagJoinMode.Public,
                 }),
-            t("Способ вступления изменён"),
+            t("tags.joining_mode_changed"),
         );
 
     const disband = () =>
         open(
-            t("Роспуск тега"),
+            t("tags.disband_tag_2"),
             <ConfirmDialog
-                message="Тег будет распущен, а все участники исключены. Это действие необратимо."
-                confirmLabel="Распустить"
+                message="tags.the_tag_will_be_disbanded_and_all_members_removed"
+                confirmLabel="tags.disband"
                 onConfirm={() => {
                     void (async () => {
                         try {
                             await AppFetch.disbandTag(tag.id);
                             notify({
-                                title: t("Теги"),
-                                message: t("Тег распущен"),
+                                title: t("common.tags"),
+                                message: t("common.tag_disbanded"),
                                 type: "success",
                             });
 
@@ -128,9 +128,9 @@ export function Settings({ tag, onChange }: SettingsProps) {
     return (
         <div className={styles.wrapper}>
             <label className={styles.field}>
-                <span className={styles.label}>{t("Название")}</span>
+                <span className={styles.label}>{t("common.name")}</span>
                 <TextField
-                    placeholder={t("Название")}
+                    placeholder={t("common.name")}
                     value={name}
                     onInput={setName}
                     min={1}
@@ -143,13 +143,13 @@ export function Settings({ tag, onChange }: SettingsProps) {
                     so opening the settings is not an accusation. */}
                 {name && !validName && (
                     <p className={styles.error}>
-                        {t("Только латиница, цифры, _ и - (до 12 символов)")}
+                        {t("common.latin_letters_digits_and_only_max_12_characters")}
                     </p>
                 )}
             </label>
 
             <div className={styles.field}>
-                <span className={styles.label}>{t("Цвет")}</span>
+                <span className={styles.label}>{t("tags.color")}</span>
 
                 {/* A swatch that opens the app's own picker, rather than an
                     <input type="color"> - that opens the operating system's
@@ -175,7 +175,7 @@ export function Settings({ tag, onChange }: SettingsProps) {
 
                         <div className={styles.pickerActions}>
                             <Button onClick={() => setPicking(false)}>
-                                {t("Готово")}
+                                {t("common.done")}
                             </Button>
                             <Button
                                 type="danger"
@@ -184,7 +184,7 @@ export function Settings({ tag, onChange }: SettingsProps) {
                                     setPicking(false);
                                 }}
                             >
-                                {t("Отмена")}
+                                {t("common.cancel")}
                             </Button>
                         </div>
                     </div>
@@ -192,24 +192,24 @@ export function Settings({ tag, onChange }: SettingsProps) {
             </div>
 
             <Button onClick={save} disabled={busy || !dirty || !validName}>
-                {t("Сохранить")}
+                {t("common.save")}
             </Button>
 
             <hr className={styles.separator} />
 
             <div className={styles.field}>
-                <span className={styles.label}>{t("Вступление")}</span>
+                <span className={styles.label}>{t("tags.joining")}</span>
                 <Button onClick={toggleMode} disabled={busy}>
                     {tag.joinMode === TagJoinMode.Public
-                        ? t("Свободное")
-                        : t("По заявке")}
+                        ? t("tags.open")
+                        : t("tags.by_request")}
                 </Button>
             </div>
 
             <hr className={styles.separator} />
 
             <Button type="danger" onClick={disband} disabled={busy}>
-                {t("Распустить тег")}
+                {t("tags.disband_tag")}
             </Button>
         </div>
     );

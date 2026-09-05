@@ -35,10 +35,10 @@ export function Home() {
         const modal = useModalStore.getState();
 
         if (tagId) {
-            modal.open("Тег", <TagView tag={AppFetch.tag(tagId)} />);
+            modal.open("zones.tag", <TagView tag={AppFetch.tag(tagId)} />);
         } else {
             modal.open(
-                "Профиль",
+                "header.profile",
                 <ProfileView profile={AppFetch.userProfile(userId!)} />,
             );
         }

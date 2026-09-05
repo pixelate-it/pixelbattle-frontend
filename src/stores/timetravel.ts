@@ -128,7 +128,7 @@ export const useTimeTravelStore = create<TimeTravelState>((set) => ({
          * requests per three seconds, which a few trips in and out of history
          * spend on their own. It used to be a console line, and what the
          * player was left with was the past still painted on the canvas, the
-         * readout saying "Сейчас" over it, and pixels they could place onto a
+         * readout saying "common.now" over it, and pixels they could place onto a
          * frame from three days ago.
          *
          * Re-entering history during the retries answers `false` as well, and

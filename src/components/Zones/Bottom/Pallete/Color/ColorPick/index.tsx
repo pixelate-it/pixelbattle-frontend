@@ -8,7 +8,7 @@ export function ColorPick() {
     const { t } = useTranslation();
 
     return (
-        <div className={styles.wrapper} title={t("Пипетка")}>
+        <div className={styles.wrapper} title={t("palette.eyedropper")}>
             <input
                 type="checkbox"
                 name="color-pick"

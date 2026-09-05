@@ -79,24 +79,24 @@ export const Snapshot = ({ onToggle }: SnapshotProps) => {
     }, [scaleBounds.max]);
 
     return (
-        <WindowBox title={t("Снимок холста")} onToggle={onToggle}>
+        <WindowBox title={t("snapshot.canvas_snapshot")} onToggle={onToggle}>
             <div className={styles.wrapper}>
                 <div className={styles.toggle}>
                     <Button onClick={() => void snapshot.uiToggle()}>
                         {snapshot.currentStep === "disabled" &&
-                            t("Выделить область")}
+                            t("snapshot.select_area")}
                         {snapshot.currentStep === "first_capture" &&
-                            t("Закончить выделение")}
+                            t("snapshot.finish_selection")}
                         {snapshot.currentStep === "capturing" &&
-                            t("Закончить выделение")}
+                            t("snapshot.finish_selection")}
                         {snapshot.currentStep === "saving" &&
-                            t("Очистить буфер")}
+                            t("snapshot.clear_buffer")}
                     </Button>
                 </div>
                 {size(snapshot.currentStep)}
-                <p class={styles.or}>{t("или")}</p>
+                <p class={styles.or}>{t("zones.or")}</p>
                 <Button onClick={() => void snapshot.resizeToFullPlace()}>
-                    {t("Всего холста")}
+                    {t("snapshot.whole_canvas")}
                 </Button>
 
                 {snapshot.currentStep !== "saving" ? (
@@ -104,25 +104,25 @@ export const Snapshot = ({ onToggle }: SnapshotProps) => {
                 ) : (
                     <>
                         <p class={styles.groupTitle + styles.label}>
-                            {t("Превью")}
+                            {t("snapshot.preview")}
                         </p>
                         <img src={snapshot.toPreview()} alt="" />
                         <p class={styles.groupTitle + styles.label}>
-                            {t("Действия")}
+                            {t("snapshot.actions")}
                         </p>
                         <Button onClick={() => void snapshot.toFile()}>
-                            {t("Сохранить")}
+                            {t("common.save")}
                         </Button>
                         <Button onClick={() => void snapshot.toClipboard()}>
-                            {t("В буфер обмена")}
+                            {t("snapshot.copy_to_clipboard")}
                         </Button>
                         <Button
                             onClick={() =>
                                 modal.open(
-                                    "Смена аватара",
+                                    "snapshot.change_avatar",
                                     <ConfirmDialog
-                                        message="Заменить текущую аватарку выделенным снимком? Старая аватарка будет потеряна безвозвратно."
-                                        confirmLabel="Установить"
+                                        message="snapshot.replace_your_current_avatar_with_this_snapshot_the"
+                                        confirmLabel="snapshot.set"
                                         onConfirm={() =>
                                             void snapshot.toAvatar()
                                         }
@@ -130,7 +130,7 @@ export const Snapshot = ({ onToggle }: SnapshotProps) => {
                                 )
                             }
                         >
-                            {t("На аватарку")}
+                            {t("snapshot.set_as_avatar")}
                         </Button>
                         {/* Moderator+ only, same gate the rest of the app
                             reads user.role against - see fill.route.ts. */}
@@ -139,7 +139,7 @@ export const Snapshot = ({ onToggle }: SnapshotProps) => {
                                 type="danger"
                                 onClick={() => {
                                     modal.open(
-                                        "Заливка области",
+                                        "snapshot.fill_area",
                                         <div className={styles.fillConfirm}>
                                             {/* The color a fill will
                                                 actually use - the palette's
@@ -166,8 +166,8 @@ export const Snapshot = ({ onToggle }: SnapshotProps) => {
                                                 </span>
                                             </div>
                                             <ConfirmDialog
-                                                message="Закрасить выделенную область этим цветом? Пиксели будут перезаписаны без возможности восстановления."
-                                                confirmLabel="Закрасить"
+                                                message="snapshot.fill_the_selected_area_with_this_color_the_pixels"
+                                                confirmLabel="snapshot.fill"
                                                 onConfirm={() =>
                                                     void snapshot.toFill(
                                                         fillColor,
@@ -178,15 +178,15 @@ export const Snapshot = ({ onToggle }: SnapshotProps) => {
                                     );
                                 }}
                             >
-                                {t("Закрасить область")}
+                                {t("snapshot.fill_area_2")}
                             </Button>
                         )}
                     </>
                 )}
 
-                <p class={styles.label}>{t("Множитель масштаба")}</p>
+                <p class={styles.label}>{t("snapshot.scale_multiplier")}</p>
                 <TextField
-                    placeholder={t("Кратно")}
+                    placeholder={t("snapshot.multiplier")}
                     onInput={(value: string) => {
                         setScaleDraft(value);
 

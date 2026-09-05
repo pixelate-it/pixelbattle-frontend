@@ -33,8 +33,8 @@ export function TagCreate() {
             const tag = await AppFetch.createTag({ name, joinMode });
 
             notify({
-                title: t("Теги"),
-                message: t("Тег #{{name}} создан", { name: tag.name }),
+                title: t("common.tags"),
+                message: t("tags.tag_name_created", { name: tag.name }),
                 type: "success",
             });
 
@@ -60,7 +60,7 @@ export function TagCreate() {
     if (!open) {
         return (
             <Button onClick={() => setOpen(true)} full>
-                {t("Создать тег")}
+                {t("tags.create_a_tag")}
             </Button>
         );
     }
@@ -68,7 +68,7 @@ export function TagCreate() {
     return (
         <div className={styles.form}>
             <TextField
-                placeholder={t("Название")}
+                placeholder={t("common.name")}
                 value={name}
                 onInput={setName}
                 min={1}
@@ -80,7 +80,7 @@ export function TagCreate() {
                 does not greet people with a validation error. */}
             {name && !valid && (
                 <p className={styles.error}>
-                    {t("Только латиница, цифры, _ и - (до 12 символов)")}
+                    {t("common.latin_letters_digits_and_only_max_12_characters")}
                 </p>
             )}
 
@@ -95,16 +95,16 @@ export function TagCreate() {
                         )
                     }
                 >
-                    {t("Вступление по заявке")}
+                    {t("tags.approve_members_manually")}
                 </Checkbox>
             </div>
 
             <div className={styles.actions}>
                 <Button onClick={() => setOpen(false)} disabled={busy}>
-                    {t("Отмена")}
+                    {t("common.cancel")}
                 </Button>
                 <Button onClick={submit} disabled={busy || !valid}>
-                    {t("Создать")}
+                    {t("tags.create")}
                 </Button>
             </div>
         </div>

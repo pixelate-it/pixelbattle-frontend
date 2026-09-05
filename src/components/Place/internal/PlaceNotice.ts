@@ -232,7 +232,7 @@ export class PlaceNotice {
             ctx.textBaseline = "top";
             ctx.fillStyle = NOTE_TEXT;
             ctx.font = `600 ${16 * dpr}px Montserrat, sans-serif`;
-            ctx.fillText(t("Правила"), pad, pad);
+            ctx.fillText(t("place.rules"), pad, pad);
 
             if (ALLOW_COLLAPSE) {
                 ctx.fillStyle = NOTE_TEXT_MUTED;
@@ -246,7 +246,7 @@ export class PlaceNotice {
             const lines = wrapText(
                 ctx,
                 t(
-                    "Запрещены боты, NSFW-контент, символы ненависти (свастика, «Z» и т.п.) и ссылки не из разрешённого списка."
+                    "place.bots_nsfw_content_hate_symbols_swastika_the_z_symb"
                 ),
                 width - pad * 2
             );
@@ -257,7 +257,7 @@ export class PlaceNotice {
             }
 
             y += 8 * dpr;
-            const linkText = t("Подробные правила");
+            const linkText = t("place.full_rules");
             ctx.fillStyle = NOTE_LINK;
             ctx.font = `600 ${13 * dpr}px Montserrat, sans-serif`;
             ctx.fillText(linkText, pad, y);
@@ -312,7 +312,7 @@ export class PlaceNotice {
             ctx.font = `600 ${13 * dpr}px Montserrat, sans-serif`;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.fillText(t("Правила"), 0, 0);
+            ctx.fillText(t("place.rules"), 0, 0);
             ctx.restore();
 
             replaceTexture(

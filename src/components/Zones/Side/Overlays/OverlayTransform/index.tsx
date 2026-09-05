@@ -52,7 +52,7 @@ export const OverlayTransform = () => {
                     <Button
                         onClick={pasteFromClipboard}
                         type="primary"
-                        title={t("Вставить из буфера обмена")}
+                        title={t("overlays.paste_from_clipboard")}
                     >
                         <Icon icon="clipboard" />
                     </Button>
@@ -76,7 +76,7 @@ export const OverlayTransform = () => {
                     onClick={overlays.removeImage}
                     onLongPress={overlays.removeAll}
                     type="danger"
-                    title={t("Удалить трафарет (удерживайте — удалить все)")}
+                    title={t("overlays.remove_overlay_hold_to_remove_all")}
                 >
                     <Icon icon="plus" className={styles.removeIcon} />
                 </Button>
@@ -91,12 +91,12 @@ export const OverlayTransform = () => {
             </div>
             <div class={styles.groups}>
                 <div class={styles.group}>
-                    <p class={styles.groupTitle}>{t("Координаты")}</p>
+                    <p class={styles.groupTitle}>{t("overlays.coordinates")}</p>
                     <div class={styles.coordinates}>
                         <TextField
                             max={info.info?.canvas.width}
                             type="number"
-                            placeholder={t("X координата")}
+                            placeholder={t("overlays.x_coordinate")}
                             defaultValue={overlays.overlays[
                                 overlays.current
                             ].position.x.toString()}
@@ -105,7 +105,7 @@ export const OverlayTransform = () => {
                         <TextField
                             max={info.info?.canvas.height}
                             type="number"
-                            placeholder={t("Y координата")}
+                            placeholder={t("overlays.y_coordinate")}
                             defaultValue={overlays.overlays[
                                 overlays.current
                             ].position.y.toString()}
@@ -114,12 +114,12 @@ export const OverlayTransform = () => {
                     </div>
                 </div>
                 <div class={styles.group}>
-                    <p class={styles.groupTitle}>{t("Прозрачность")}</p>
+                    <p class={styles.groupTitle}>{t("overlays.opacity")}</p>
                     <TextField
                         min={0}
                         max={100}
                         type="number"
-                        placeholder={t("Прозрачность")}
+                        placeholder={t("overlays.opacity")}
                         defaultValue={overlays.overlays[
                             overlays.current
                         ].opacity.toString()}

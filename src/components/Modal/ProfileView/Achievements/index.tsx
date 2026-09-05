@@ -10,65 +10,65 @@ import styles from "./index.module.css";
  * drift the moment a flag is appended.
  *
  * The description is where the actual threshold lives, so a player can tell
- * "Усердие" from "Плодовитый" without guessing.
+ * "achievements.dedication" from "achievements.prolific" without guessing.
  */
 const LABELS: Record<Achievement, { label: string; description: string }> = {
     "first-pixel": {
-        label: "Первый пиксель",
-        description: "Поставить свой первый пиксель",
+        label: "achievements.first_pixel",
+        description: "achievements.place_your_first_pixel",
     },
-    hundred: { label: "Сотня", description: "100 пикселей за всё время" },
-    thousand: { label: "Тысяча", description: "1000 пикселей за всё время" },
+    hundred: { label: "achievements.century", description: "achievements.100_pixels_all_time" },
+    thousand: { label: "achievements.thousand", description: "achievements.1_000_pixels_all_time" },
     "ten-thousand": {
-        label: "Десять тысяч",
-        description: "10 000 пикселей за всё время",
+        label: "achievements.ten_thousand",
+        description: "achievements.10_000_pixels_all_time",
     },
     "hundred-thousand": {
-        label: "Сто тысяч",
-        description: "100 000 пикселей за всё время",
+        label: "achievements.hundred_thousand",
+        description: "achievements.100_000_pixels_all_time",
     },
-    veteran: { label: "Ветеран", description: "Сыграть в трёх сезонах" },
+    veteran: { label: "achievements.veteran", description: "achievements.play_three_seasons" },
     "old-guard": {
-        label: "Старая гвардия",
-        description: "Сыграть в десяти сезонах",
+        label: "achievements.old_guard",
+        description: "achievements.play_ten_seasons",
     },
     champion: {
-        label: "Чемпион сезона",
-        description: "Первое место по числу пикселей за сезон",
+        label: "achievements.season_champion",
+        description: "achievements.first_by_pixels_placed_in_a_season",
     },
-    podium: { label: "Пьедестал", description: "Тройка лучших за сезон" },
-    "top-ten": { label: "Топ-10", description: "Десятка лучших за сезон" },
+    podium: { label: "achievements.podium", description: "achievements.top_three_in_a_season" },
+    "top-ten": { label: "achievements.top_10", description: "achievements.top_ten_in_a_season" },
     dedication: {
-        label: "Усердие",
-        description: "1000 пикселей за один сезон",
+        label: "achievements.dedication",
+        description: "achievements.1_000_pixels_in_one_season",
     },
     prolific: {
-        label: "Плодовитый",
-        description: "5000 пикселей за один сезон",
+        label: "achievements.prolific",
+        description: "achievements.5_000_pixels_in_one_season",
     },
     survivor: {
-        label: "Уцелевший",
-        description: "100 ваших пикселей дожили до конца сезона",
+        label: "achievements.survivor",
+        description: "achievements.100_of_your_pixels_lasted_to_the_end_of_a_season",
     },
     landlord: {
-        label: "Землевладелец",
-        description: "1000 ваших пикселей дожили до конца сезона",
+        label: "achievements.landlord",
+        description: "achievements.1_000_of_your_pixels_lasted_to_the_end_of_a_season",
     },
     "early-bird": {
-        label: "Ранняя пташка",
-        description: "Успеть поставить пиксель в первые минуты сезона",
+        label: "achievements.early_bird",
+        description: "achievements.place_a_pixel_in_a_seasons_first_minutes",
     },
     "last-stand": {
-        label: "Последний рубеж",
-        description: "Рисовать до самого конца сезона",
+        label: "achievements.last_stand",
+        description: "achievements.keep_painting_to_the_very_end_of_a_season",
     },
     marathon: {
-        label: "Марафон",
-        description: "12 часов между первым и последним пикселем сезона",
+        label: "achievements.marathon",
+        description: "achievements.12_hours_between_your_first_and_last_pixel_of_a_se",
     },
     "team-player": {
-        label: "Командный игрок",
-        description: "Отыграть сезон за команду",
+        label: "achievements.team_player",
+        description: "achievements.play_a_season_for_a_team",
     },
 };
 

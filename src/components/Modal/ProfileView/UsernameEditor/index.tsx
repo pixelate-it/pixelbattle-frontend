@@ -69,10 +69,10 @@ export function UsernameEditor({
                     }}
                     title={
                         isSelf
-                            ? t("Изменить никнейм")
-                            : t("Изменить никнейм игрока")
+                            ? t("profile.change_username")
+                            : t("profile.change_this_players_username")
                     }
-                    aria-label={t("Изменить никнейм")}
+                    aria-label={t("profile.change_username")}
                 >
                     <Icon icon="pencil" size={13} />
                 </button>
@@ -129,15 +129,15 @@ export function UsernameEditor({
                         if (event.key === "Enter") submit();
                         if (event.key === "Escape") cancel();
                     }}
-                    aria-label={t("Новый никнейм")}
+                    aria-label={t("profile.new_username")}
                     aria-invalid={!!invalidReason}
                 />
                 <button
                     className={styles.confirm}
                     onClick={submit}
                     disabled={!canSubmit}
-                    title={t("Сохранить")}
-                    aria-label={t("Сохранить")}
+                    title={t("common.save")}
+                    aria-label={t("common.save")}
                 >
                     <Icon icon="check" size={15} />
                 </button>
@@ -145,8 +145,8 @@ export function UsernameEditor({
                     className={styles.cancel}
                     onClick={cancel}
                     disabled={pending}
-                    title={t("Отмена")}
-                    aria-label={t("Отмена")}
+                    title={t("common.cancel")}
+                    aria-label={t("common.cancel")}
                 >
                     <Icon icon="plus" size={15} />
                 </button>
@@ -158,7 +158,7 @@ export function UsernameEditor({
                 <span className={styles.hint} data-error={!!invalidReason}>
                     {invalidReason
                         ? t(invalidReason)
-                        : t("Это текущий никнейм")}
+                        : t("profile.thats_the_current_username")}
                 </span>
             )}
         </span>

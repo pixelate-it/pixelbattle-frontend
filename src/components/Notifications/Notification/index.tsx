@@ -84,8 +84,8 @@ export const Notification = ({
             <button
                 className={styles.close}
                 onClick={dismiss}
-                title={t("Закрыть")}
-                aria-label={t("Закрыть")}
+                title={t("notifications.close")}
+                aria-label={t("notifications.close")}
             >
                 <Icon icon="plus" size={14} />
             </button>

@@ -23,7 +23,7 @@ export function RightBlock() {
             {profile.isAuthenticated() ? (
                 <button
                     className={!isMobile ? styles.profile : undefined}
-                    title={t("Профиль")}
+                    title={t("header.profile")}
                     onClick={() => navigate(`/users/${profile.user!.id}`)}
                 >
                     {profile.user?.avatar ? (
@@ -49,21 +49,21 @@ export function RightBlock() {
             ) : (
                 <button
                     class={styles.login}
-                    title={t("Войти в аккаунт")}
-                    onClick={() => modal.open("Вход в аккаунт", <LoginBody />)}
+                    title={t("header.log_in")}
+                    onClick={() => modal.open("header.log_in_2", <LoginBody />)}
                 >
                     <Icon icon="box-arrow" className={styles.login} size={25} />
                 </button>
             )}
             <button
-                onClick={() => modal.open("Поиск игроков", <SearchBody />)}
-                title={t("Поиск")}
+                onClick={() => modal.open("header.search_players", <SearchBody />)}
+                title={t("header.search")}
             >
                 <Icon icon="search" size={25} />
             </button>
             <button
-                onClick={() => modal.open("Настройки", <SettingsBody />)}
-                title={t("Настройки")}
+                onClick={() => modal.open("common.settings", <SettingsBody />)}
+                title={t("common.settings")}
             >
                 <Icon icon="gear" className={styles.settings} size={25} />
             </button>
@@ -73,7 +73,7 @@ export function RightBlock() {
                     // finished downloading by the time the click lands.
                     onMouseEnter={() => Admin.preload()}
                     onClick={() => navigate(inAdmin ? "/" : "/admin")}
-                    title={inAdmin ? t("На холст") : t("Панель управления")}
+                    title={inAdmin ? t("header.to_the_canvas") : t("header.control_panel")}
                 >
                     <Icon icon="lock" size={25} />
                 </button>

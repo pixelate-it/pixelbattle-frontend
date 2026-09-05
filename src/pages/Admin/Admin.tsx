@@ -49,10 +49,10 @@ function useStatusLabels(): Record<GameStatus, string> {
     const { t } = useTranslation();
 
     return {
-        [GameStatus.Scheduled]: t("запланирована"),
-        [GameStatus.Running]: t("идёт"),
-        [GameStatus.Ended]: t("завершена"),
-        [GameStatus.Cancelled]: t("отменена"),
+        [GameStatus.Scheduled]: t("admin.scheduled"),
+        [GameStatus.Running]: t("admin.running"),
+        [GameStatus.Ended]: t("admin.ended"),
+        [GameStatus.Cancelled]: t("admin.cancelled"),
     };
 }
 
@@ -157,20 +157,20 @@ export default function Admin() {
     }, []);
 
     if (!isInitialized) {
-        return <div className={styles.page}>{t("Загрузка...")}</div>;
+        return <div className={styles.page}>{t("common.loading")}</div>;
     }
 
     if (!isAcademy) {
         return (
             <div className={styles.page}>
                 <section className={styles.card}>
-                    <h2 className={styles.title}>{t("Доступ закрыт")}</h2>
+                    <h2 className={styles.title}>{t("admin.access_denied")}</h2>
                     <p className={styles.muted}>
                         {t(
-                            "Эта страница доступна участникам академии модерации и выше",
+                            "admin.this_page_is_open_to_moderation_academy_members_an",
                         )}
                     </p>
-                    <Button href="/">{t("Вернуться на главную")}</Button>
+                    <Button href="/">{t("common.back_to_home")}</Button>
                 </section>
             </div>
         );
@@ -209,8 +209,8 @@ export default function Admin() {
 
             notify({
                 type: "success",
-                title: t("Сохранено"),
-                message: t("Настройки игры обновлены"),
+                title: t("admin.saved"),
+                message: t("admin.game_settings_updated"),
             });
         });
 
@@ -233,8 +233,8 @@ export default function Admin() {
 
             notify({
                 type: "success",
-                title: t("Холст расширен"),
-                message: t("Новый размер: {{size}}", {
+                title: t("admin.canvas_expanded"),
+                message: t("admin.new_size_size", {
                     size: `${updated.canvas.width}x${updated.canvas.height}`,
                 }),
             });
@@ -255,8 +255,8 @@ export default function Admin() {
 
             notify({
                 type: "success",
-                title: t("Игра завершается"),
-                message: t("Это займёт несколько секунд"),
+                title: t("admin.the_game_is_ending"),
+                message: t("admin.this_will_take_a_few_seconds"),
             });
         });
 
@@ -271,8 +271,8 @@ export default function Admin() {
             } catch {
                 notify({
                     type: "error",
-                    title: t("Неверная дата"),
-                    message: t("Проверьте даты начала и конца"),
+                    title: t("admin.invalid_date"),
+                    message: t("notifications.check_the_start_and_end_dates"),
                 });
 
                 return;
@@ -297,8 +297,8 @@ export default function Admin() {
 
             notify({
                 type: "success",
-                title: t("Игра запланирована"),
-                message: t("Событие появится в Discord"),
+                title: t("admin.game_scheduled"),
+                message: t("admin.the_event_will_show_up_in_discord"),
             });
         });
 
@@ -333,12 +333,12 @@ export default function Admin() {
 
             notify({
                 type: "success",
-                title: reverted ? t("Режим откачен") : t("Режим остановлен"),
+                title: reverted ? t("modes.mode_reverted") : t("admin.mode_stopped"),
                 message: reverted
-                    ? t("Пикселей возвращено: ") + reverted
+                    ? t("modes.pixels_put_back") + reverted
                     : released
-                      ? t("Пикселей отпущено: ") + released
-                      : t("Пиксели остались как есть"),
+                      ? t("admin.pixels_released") + released
+                      : t("admin.the_pixels_are_left_as_they_are"),
             });
         });
 
@@ -363,8 +363,8 @@ export default function Admin() {
 
             notify({
                 type: "success",
-                title: t("Режим включён"),
-                message: t("Он подхватит холст таким, какой он сейчас"),
+                title: t("admin.mode_switched_on"),
+                message: t("admin.it_picks_the_canvas_up_as_it_stands"),
             });
         });
 
@@ -404,8 +404,8 @@ export default function Admin() {
 
             notify({
                 type: "success",
-                title: t("Настройки режима сохранены"),
-                message: t("Он подхватит холст таким, какой он сейчас"),
+                title: t("admin.mode_settings_saved"),
+                message: t("admin.it_picks_the_canvas_up_as_it_stands"),
             });
         });
 
@@ -443,10 +443,10 @@ export default function Admin() {
 
             notify({
                 type: "success",
-                title: t("Режимы подключены"),
+                title: t("admin.modes_switched_on"),
                 message: trialMs
-                    ? t("Выключатся сами через {{hours}} ч", { hours })
-                    : t("Они подхватят холст таким, какой он сейчас"),
+                    ? t("admin.they_switch_themselves_off_in_hours_h", { hours })
+                    : t("admin.they_pick_the_canvas_up_as_it_stands"),
             });
         });
 
@@ -484,51 +484,51 @@ export default function Admin() {
             </div>
 
             <header className={styles.head}>
-                <h1 className={styles.title}>{t("Панель управления")}</h1>
-                <Button href="/">{t("На холст")}</Button>
+                <h1 className={styles.title}>{t("header.control_panel")}</h1>
+                <Button href="/">{t("header.to_the_canvas")}</Button>
             </header>
 
             {isAdmin && (
             <>
             <section className={styles.card}>
-                <h2 className={styles.subtitle}>{t("Текущая игра")}</h2>
+                <h2 className={styles.subtitle}>{t("admin.current_game")}</h2>
 
                 {info ? (
                     <>
                         <dl className={styles.facts}>
                             <div className={styles.fact}>
-                                <dt>{t("Статус")}</dt>
+                                <dt>{t("admin.status")}</dt>
                                 <dd>{statusLabels[info.status]}</dd>
                             </div>
                             <div className={styles.fact}>
-                                <dt>{t("Холст")}</dt>
+                                <dt>{t("admin.canvas")}</dt>
                                 <dd>
                                     {info.canvas.width}x{info.canvas.height}
                                 </dd>
                             </div>
                             <div className={styles.fact}>
-                                <dt>{t("Онлайн")}</dt>
+                                <dt>{t("common.online")}</dt>
                                 <dd>{info.online}</dd>
                             </div>
                             <div className={styles.fact}>
-                                <dt>{t("Начало")}</dt>
+                                <dt>{t("admin.starts")}</dt>
                                 <dd>{formatDate(info.startsAt)}</dd>
                             </div>
                             <div className={styles.fact}>
-                                <dt>{t("Конец")}</dt>
+                                <dt>{t("admin.ends")}</dt>
                                 <dd>
                                     {info.endsAt
                                         ? formatDate(info.endsAt)
-                                        : t("не задан")}
+                                        : t("admin.not_set")}
                                 </dd>
                             </div>
                         </dl>
 
                         <div className={styles.fields}>
                             <label className={styles.field}>
-                                <span>{t("Название")}</span>
+                                <span>{t("common.name")}</span>
                                 <TextField
-                                    placeholder={t("Название")}
+                                    placeholder={t("common.name")}
                                     value={name}
                                     onInput={setName}
                                     min={1}
@@ -536,7 +536,7 @@ export default function Admin() {
                                 />
                             </label>
                             <label className={styles.field}>
-                                <span>{t("Кулдаун, мс")}</span>
+                                <span>{t("admin.cooldown_ms")}</span>
                                 <TextField
                                     type="number"
                                     placeholder="500"
@@ -554,8 +554,8 @@ export default function Admin() {
                                 disabled={pending !== null}
                             >
                                 {pending === "settings"
-                                    ? t("Сохранение...")
-                                    : t("Сохранить")}
+                                    ? t("admin.saving")
+                                    : t("common.save")}
                             </Button>
                             {info.status === GameStatus.Running && (
                                 <Button
@@ -563,7 +563,7 @@ export default function Admin() {
                                     onClick={endNow}
                                     disabled={pending !== null}
                                 >
-                                    {t("Завершить игру")}
+                                    {t("admin.end_the_game")}
                                 </Button>
                             )}
                         </div>
@@ -571,17 +571,17 @@ export default function Admin() {
                         {info.status === GameStatus.Running && (
                             <>
                                 <h3 className={styles.subtitle}>
-                                    {t("Режимы сезона")}
+                                    {t("modes.season_modes")}
                                 </h3>
                                 <p className={styles.muted}>
                                     {t(
-                                        "«Заморозить» — пауза: пиксели остаются за режимом, и включённый снова он продолжит с того же места. «Отпустить» отдаёт пиксели никому: цвета остаются, но продолжить уже не выйдет — режим начнёт заново.",
+                                        "admin.freeze_is_a_pause_the_pixels_stay_the_modes_own_so",
                                     )}
                                 </p>
 
                                 {!info.modes?.length && (
                                     <p className={styles.muted}>
-                                        {t("Сезон идёт без режимов.")}
+                                        {t("admin.this_season_is_running_without_modes")}
                                     </p>
                                 )}
 
@@ -616,8 +616,8 @@ export default function Admin() {
                                                         className={styles.muted}
                                                     >
                                                         {stopped
-                                                            ? t("остановлен")
-                                                            : t("работает")}
+                                                            ? t("admin.stopped")
+                                                            : t("admin.running_2")}
                                                         {/* A trial switches
                                                             itself off, so the
                                                             deadline is the
@@ -625,7 +625,7 @@ export default function Admin() {
                                                             written down. */}
                                                         {!stopped &&
                                                             mode.trialUntil &&
-                                                            ` · ${t("до")} ${new Date(
+                                                            ` · ${t("common.until")} ${new Date(
                                                                 mode.trialUntil,
                                                             ).toLocaleString(
                                                                 dateLocaleStr,
@@ -652,7 +652,7 @@ export default function Admin() {
                                                                     null
                                                                 }
                                                             >
-                                                                {t("Включить")}
+                                                                {t("admin.switch_on")}
                                                             </Button>
                                                         </div>
                                                     )}
@@ -677,7 +677,7 @@ export default function Admin() {
                                                                     null
                                                                 }
                                                             >
-                                                                {t("Отпустить")}
+                                                                {t("admin.release")}
                                                             </Button>
                                                             <Button
                                                                 type="danger"
@@ -693,7 +693,7 @@ export default function Admin() {
                                                                 }
                                                             >
                                                                 {t(
-                                                                    "Заморозить",
+                                                                    "admin.freeze",
                                                                 )}
                                                             </Button>
                                                             {/* The only way
@@ -716,7 +716,7 @@ export default function Admin() {
                                                                     null
                                                                 }
                                                             >
-                                                                {t("Откатить")}
+                                                                {t("admin.revert")}
                                                             </Button>
                                                             {manifest && (
                                                                 <Button
@@ -754,10 +754,10 @@ export default function Admin() {
                                                                     {editing ===
                                                                     mode.id
                                                                         ? t(
-                                                                              "Отмена",
+                                                                              "common.cancel",
                                                                           )
                                                                         : t(
-                                                                              "Настроить",
+                                                                              "admin.configure",
                                                                           )}
                                                                 </Button>
                                                             )}
@@ -777,7 +777,7 @@ export default function Admin() {
                                                                 }
                                                             >
                                                                 {t(
-                                                                    "Режим подхватит холст таким, какой он сейчас, уже с новыми настройками. Пустое поле означает значение по умолчанию.",
+                                                                    "admin.the_mode_picks_the_canvas_up_as_it_stands_now_unde",
                                                                 )}
                                                             </p>
                                                             <ModeFields
@@ -838,10 +838,10 @@ export default function Admin() {
                                                                     {pending ===
                                                                     `mode:${mode.id}`
                                                                         ? t(
-                                                                              "Сохранение...",
+                                                                              "admin.saving",
                                                                           )
                                                                         : t(
-                                                                              "Сохранить настройки",
+                                                                              "admin.save_settings",
                                                                           )}
                                                                 </Button>
                                                             </div>
@@ -866,11 +866,11 @@ export default function Admin() {
                                     return (
                                         <>
                                             <h3 className={styles.subtitle}>
-                                                {t("Подключить режим")}
+                                                {t("admin.switch_a_mode_on")}
                                             </h3>
                                             <p className={styles.muted}>
                                                 {t(
-                                                    "Режим подхватит холст таким, какой он сейчас — как после перезапуска сервера. Правила при этом меняются под всеми, кто играет.",
+                                                    "admin.the_mode_picks_the_canvas_up_as_it_stands_exactly",
                                                 )}
                                             </p>
 
@@ -907,7 +907,7 @@ export default function Admin() {
                                                 <label className={styles.field}>
                                                     <span>
                                                         {t(
-                                                            "Пробное окно, ч (пусто — бессрочно)",
+                                                            "admin.trial_window_hours_blank_indefinite",
                                                         )}
                                                     </span>
                                                     <TextField
@@ -930,8 +930,8 @@ export default function Admin() {
                                                     }
                                                 >
                                                     {pending === "modes:add"
-                                                        ? t("Подключение...")
-                                                        : t("Подключить")}
+                                                        ? t("admin.switching_on")
+                                                        : t("admin.switch_on_2")}
                                                 </Button>
                                             </div>
                                         </>
@@ -941,21 +941,21 @@ export default function Admin() {
                         )}
                     </>
                 ) : (
-                    <p className={styles.muted}>{t("Загрузка...")}</p>
+                    <p className={styles.muted}>{t("common.loading")}</p>
                 )}
             </section>
 
             <section className={styles.card}>
-                <h2 className={styles.subtitle}>{t("Расширение холста")}</h2>
+                <h2 className={styles.subtitle}>{t("admin.canvas_expansion")}</h2>
                 <p className={styles.muted}>
                     {t(
-                        "Холст можно только увеличивать. Существующий рисунок останется на месте, выбранном якорем.",
+                        "admin.the_canvas_can_only_grow_existing_artwork_stays_wh",
                     )}
                 </p>
 
                 <div className={styles.fields}>
                     <label className={styles.field}>
-                        <span>{t("Ширина")}</span>
+                        <span>{t("admin.width")}</span>
                         <TextField
                             type="number"
                             placeholder="100"
@@ -966,7 +966,7 @@ export default function Admin() {
                         />
                     </label>
                     <label className={styles.field}>
-                        <span>{t("Высота")}</span>
+                        <span>{t("admin.height")}</span>
                         <TextField
                             type="number"
                             placeholder="100"
@@ -977,7 +977,7 @@ export default function Admin() {
                         />
                     </label>
                     <label className={styles.field}>
-                        <span>{t("Якорь")}</span>
+                        <span>{t("admin.anchor")}</span>
                         <select
                             className={styles.select}
                             value={anchor}
@@ -991,11 +991,11 @@ export default function Admin() {
                                 <option key={value} value={value}>
                                     {
                                         {
-                                            "top-left": t("сверху слева"),
-                                            "top-right": t("сверху справа"),
-                                            "bottom-left": t("снизу слева"),
-                                            "bottom-right": t("снизу справа"),
-                                            center: t("по центру"),
+                                            "top-left": t("admin.top_left"),
+                                            "top-right": t("admin.top_right"),
+                                            "bottom-left": t("admin.bottom_left"),
+                                            "bottom-right": t("admin.bottom_right"),
+                                            center: t("admin.centered"),
                                         }[value]
                                     }
                                 </option>
@@ -1006,7 +1006,7 @@ export default function Admin() {
 
                 {!growsOnly && (
                     <p className={styles.error}>
-                        {t("Новый размер должен быть больше текущего")}
+                        {t("notifications.the_new_size_must_be_larger_than_the_current_one")}
                     </p>
                 )}
 
@@ -1021,20 +1021,20 @@ export default function Admin() {
                         }
                     >
                         {pending === "expand"
-                            ? t("Расширение...")
-                            : t("Расширить")}
+                            ? t("admin.expanding")
+                            : t("admin.expand")}
                     </Button>
                 </div>
             </section>
 
             <section className={styles.card}>
-                <h2 className={styles.subtitle}>{t("Расписание")}</h2>
+                <h2 className={styles.subtitle}>{t("admin.schedule")}</h2>
 
                 {schedule === null ? (
-                    <p className={styles.muted}>{t("Загрузка...")}</p>
+                    <p className={styles.muted}>{t("common.loading")}</p>
                 ) : schedule.length === 0 ? (
                     <p className={styles.muted}>
-                        {t("Нет запланированных игр")}
+                        {t("admin.no_scheduled_games")}
                     </p>
                 ) : (
                     <ul className={styles.list}>
@@ -1046,7 +1046,7 @@ export default function Admin() {
                                         {formatDate(game.startsAt)} ·{" "}
                                         {game.canvas.width}x{game.canvas.height}{" "}
                                         · {game.cooldown}
-                                        {t("мс")}
+                                        {t("common.ms")}
                                     </span>
                                 </div>
                                 <Button
@@ -1054,20 +1054,20 @@ export default function Admin() {
                                     onClick={() => cancelGame(game)}
                                     disabled={pending !== null}
                                 >
-                                    {t("Отменить")}
+                                    {t("admin.cancel")}
                                 </Button>
                             </li>
                         ))}
                     </ul>
                 )}
 
-                <h3 className={styles.subtitle}>{t("Новая игра")}</h3>
+                <h3 className={styles.subtitle}>{t("admin.new_game")}</h3>
 
                 <div className={styles.fields}>
                     <label className={styles.field}>
-                        <span>{t("Название")}</span>
+                        <span>{t("common.name")}</span>
                         <TextField
-                            placeholder={t("Название сезона")}
+                            placeholder={t("admin.season_name")}
                             value={draftName}
                             onInput={setDraftName}
                             min={1}
@@ -1075,7 +1075,7 @@ export default function Admin() {
                         />
                     </label>
                     <label className={styles.field}>
-                        <span>{t("Кулдаун, мс")}</span>
+                        <span>{t("admin.cooldown_ms")}</span>
                         <TextField
                             type="number"
                             placeholder="500"
@@ -1086,7 +1086,7 @@ export default function Admin() {
                         />
                     </label>
                     <label className={styles.field}>
-                        <span>{t("Ширина")}</span>
+                        <span>{t("admin.width")}</span>
                         <TextField
                             type="number"
                             placeholder="100"
@@ -1097,7 +1097,7 @@ export default function Admin() {
                         />
                     </label>
                     <label className={styles.field}>
-                        <span>{t("Высота")}</span>
+                        <span>{t("admin.height")}</span>
                         <TextField
                             type="number"
                             placeholder="100"
@@ -1113,7 +1113,7 @@ export default function Admin() {
                         because "the corner is at zero" holding almost always
                         is exactly what let a corner bug hide on the client. */}
                     <label className={styles.field}>
-                        <span>{t("Угол X (необязательно)")}</span>
+                        <span>{t("admin.corner_x_optional")}</span>
                         <TextField
                             type="number"
                             placeholder="0"
@@ -1124,7 +1124,7 @@ export default function Admin() {
                         />
                     </label>
                     <label className={styles.field}>
-                        <span>{t("Угол Y (необязательно)")}</span>
+                        <span>{t("admin.corner_y_optional")}</span>
                         <TextField
                             type="number"
                             placeholder="0"
@@ -1135,7 +1135,7 @@ export default function Admin() {
                         />
                     </label>
                     <label className={styles.field}>
-                        <span>{t("Начало")}</span>
+                        <span>{t("admin.starts")}</span>
                         <TextField
                             type="datetime-local"
                             placeholder=""
@@ -1144,7 +1144,7 @@ export default function Admin() {
                         />
                     </label>
                     <label className={styles.field}>
-                        <span>{t("Конец (необязательно)")}</span>
+                        <span>{t("admin.end_optional")}</span>
                         <TextField
                             type="datetime-local"
                             placeholder=""
@@ -1154,10 +1154,10 @@ export default function Admin() {
                     </label>
                 </div>
 
-                <h3 className={styles.subtitle}>{t("Режимы")}</h3>
+                <h3 className={styles.subtitle}>{t("admin.game_modes")}</h3>
                 <p className={styles.muted}>
                     {t(
-                        "Набор для нового сезона. Идущей игре режим можно включить отдельно — ниже, в карточке текущего сезона.",
+                        "admin.for_the_new_season_a_running_game_can_have_one_swi",
                     )}
                 </p>
 
@@ -1187,8 +1187,8 @@ export default function Admin() {
                         disabled={pending !== null || !draftStart}
                     >
                         {pending === "create"
-                            ? t("Создание...")
-                            : t("Запланировать")}
+                            ? t("admin.creating")
+                            : t("admin.schedule_2")}
                     </Button>
                 </div>
             </section>

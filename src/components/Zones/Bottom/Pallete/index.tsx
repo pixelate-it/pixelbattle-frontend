@@ -82,7 +82,7 @@ export const Palette = () => {
             className={`${styles.palette} ${
                 hideRestOfBar ? styles.emptied : ""
             }`}
-            title={seasonColors ? t("Палитра сезона") : undefined}
+            title={seasonColors ? t("palette.the_seasons_palette") : undefined}
         >
             {!hideRestOfBar && (
                 <>

@@ -49,9 +49,9 @@ export function ColorCreate({ onToggle }: ColorCreateProps) {
                     <ColorPicker value={color} onChange={setColor} />
 
                     <div className={styles.buttons}>
-                        <Button onClick={onSelect}>{t("Готово")}</Button>
+                        <Button onClick={onSelect}>{t("common.done")}</Button>
                         <Button onClick={toggle} type="danger">
-                            {t("Отмена")}
+                            {t("common.cancel")}
                         </Button>
                     </div>
                 </div>
@@ -69,7 +69,7 @@ export function ColorCreate({ onToggle }: ColorCreateProps) {
                 <button
                     onClick={openPicker}
                     className={styles.button}
-                    title={t("Добавить цвет")}
+                    title={t("palette.add_color")}
                 >
                     <Icon icon="plus" />
                 </button>
