@@ -35,3 +35,11 @@
     gap: 6px;
     font-size: 12px;
 }
+
+/* Stands in for react-colorful's square in the slider modes, where it is not
+   mounted (see index.tsx for why it may not be). */
+.preview {
+    height: 48px;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
