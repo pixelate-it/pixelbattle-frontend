@@ -13,7 +13,7 @@ import {
 import { bus } from "@utils/events";
 import { solvePoW } from "@utils/pow";
 import { config } from "@config";
-import { t } from "@stores/locale";
+import type { NotificationVar } from "@stores/notifications";
 import { useCooldownStore } from "@stores/cooldown";
 import { useModesStore } from "@stores/modes";
 import { useProfileStore } from "@stores/profile";
@@ -44,12 +44,27 @@ const NO_RETRY_ON_WAKE = new Set<number>([
     1007,
 ]);
 
-/** Renders a lockout's remaining time the way the toast should read it. */
-function humanizeDuration(ms: number): string {
+/**
+ * A lockout's remaining time, as the toast's `{{duration}}`.
+ *
+ * Returns the key rather than the translated phrase for the same reason the
+ * notification itself is a key: resolving it here freezes it. A lockout arrives
+ * during a reconnect storm, which is exactly when the catalog may not have
+ * loaded yet - `t()` would hand back its own key and bake `notifications.count_sec`
+ * into the middle of a sentence the card goes on to translate correctly around
+ * it. Resolved at render (`Notification`), it also follows a locale switch made
+ * while the toast is still up.
+ */
+function humanizeDuration(ms: number): NotificationVar {
     const seconds = Math.ceil(ms / 1000);
-    if (seconds < 60) return t("notifications.count_sec", { count: seconds });
 
-    return t("notifications.count_min", { count: Math.ceil(seconds / 60) });
+    if (seconds < 60)
+        return { key: "notifications.count_sec", vars: { count: seconds } };
+
+    return {
+        key: "notifications.count_min",
+        vars: { count: Math.ceil(seconds / 60) },
+    };
 }
 
 // Instance-based (not static) so tests can construct isolated instances
@@ -64,8 +79,14 @@ export class AppWebSocket {
     private attempts = 0;
     private isSolved = false;
     private rtt = new RttTracker();
-    private resp: Map<number, number> = new Map();
     private pending: Map<number, PendingAck> = new Map();
+    /**
+     * Aborts the handshake solve of whichever socket armed it.
+     *
+     * A challenge belongs to one connection and is worthless to any other, so
+     * everything that ends a connection cancels it (`clearTimers`).
+     */
+    private pow: AbortController | null = null;
     private _nextId = 1;
     /** Whether the "you are offline" notice has already been shown. */
     private warned = false;
@@ -231,12 +252,18 @@ export class AppWebSocket {
         this.setupEventListeners();
     }
 
-    /** Drops every timer armed for the current connection. */
+    /**
+     * Drops everything armed for the current connection: its timers, and the
+     * handshake solve its challenge started.
+     */
     private clearTimers() {
         if (this.interval) clearInterval(this.interval);
         if (this.pong) clearTimeout(this.pong);
 
         this.pong = null;
+
+        this.pow?.abort();
+        this.pow = null;
     }
 
     private startPingInterval() {
@@ -250,7 +277,6 @@ export class AppWebSocket {
         if (this.connection.readyState === WebSocket.OPEN && this.isSolved) {
             const time = Date.now();
             const id = this.nextId;
-            this.resp.set(id, time);
 
             /* One deadline outstanding at a time, and the ping that armed it
              * is not allowed to postpone it: only a pong clears it. Rearming
@@ -395,6 +421,11 @@ export class AppWebSocket {
         if (socket !== this.connection) return;
 
         if (!this.isSolved) {
+            /* Held locally as well as on the instance: `clearTimers()` nulls
+             * the field as it aborts, and the catch below still has to tell a
+             * cancelled solve from a challenge that never parsed. */
+            let pow: AbortController | null = null;
+
             try {
                 const data =
                     typeof event.data === "string"
@@ -402,7 +433,9 @@ export class AppWebSocket {
                         : new TextDecoder().decode(event.data);
 
                 const { challenge, difficulty } = JSON.parse(data);
-                const nonce = await solvePoW(challenge, difficulty);
+
+                pow = this.pow = new AbortController();
+                const nonce = await solvePoW(challenge, difficulty, pow.signal);
 
                 /* Solving can take up to solvePoW's own budget, and a
                  * reconnect (a dropped connection, a wake-up) can replace
@@ -410,8 +443,15 @@ export class AppWebSocket {
                  * `socket`'s challenge went to whichever socket is live by the
                  * time solving finishes, and a solve failure closed it for an
                  * error that was never its own - `CLIENT_POW_FAILED` on a
-                 * healthy connection, which this client never retries. */
-                if (socket !== this.connection) return;
+                 * healthy connection, which this client never retries.
+                 *
+                 * `destroyed` is the same check for the case where nothing
+                 * replaced it: close() cannot unwind a solve already awaited
+                 * here, and without this the handshake completed against a torn
+                 * down instance and armed a 5s ping loop that no later call can
+                 * reach - clearTimers() is only reachable from connect() (which
+                 * close() blocks) and onClose (which it has unbound). */
+                if (this.destroyed || socket !== this.connection) return;
 
                 socket.send(JSON.stringify({ nonce }));
 
@@ -424,6 +464,12 @@ export class AppWebSocket {
                 this.warned = false;
                 this.startPingInterval();
             } catch (err) {
+                /* A solve this client cancelled is not a failed one - closing
+                 * on it would spend a `CLIENT_POW_FAILED` (a close this client
+                 * never retries, and a strike against the address on the
+                 * backend) on a connection that was already being taken down. */
+                if (this.destroyed || pow?.signal.aborted) return;
+
                 if (socket === this.connection)
                     socket.close(SocketCloseCode.CLIENT_POW_FAILED);
             }
@@ -766,8 +812,17 @@ export class AppWebSocket {
         if (this.retry) clearTimeout(this.retry);
         this.retry = null;
         this.rejectAllPending();
+        /* Nothing this socket still has queued may run: a frame delivered after
+         * the close - the handshake challenge in particular - would otherwise
+         * find `this.connection` still pointing at it, pass every "is this
+         * still the live socket" guard, and go on to arm the ping loop on an
+         * instance that has been told to shut down. */
+        this.isSolved = false;
         if (this.connection) {
+            this.connection.onopen = null;
+            this.connection.onmessage = null;
             this.connection.onclose = null;
+            this.connection.onerror = null;
             this.connection.close();
         }
     }

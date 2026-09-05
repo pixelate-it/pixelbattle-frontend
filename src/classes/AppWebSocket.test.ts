@@ -182,7 +182,11 @@ describe("AppWebSocket", () => {
         await Promise.resolve();
         await Promise.resolve();
 
-        expect(solvePoW).toHaveBeenCalledWith("abc", 4);
+        expect(solvePoW).toHaveBeenCalledWith(
+            "abc",
+            4,
+            expect.any(AbortSignal),
+        );
         expect(socket.sent).toContainEqual(
             JSON.stringify({ nonce: "deadbeef" }),
         );
@@ -579,8 +583,13 @@ describe("AppWebSocket", () => {
         expect(notifications[0].message).toBe(
             "notifications.the_connection_will_come_back_in_duration",
         );
-        // jsdom's default navigator.language resolves detectLocale() to "en".
-        expect(notifications[0].vars?.duration).toBe("5 sec");
+        /* The key, not "5 sec": a lockout lands mid-reconnect-storm, which is
+         * exactly when the catalog may still be loading, so the value is left
+         * for the card to translate along with the sentence it sits in. */
+        expect(notifications[0].vars?.duration).toEqual({
+            key: "notifications.count_sec",
+            vars: { count: 5 },
+        });
 
         // Still down while it is being served - and a tab switch in the middle
         // must not spend an attempt (or a second toast) on a socket the server
@@ -1007,7 +1016,9 @@ describe("AppWebSocket", () => {
         const ws = new AppWebSocket();
         const socket = await connectAndSolve(ws);
 
-        expect(() => socket.receive(new Uint8Array([0xff, 0x00, 0xff]))).not.toThrow();
+        expect(() =>
+            socket.receive(new Uint8Array([0xff, 0x00, 0xff])),
+        ).not.toThrow();
 
         // The socket itself is unaffected - still open, ready for the next
         // (well-formed) frame.

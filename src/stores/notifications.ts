@@ -1,6 +1,19 @@
 import { create } from "zustand";
 import { config } from "@config";
 
+/**
+ * One `{{placeholder}}`'s value.
+ *
+ * `{ key }` for a value that is itself translated ("5 sec", "3 min"): the same
+ * reason the message is a key rather than a sentence, one level down. Resolving
+ * it where the notification is raised freezes it, so a toast raised before the
+ * catalog had loaded showed a raw dot-key inside an otherwise correct sentence,
+ * and a locale switch retranslated the sentence around a value stuck in the
+ * previous language.
+ */
+export type NotificationVar =
+    string | number | { key: string; vars?: Record<string, string | number> };
+
 export interface NotificationInfo {
     message: string;
     title: string;
@@ -16,7 +29,7 @@ export interface NotificationInfo {
      * dictionary has an entry for, and the card would fall back to the Russian
      * source for everyone reading in another language.
      */
-    vars?: Record<string, string | number>;
+    vars?: Record<string, NotificationVar>;
     /**
      * A single button the card offers besides its own dismiss - "reconnect
      * this tab" on a duplicate-session notice, for instance, where the copy

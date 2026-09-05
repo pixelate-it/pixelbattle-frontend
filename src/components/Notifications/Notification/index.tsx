@@ -7,6 +7,26 @@ import styles from "./index.module.css";
 /** Must match the exit animation's duration in index.module.css. */
 const EXIT_ANIMATION_MS = 200;
 
+/**
+ * Resolves the `{{placeholders}}` that are themselves translation keys.
+ *
+ * Here rather than where the notification was raised, so a value follows the
+ * catalog the same way the sentence around it does - see `NotificationVar`.
+ */
+function resolveVars(
+    vars: NotificationInfo["vars"],
+    t: (key: string, vars?: Record<string, string | number>) => string,
+): Record<string, string | number> | undefined {
+    if (!vars) return undefined;
+
+    return Object.fromEntries(
+        Object.entries(vars).map(([name, value]) => [
+            name,
+            typeof value === "object" ? t(value.key, value.vars) : value,
+        ]),
+    );
+}
+
 export const Notification = ({
     notification,
 }: {
@@ -66,7 +86,7 @@ export const Notification = ({
                 {/* Always rendered. This used to be revealed on :hover, which
                     left the actual explanation unreachable on touch. */}
                 <p className={styles.message}>
-                    {t(notification.message, notification.vars)}
+                    {t(notification.message, resolveVars(notification.vars, t))}
                 </p>
                 {notification.action && (
                     <div className={styles.actions}>
