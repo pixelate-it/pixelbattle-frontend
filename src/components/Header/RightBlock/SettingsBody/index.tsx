@@ -1,4 +1,4 @@
-import { Button, Checkbox, Parameter, Range, TextField } from "@components";
+import { Button, Checkbox, Parameter, TextField } from "@components";
 import styles from "./index.module.css";
 import {
     useKeyboardStore,
@@ -130,34 +130,18 @@ export function SettingsBody() {
                             (see KeyBindsModalBody), so this is belt and braces for
                             any other route out of it. */}
                         {keyboard.mode !== "disabled" && (
-                            <>
-                                <Button
-                                    type="secondary"
-                                    full
-                                    onClick={() => {
-                                        modal.open(
-                                            "settings.hotkey_settings",
-                                            <KeyBindsModalBody></KeyBindsModalBody>,
-                                        );
-                                    }}
-                                >
-                                    {t("settings.key_bindings")}
-                                </Button>
-                                {/* Under the same condition: the zoom binds are
-                                    the only thing the speed drives, so it has
-                                    nothing to say wherever they cannot be
-                                    bound. */}
-                                <Range
-                                    name="zoom-speed"
-                                    label={t("settings.zoom_speed")}
-                                    min={config.zoom.keyboard.minSpeed}
-                                    max={config.zoom.keyboard.maxSpeed}
-                                    step={config.zoom.keyboard.step}
-                                    value={settings.zoomSpeed}
-                                    display={`${settings.zoomSpeed.toFixed(1)}x`}
-                                    onChange={settings.setZoomSpeed}
-                                />
-                            </>
+                            <Button
+                                type="secondary"
+                                full
+                                onClick={() => {
+                                    modal.open(
+                                        "settings.hotkey_settings",
+                                        <KeyBindsModalBody></KeyBindsModalBody>,
+                                    );
+                                }}
+                            >
+                                {t("settings.key_bindings")}
+                            </Button>
                         )}
                     </>
                 )}

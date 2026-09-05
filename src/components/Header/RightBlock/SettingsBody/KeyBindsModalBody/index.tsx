@@ -5,12 +5,14 @@ import {
     KeyEventType,
 } from "@utils";
 import styles from "./index.module.css";
-import { Button, SelectKeyButton } from "@components";
-import { useKeyboardStore } from "@stores";
+import { Button, Range, SelectKeyButton } from "@components";
+import { useKeyboardStore, useSettingsStore } from "@stores";
 import { useTranslation } from "@hooks";
+import { config } from "@config";
 
 export const KeyBindsModalBody = () => {
     const keyboard = useKeyboardStore();
+    const settings = useSettingsStore();
     const { t } = useTranslation();
 
     /* "bind-select" swallows the next keypress anywhere on the page and turns
@@ -48,6 +50,20 @@ export const KeyBindsModalBody = () => {
                     </div>
                 );
             })}
+            {/* Here rather than in the settings panel it is opened from: it
+                governs the two zoom binds listed above and nothing else, and a
+                "zoom speed" sitting on its own among the general controls reads
+                as though it were the mouse wheel's. */}
+            <Range
+                name="zoom-speed"
+                label={t("hotkeys.zoom_speed")}
+                min={config.zoom.keyboard.minSpeed}
+                max={config.zoom.keyboard.maxSpeed}
+                step={config.zoom.keyboard.step}
+                value={settings.zoomSpeed}
+                display={`${settings.zoomSpeed.toFixed(1)}x`}
+                onChange={settings.setZoomSpeed}
+            />
             <Button
                 onClick={() => {
                     keyboard.clearBinds();
