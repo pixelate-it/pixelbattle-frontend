@@ -77,7 +77,7 @@ export function detectLocale(): Locale {
         const primary = tag.toLowerCase().split("-")[0];
 
         if (RUSSIAN_SPHERE.has(primary)) return "ru";
-        if (primary === "en") return "en";
+        if (SUPPORTED_LOCALES.includes(primary)) return primary;
     }
 
     return "en";
