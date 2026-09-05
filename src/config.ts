@@ -92,6 +92,13 @@ export const config = {
         // How long a reconnect waits on the token refresh before opening the
         // socket anyway.
         refreshTimeout: 5000,
+        /* Shortest gap between two token refreshes issued by the reconnect
+         * loop. An access token lasts fifteen minutes, so refreshing before
+         * every attempt of an outage that drops the socket repeatedly buys
+         * nothing - and /auth/refresh is rate-limited per IP, which is per
+         * household rather than per device. Running the budget out returned a
+         * 429 the client used to read as the session being over. */
+        refreshMinInterval: 60000,
         /* Shortest gap between two attempts to recover an unauthenticated
          * socket (see AppWebSocket's CLIENT_REAUTH path). One attempt per
          * connection is the first bound; this is the one that matters when the

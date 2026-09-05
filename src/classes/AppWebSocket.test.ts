@@ -390,13 +390,16 @@ describe("AppWebSocket", () => {
             expect(notifications).toEqual([]);
         });
 
-        it("says so instead when the refresh fails", async () => {
+        it("says so instead when the session is genuinely gone", async () => {
             useProfileStore.setState({
                 user: {} as unknown as ProfileInfo,
             });
-            vi.mocked(AppFetch.refreshToken).mockRejectedValueOnce(
-                new Error("Session expired"),
-            );
+            vi.mocked(AppFetch.refreshToken).mockImplementationOnce(() => {
+                // What the real one does on a 401, and only on a 401.
+                useProfileStore.setState({ user: null });
+
+                return Promise.reject(new Error("Session expired"));
+            });
 
             const ws = new AppWebSocket();
             const socket = await connectAndSolve(ws);
@@ -413,6 +416,31 @@ describe("AppWebSocket", () => {
                 },
             ]);
             expect(FakeWebSocket.instances).toHaveLength(1);
+        });
+
+        /* A refresh can fail without saying anything about the session: the
+         * route is rate-limited per IP, which is per household, and the
+         * tunnel in front of it has its own bad days. Telling a player who is
+         * still signed in that they are not is how a blip they never saw read
+         * as being logged out. */
+        it("stays quiet when the refresh failed for a reason that is not the session", async () => {
+            useProfileStore.setState({
+                user: {} as unknown as ProfileInfo,
+            });
+            vi.mocked(AppFetch.refreshToken).mockRejectedValueOnce(
+                new Error("Refresh failed: 429"),
+            );
+
+            const ws = new AppWebSocket();
+            const socket = await connectAndSolve(ws);
+            const notifications: { title?: string }[] = [];
+            bus.on("ui:notify", (n) => notifications.push(n));
+
+            sendUnauthenticated(socket);
+            await vi.runOnlyPendingTimersAsync();
+
+            expect(notifications).toEqual([]);
+            expect(useProfileStore.getState().user).not.toBeNull();
         });
 
         it("leaves a signed-out visitor with the plain notice", async () => {
