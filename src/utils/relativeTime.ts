@@ -28,18 +28,28 @@ const DIVISIONS: readonly {
 ];
 
 /* Constructing an Intl formatter is not cheap and this sits on the pixel-hover
- * path, so keep one per locale for the life of the page. */
-const formatters = new Map<Locale, Intl.RelativeTimeFormat>();
+ * path, so keep one per locale for the life of the page.
+ *
+ * Keyed by the BCP-47 tag rather than by the UI locale, because the tag is what
+ * the formatter was actually built from and it is not stable across the page's
+ * first moments: `dateLocale()` falls back to the bare locale code until that
+ * catalog's `$meta.bcp47` has been registered. Keyed by locale, a formatter
+ * built in that window - a pixel-info hover, a season date on first paint -
+ * would be handed back for the rest of the page's life, and the region variant
+ * the catalog asked for (en-GB's "12 July" against en-US's "July 12") would
+ * never take effect. */
+const formatters = new Map<string, Intl.RelativeTimeFormat>();
 
 function formatter(locale: Locale): Intl.RelativeTimeFormat {
-    let existing = formatters.get(locale);
+    const tag = dateLocale(locale);
+    let existing = formatters.get(tag);
 
     if (!existing) {
-        existing = new Intl.RelativeTimeFormat(dateLocale(locale), {
+        existing = new Intl.RelativeTimeFormat(tag, {
             numeric: "auto",
         });
 
-        formatters.set(locale, existing);
+        formatters.set(tag, existing);
     }
 
     return existing;
@@ -53,7 +63,7 @@ const dateFormatters = new Map<string, Intl.DateTimeFormat>();
  *
  * Used for placement times the server can only bound rather than pin down. A
  * relative phrasing is not an option there: "более " needs the genitive in
- * Russian ("более 3 часов") while Intl produces the nominative ("common.3_hours"), so
+ * Russian ("более 3 часов") while Intl produces the nominative ("3 часа"), so
  * gluing them together is ungrammatical for most counts.
  */
 export function formatDate(
@@ -64,7 +74,8 @@ export function formatDate(
     const date = new Date(timestamp);
     const sameYear = date.getFullYear() === new Date(now).getFullYear();
 
-    const key = `${locale}:${sameYear}`;
+    // Same reason as `formatters` above: the tag, not the locale.
+    const key = `${dateLocale(locale)}:${sameYear}`;
     let existing = dateFormatters.get(key);
 
     if (!existing) {
