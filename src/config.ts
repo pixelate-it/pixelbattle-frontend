@@ -101,6 +101,19 @@ export const config = {
         buffer: 50,
         staff: 50,
     },
+    locale: {
+        /* How many times a catalog chunk is fetched before the locale is given
+         * up on, and the delay before the second try (doubling after that).
+         *
+         * It is retried at all because the ways this fails are transient: a
+         * connection that dropped mid-request, a CDN edge that has not warmed
+         * the file yet, a tab that woke up before the network did. What is not
+         * transient is the result of giving up on the first refusal - with no
+         * catalog, `t()` falls back to the key, and the whole UI reads as raw
+         * dot-paths until the page is reloaded. */
+        attempts: 3,
+        retryDelay: 500,
+    },
     longPressPicker: {
         minMs: 100,
         maxMs: 600,

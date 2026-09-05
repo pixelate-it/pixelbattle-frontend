@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { useLocaleStore, t, catalogLoaders } from "./locale";
 import { bus } from "@utils/events";
 import { ClientNotificationMap } from "@utils/notificationMap";
+import { config } from "@config";
 
 describe("t", () => {
     beforeEach(() => {
@@ -15,7 +16,7 @@ describe("t", () => {
     it("resolves a dot-namespaced key against the catalog", () => {
         useLocaleStore.setState({
             locale: "en",
-            catalog: { greeting: { hello: "Hello" } }
+            catalog: { greeting: { hello: "Hello" } },
         });
         expect(t("greeting.hello")).toBe("Hello");
     });
@@ -28,7 +29,7 @@ describe("t", () => {
     it("interpolates {{vars}} after a catalog lookup", () => {
         useLocaleStore.setState({
             locale: "en",
-            catalog: { countdown: { seconds_left: "{{n}} sec left" } }
+            catalog: { countdown: { seconds_left: "{{n}} sec left" } },
         });
         expect(t("countdown.seconds_left", { n: 5 })).toBe("5 sec left");
     });
@@ -41,7 +42,10 @@ describe("t", () => {
 describe("setLocale", () => {
     const realEnLoader = catalogLoaders.en;
 
+    /* Fake timers because the retry waits out a doubling backoff, which is
+     * seconds of real time to sit through per test. */
     beforeEach(() => {
+        vi.useFakeTimers();
         useLocaleStore.setState({ locale: "ru", catalog: null });
         // Simulates the real failure mode: a chunk that 404s (a stale tab
         // after a redeploy) or never arrives at all (offline). Substituting
@@ -53,23 +57,57 @@ describe("setLocale", () => {
     });
 
     afterEach(() => {
+        vi.useRealTimers();
         catalogLoaders.en = realEnLoader;
     });
 
-    /* Before this, `set({ locale, catalog: null })` ran unconditionally up
-     * front - a failed load left `locale` pointed at "en" with `catalog`
-     * stuck at null forever, and t()'s `?? key` fallback kept silently
-     * returning raw dot-keys under a locale claiming to be English. */
-    it("rolls back to the previous locale when the catalog fails to load, and notifies", async () => {
+    /** Runs a setLocale to completion, backoff and all. */
+    async function settle(pending: Promise<void>) {
+        await vi.runAllTimersAsync();
+        return pending;
+    }
+
+    /* Every way a catalog fetch fails is transient - a dropped request, a cold
+     * CDN edge, a tab that woke before the network. Giving up on the first
+     * refusal was not: it left the page with no catalog at all. */
+    it("retries a failed catalog fetch before giving up on it", async () => {
         const notifications: unknown[] = [];
         bus.on("ui:notify", (n) => notifications.push(n));
 
-        await useLocaleStore.getState().setLocale("en");
+        let attempts = 0;
+        catalogLoaders.en = () => {
+            attempts++;
 
+            return attempts < config.locale.attempts
+                ? Promise.reject(new Error("network error"))
+                : Promise.resolve({ default: { greeting: { hello: "Hi" } } });
+        };
+
+        await settle(useLocaleStore.getState().setLocale("en"));
+
+        expect(attempts).toBe(config.locale.attempts);
         expect(useLocaleStore.getState()).toMatchObject({
-            locale: "ru",
-            catalog: null,
+            locale: "en",
+            catalog: { greeting: { hello: "Hi" } },
         });
+        expect(notifications).toEqual([]);
+    });
+
+    /* The rollback used to be to the *previous selection*, whose catalog is
+     * null on a first load - so a locale that would not load left every label
+     * on the page as a raw dot-path, permanently, behind one toast. The source
+     * language is the language the keys are written in, and a great deal more
+     * use than the keys. */
+    it("falls back to the source language when a catalog will not load, and notifies", async () => {
+        const notifications: unknown[] = [];
+        bus.on("ui:notify", (n) => notifications.push(n));
+
+        await settle(useLocaleStore.getState().setLocale("en"));
+
+        const state = useLocaleStore.getState();
+
+        expect(state.locale).toBe("ru");
+        expect(state.catalog).not.toBeNull();
         expect(notifications).toEqual([
             { ...ClientNotificationMap.LocaleLoadFailed, type: "error" },
         ]);
@@ -82,10 +120,10 @@ describe("setLocale", () => {
     it("keeps the previous catalog too, not just the previous locale", async () => {
         useLocaleStore.setState({
             locale: "en",
-            catalog: { greeting: { hello: "Hello" } }
+            catalog: { greeting: { hello: "Hello" } },
         });
 
-        await useLocaleStore.getState().setLocale("en");
+        await settle(useLocaleStore.getState().setLocale("en"));
 
         expect(useLocaleStore.getState()).toMatchObject({
             locale: "en",
@@ -97,7 +135,7 @@ describe("setLocale", () => {
      * would have gone unhandled at startup. */
     it("never rejects, even when the catalog fails to load", async () => {
         await expect(
-            useLocaleStore.getState().setLocale("en"),
+            settle(useLocaleStore.getState().setLocale("en")),
         ).resolves.toBeUndefined();
     });
 });
