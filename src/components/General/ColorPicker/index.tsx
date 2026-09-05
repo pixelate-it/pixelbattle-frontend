@@ -7,11 +7,58 @@ import {
 } from "react-colorful";
 import type { RgbColor, HslColor } from "react-colorful";
 import { AppColor } from "@classes";
+import { Range } from "../Range";
 import styles from "./index.module.css";
 import "./index.css";
 
 const MODES = ["hex", "rgb", "hsl"] as const;
 type Mode = (typeof MODES)[number];
+
+const RGB_CHANNELS = ["r", "g", "b"] as const;
+const HSL_CHANNELS = [
+    ["h", 360],
+    ["s", 100],
+    ["l", 100],
+] as const;
+
+/**
+ * The track a channel's slider is drawn on: the colours that channel would
+ * produce across its range, with the other two held where they are.
+ *
+ * The point of a slider over a number field is that the range is *visible* -
+ * on a flat grey bar it is not, and the thumb has to be dragged around to find
+ * out what it does, which is the number field again with extra steps.
+ *
+ * Two stops are exact for R/G/B and for S, all of which interpolate linearly in
+ * sRGB at fixed everything-else. L needs its midpoint pinned, since the two
+ * halves of it are linear separately and not together.
+ */
+function rgbTrack(rgb: RgbColor, channel: (typeof RGB_CHANNELS)[number]) {
+    const at = (value: number) => {
+        const { r, g, b }: RgbColor = { ...rgb, [channel]: value };
+
+        return `rgb(${r}, ${g}, ${b})`;
+    };
+
+    return `linear-gradient(90deg, ${at(0)}, ${at(255)})`;
+}
+
+function hslTrack({ h, s, l }: HslColor, channel: string) {
+    if (channel === "h") {
+        // Every 60deg: the hue wheel's corners, which a two-stop gradient would
+        // cut straight across and turn into a grey smear.
+        const stops = [0, 60, 120, 180, 240, 300, 360].map(
+            (hue) => `hsl(${hue}, ${s}%, ${l}%)`,
+        );
+
+        return `linear-gradient(90deg, ${stops.join(", ")})`;
+    }
+
+    if (channel === "s")
+        return `linear-gradient(90deg, hsl(${h}, 0%, ${l}%), hsl(${h}, 100%, ${l}%))`;
+
+    return `linear-gradient(90deg, hsl(${h}, ${s}%, 0%), hsl(${h}, ${s}%, 50%), hsl(${h}, ${s}%, 100%))`;
+}
 
 interface ColorPickerProps {
     /** Current color as a "#rrggbb" string. */
@@ -48,6 +95,20 @@ export function ColorPicker({ value, onChange }: ColorPickerProps) {
         setMode(next);
     }
 
+    function editRgb(channel: (typeof RGB_CHANNELS)[number], next: number) {
+        const updated = { ...rgb, [channel]: next };
+
+        setRgb(updated);
+        onChange(new AppColor(updated).toHex());
+    }
+
+    function editHsl(channel: keyof HslColor, next: number) {
+        const updated = { ...hsl, [channel]: next };
+
+        setHsl(updated);
+        onChange(new AppColor(updated).toHex());
+    }
+
     return (
         <div className="color-picker-body">
             <div className={styles.modes}>
@@ -82,32 +143,37 @@ export function ColorPicker({ value, onChange }: ColorPickerProps) {
                         }}
                     />
                     <div className={styles.channels}>
-                        {(["r", "g", "b"] as const).map((channel) => (
-                            <label key={channel} className={styles.channel}>
-                                <span>{channel.toUpperCase()}</span>
+                        {RGB_CHANNELS.map((channel) => (
+                            <Range
+                                key={channel}
+                                inline
+                                name={`color-rgb-${channel}`}
+                                label={channel.toUpperCase()}
+                                min={0}
+                                max={255}
+                                value={rgb[channel]}
+                                fill={value}
+                                track={rgbTrack(rgb, channel)}
+                                onChange={(next) => editRgb(channel, next)}
+                            >
                                 <input
+                                    className="channel-value"
                                     type="number"
                                     min={0}
                                     max={255}
                                     value={rgb[channel]}
-                                    onInput={(e) => {
-                                        const value = Math.min(
-                                            255,
-                                            Math.max(
-                                                0,
-                                                Number(e.currentTarget.value) ||
-                                                    0,
+                                    aria-label={channel.toUpperCase()}
+                                    onInput={(e) =>
+                                        editRgb(
+                                            channel,
+                                            clampChannel(
+                                                e.currentTarget.value,
+                                                255,
                                             ),
-                                        );
-                                        const next = {
-                                            ...rgb,
-                                            [channel]: value,
-                                        };
-                                        setRgb(next);
-                                        onChange(new AppColor(next).toHex());
-                                    }}
+                                        )
+                                    }
                                 />
-                            </label>
+                            </Range>
                         ))}
                     </div>
                 </>
@@ -123,42 +189,46 @@ export function ColorPicker({ value, onChange }: ColorPickerProps) {
                         }}
                     />
                     <div className={styles.channels}>
-                        {(
-                            [
-                                ["h", 360],
-                                ["s", 100],
-                                ["l", 100],
-                            ] as const
-                        ).map(([channel, max]) => (
-                            <label key={channel} className={styles.channel}>
-                                <span>{channel.toUpperCase()}</span>
+                        {HSL_CHANNELS.map(([channel, max]) => (
+                            <Range
+                                key={channel}
+                                inline
+                                name={`color-hsl-${channel}`}
+                                label={channel.toUpperCase()}
+                                min={0}
+                                max={max}
+                                value={hsl[channel]}
+                                fill={value}
+                                track={hslTrack(hsl, channel)}
+                                onChange={(next) => editHsl(channel, next)}
+                            >
                                 <input
+                                    className="channel-value"
                                     type="number"
                                     min={0}
                                     max={max}
                                     value={hsl[channel]}
-                                    onInput={(e) => {
-                                        const value = Math.min(
-                                            max,
-                                            Math.max(
-                                                0,
-                                                Number(e.currentTarget.value) ||
-                                                    0,
+                                    aria-label={channel.toUpperCase()}
+                                    onInput={(e) =>
+                                        editHsl(
+                                            channel,
+                                            clampChannel(
+                                                e.currentTarget.value,
+                                                max,
                                             ),
-                                        );
-                                        const next = {
-                                            ...hsl,
-                                            [channel]: value,
-                                        };
-                                        setHsl(next);
-                                        onChange(new AppColor(next).toHex());
-                                    }}
+                                        )
+                                    }
                                 />
-                            </label>
+                            </Range>
                         ))}
                     </div>
                 </>
             )}
         </div>
     );
+}
+
+/** A typed channel value, held inside its range - an empty field reads as 0. */
+function clampChannel(raw: string, max: number) {
+    return Math.min(max, Math.max(0, Number(raw) || 0));
 }

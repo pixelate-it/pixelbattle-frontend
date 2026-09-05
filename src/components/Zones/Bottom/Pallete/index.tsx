@@ -7,7 +7,6 @@ import {
     ColorSelect,
 } from "./Color";
 import { PaletteGroup } from "./Group";
-import { ColorChannels } from "./Channels";
 import { activeColor, useModesStore, usePaletteStore } from "@stores";
 import { AppColor } from "@classes";
 import { useIsMobile, useTranslation } from "@hooks";
@@ -102,19 +101,6 @@ export const Palette = () => {
                         ))}
                     </PaletteGroup>
                     <hr className={styles.hr} />
-                    {/* Hidden under a season that decides the colours, for the
-                        same reason "add colour" is: a slider that can only land
-                        on a colour the server refuses is worse than no slider.
-                        The swatch row above is the whole choice there. */}
-                    {!seasonColors && (
-                        <>
-                            <ColorChannels
-                                color={palette.selected}
-                                onChange={palette.setCurrentColor}
-                            />
-                            <hr className={styles.hr} />
-                        </>
-                    )}
                 </>
             )}
             <PaletteGroup spaced>

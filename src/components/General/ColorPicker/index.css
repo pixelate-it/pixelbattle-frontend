@@ -8,13 +8,30 @@
     gap: 12px;
 }
 
-.color-picker-body input {
+/* Everything but the channel row's two halves: a slider paints its own track
+   and would be buried under this background and padding, and the field beside
+   it shares a line rather than owning one. */
+.color-picker-body input:not([type="range"], .channel-value) {
     display: block;
     width: 100%;
     background-color: var(--window-background-2);
     padding: 8px 10px;
     box-sizing: border-box;
     border-radius: 4px;
+}
+
+/* Global rather than a module class for the same reason the rules above are:
+   it has to out-specify them, and a hashed class cannot be named from here. */
+.color-picker-body input.channel-value {
+    width: 56px;
+    padding: 6px 4px;
+    box-sizing: border-box;
+    background-color: var(--window-background-2);
+    border-radius: 4px;
+    text-align: center;
+    /* So the field does not change width - and shove the track with it - as
+       the number goes from 9 to 10 under a dragging thumb. */
+    font-variant-numeric: tabular-nums;
 }
 
 /* react-colorful's root has a hardcoded 200px width (not a percentage), so it

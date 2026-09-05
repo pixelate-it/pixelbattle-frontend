@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import styles from "./index.module.css";
 
 interface RangeProps {
@@ -10,12 +11,17 @@ interface RangeProps {
     step?: number;
     /** Rendered beside the label - "2.0x", "128". Omitted shows the raw value. */
     display?: string;
+    /**
+     * Takes the readout's place, for a caller that wants the value editable
+     * rather than merely shown - the colour picker puts its number field here.
+     */
+    children?: ComponentChildren;
     disabled?: boolean;
     /**
      * Label, slider and readout on one row instead of stacked.
      *
-     * For a dense bar (the palette's channels) rather than a settings list,
-     * where the label has room to sit above its own control.
+     * For a dense row (a colour channel) rather than a settings list, where the
+     * label has room to sit above its own control.
      */
     inline?: boolean;
     /**
@@ -23,6 +29,14 @@ interface RangeProps {
      * chosen (a colour channel). Left out, it takes the accent colour.
      */
     fill?: string;
+    /**
+     * The track's own background, as any CSS `background` value.
+     *
+     * For a slider whose range is worth *seeing*: a colour channel painted with
+     * the colours it would produce says what it does without the number being
+     * read at all. Left out, it takes the neutral track.
+     */
+    track?: string;
     onChange: (value: number) => void;
 }
 
@@ -42,9 +56,11 @@ export function Range({
     max,
     step = 1,
     display,
+    children,
     disabled,
     inline,
     fill,
+    track,
     onChange,
 }: RangeProps) {
     return (
@@ -62,10 +78,13 @@ export function Range({
                 step={step}
                 value={value}
                 disabled={disabled}
-                style={fill ? { "--range-fill": fill } : undefined}
+                style={{
+                    ...(fill && { "--range-fill": fill }),
+                    ...(track && { "--range-track": track }),
+                }}
                 onInput={(event) => onChange(Number(event.currentTarget.value))}
             />
-            <span class={styles.value}>{display ?? value}</span>
+            <div class={styles.value}>{children ?? display ?? value}</div>
         </div>
     );
 }
