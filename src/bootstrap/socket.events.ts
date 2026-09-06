@@ -19,6 +19,20 @@ bus.on("socket:reconnect_attempt", (attempts) =>
     useWebsocketStore.setState({ attempts }),
 );
 bus.on("socket:metrics", (metrics) => useWebsocketStore.setState(metrics));
+
+/**
+ * Whether a canvas-changing resync (`resyncCanvas`) is currently in flight.
+ *
+ * A resize can move the corner without touching width/height, and size alone
+ * is what `imageMatchesCanvas()` used to check - so between the corner moving
+ * on `useInfoStore` and the corrected snapshot landing, incoming pixel deltas
+ * would keep computing local coordinates against the *old* corner over the
+ * *old* image, silently misplacing them for the length of the resync. Tracked
+ * here, at the one place that starts and ends a resync, rather than by
+ * comparing corners on the image itself, which has none to compare.
+ */
+let canvasSyncPending = false;
+
 bus.on("socket:state", (state) => {
     const previous = useInfoStore.getState().info;
 
@@ -106,7 +120,12 @@ bus.on("socket:state", (state) => {
         state.status === GameStatus.Running &&
         previous?.status !== GameStatus.Running;
 
-    if (resized || restarted) void resyncCanvas(state.canvas);
+    if (resized || restarted) {
+        canvasSyncPending = true;
+        void resyncCanvas(state.canvas).finally(() => {
+            canvasSyncPending = false;
+        });
+    }
 
     /* The artwork does not move any more - the canvas moves around it - but
      * the *camera* is aimed in render space, so a canvas whose corner shifted
@@ -238,6 +257,12 @@ function imageMatchesCanvas() {
     if (useTimeTravelStore.getState().active) return false;
 
     if (!image || !info) return false;
+
+    // A resize in flight means the corner on `info` may already have moved
+    // past what `image` was drawn against, even while the size still matches
+    // (see `canvasSyncPending`'s doc comment) - treat that window the same as
+    // a size mismatch and drop until the resync lands.
+    if (canvasSyncPending) return false;
 
     return (
         image.size.x === info.canvas.width &&
