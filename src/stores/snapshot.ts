@@ -317,10 +317,17 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
         const scale = safeScaleFor(requested, size, addNotification);
         const canvas = renderSelection(image, position, size, scale);
 
+        /* The filename should name the region on the canvas, not on the
+         * image - see toAvatar/toFill, which convert the same `pos` for the
+         * same reason. Left as a render coordinate, the name silently stops
+         * matching its own capture after any expansion that moves the corner. */
+        const corner = canvasCorner(useInfoStore.getState().info?.canvas);
+        const start = fromRender(position, corner);
+
         const dataURL = canvas.toDataURL("image/png");
         const link = document.createElement("a");
         link.href = dataURL;
-        link.download = `pixelbattle_snapshot_${position.x}_${position.y}_${size.width}_${size.height}.png`;
+        link.download = `pixelbattle_snapshot_${start.x}_${start.y}_${size.width}_${size.height}.png`;
         link.click();
     },
     async toAvatar() {
