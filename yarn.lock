@@ -206,25 +206,25 @@
   dependencies:
     css-tree "^3.0.0"
 
-"@bufbuild/protobuf@2.14.0", "@bufbuild/protobuf@^2.14.0":
-  version "2.14.0"
-  resolved "https://registry.yarnpkg.com/@bufbuild/protobuf/-/protobuf-2.14.0.tgz#a5e962823f9c22c0d5e9aedb9a08d8f93735299c"
-  integrity sha512-C3UGsiCwSprE2NKIIFA3hCDlpXTMCAXRZuEVp88L1GY36Y41+rYL5fryE+nOFhp4p4JPQvdV8PQ4DWgHgeTE+w==
+"@bufbuild/protobuf@2.14.1", "@bufbuild/protobuf@^2.14.1":
+  version "2.14.1"
+  resolved "https://registry.yarnpkg.com/@bufbuild/protobuf/-/protobuf-2.14.1.tgz#313dd1dc88b2c888f086b0de2282e698eafbf7cb"
+  integrity sha512-agRJn3+EJDUe8AvxTx/LnHA/GErvLE62pSaSk7+MwFOtOv8eWBu/qCq2qoZjBjVZ3C2aiFJCveuSs17KMkYGOw==
 
-"@bufbuild/protoc-gen-es@^2.14.0":
-  version "2.14.0"
-  resolved "https://registry.yarnpkg.com/@bufbuild/protoc-gen-es/-/protoc-gen-es-2.14.0.tgz#16fdf814a08ec73c2737a63a8e115d44188b96bc"
-  integrity sha512-/Rrui0BJWSRONiKGYzqWq9ivGN3+cYkmc47QWITufr7K6yDb8HfssuJUSQZeptyg/rHbHrfDzCUjzoJ2pwuafg==
+"@bufbuild/protoc-gen-es@^2.14.1":
+  version "2.14.1"
+  resolved "https://registry.yarnpkg.com/@bufbuild/protoc-gen-es/-/protoc-gen-es-2.14.1.tgz#2a22d2165db10da5e6dffab6ea63b025f84fbffc"
+  integrity sha512-agiGxvA1VAzWPdtOiktK39BNvGgHc1jHBCI1XYQtCQDSpt/5pZ7jTRGKv0fYzExbovDVu+yxJq4Srpv8zCIvUQ==
   dependencies:
-    "@bufbuild/protobuf" "2.14.0"
-    "@bufbuild/protoplugin" "2.14.0"
+    "@bufbuild/protobuf" "2.14.1"
+    "@bufbuild/protoplugin" "2.14.1"
 
-"@bufbuild/protoplugin@2.14.0":
-  version "2.14.0"
-  resolved "https://registry.yarnpkg.com/@bufbuild/protoplugin/-/protoplugin-2.14.0.tgz#b56cbe7414cccd89b6c789c6f57467aa42162efe"
-  integrity sha512-S0TvZhVtTEkZQRj2JsXBCXiib/b0+bLQtJCcn+hj9O/usgbcgxHn4D+ii22Ao3qj0/kKxVYeo7BtAI2dMk+iig==
+"@bufbuild/protoplugin@2.14.1":
+  version "2.14.1"
+  resolved "https://registry.yarnpkg.com/@bufbuild/protoplugin/-/protoplugin-2.14.1.tgz#066f63865a7b9820aae707225d86d91d034755de"
+  integrity sha512-oddqHkmUlBSo1TgswPW6hzrP/3nxMIdKUMcB6/NSY/oUkepDV7SealCZlE0ZxhLRIgmvDSuNWOb0HEKfsWPJww==
   dependencies:
-    "@bufbuild/protobuf" "2.14.0"
+    "@bufbuild/protobuf" "2.14.1"
     "@typescript/vfs" "^1.6.2"
     typescript "5.4.5"
 
@@ -482,10 +482,10 @@
   resolved "https://registry.yarnpkg.com/@types/estree/-/estree-1.0.9.tgz#cf3f0e876d7bee15a93ab925b82bf570a3904a24"
   integrity sha512-GhdPgy1el4/ImP05X05Uw4cw2/M93BCUmnEvWZNStlCzEKME4Fkk+YpoA5OiHNQmoS7Cafb8Xa3Pya8m1Qrzeg==
 
-"@types/node@26.4.0":
-  version "26.4.0"
-  resolved "https://registry.yarnpkg.com/@types/node/-/node-26.4.0.tgz#4c4ca071c42241fe602741d02999f16b4e64c468"
-  integrity sha512-faiGnoIrLH/V8cibOMEAZ8pMw6oXqSukl29ra4mN8GdaB2ZewzeaLj+INpV5N+Z1eKWzY+IzaIZH2EIR6YZRNQ==
+"@types/node@26.4.1":
+  version "26.4.1"
+  resolved "https://registry.yarnpkg.com/@types/node/-/node-26.4.1.tgz#3d8dc80515894958448ee266cf5d6bc3e5205bd5"
+  integrity sha512-k97ENvZWtvA6yqz5/FS6a7duDgOPEeOQOc2iKS/nY6mX6qJUKtLnWzQS+Xj6tXweyj6ZcTAK2Qecetnvi9nCLA==
   dependencies:
     undici-types "~8.3.0"
 
@@ -1181,10 +1181,10 @@ punycode@^2.3.1:
   resolved "https://registry.yarnpkg.com/punycode/-/punycode-2.3.1.tgz#027422e2faec0b25e1549c3e1bd8309b9133b6e5"
   integrity sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==
 
-react-colorful@^5.8.0:
-  version "5.8.0"
-  resolved "https://registry.yarnpkg.com/react-colorful/-/react-colorful-5.8.0.tgz#9bc89aac3e8c847b503489614e2d28227b36641f"
-  integrity sha512-Wy9OzPfjSN9bF12OB8N7UQvlsZ0I+7wHxpN+bV5BjNQGxOj6IiwkRjevJK9yOBjJWGQvAaf1OXtn8rUeEatAng==
+react-colorful@^5.8.1:
+  version "5.8.1"
+  resolved "https://registry.yarnpkg.com/react-colorful/-/react-colorful-5.8.1.tgz#a6ef2a3946e6903883b142720dda80c72f24267f"
+  integrity sha512-oz68bhsnFWnpDf1ZR8daiQbYpXUnM2h2J6hl9Zg2rTpM/DU6vCqe1E+CpqmqLnJucMZetHZeifSAfJ+geN9lcA==
 
 require-from-string@^2.0.2:
   version "2.0.2"
@@ -1384,7 +1384,7 @@ vite-prerender-plugin@^0.5.8:
     source-map "^0.7.4"
     stack-trace "^1.0.0-pre2"
 
-"vite@^6.0.0 || ^7.0.0 || ^8.0.0", vite@^8.1.5, vite@^8.2.2:
+"vite@^6.0.0 || ^7.0.0 || ^8.0.0", vite@^8.2.2:
   version "8.2.2"
   resolved "https://registry.yarnpkg.com/vite/-/vite-8.2.2.tgz#399aefad3656145145be110d137a07ea5bb55014"
   integrity sha512-cFKLV/PRgAUlIRm5WjMjJ86jrftzpqcgH+Us+DS8mI3CDNiH30Whrz8uHL3+MOLPAgqbMBAqWdAHAphOAM+z/Q==
