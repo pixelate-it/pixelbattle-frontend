@@ -408,6 +408,7 @@ export class PlaceApp {
         bus.off("place:shift", this.onShift);
         bus.off("place:key_down", this.onZoomDown);
         bus.off("place:key_up", this.onZoomUp);
+        usePickerStore.getState().unsubOnKeyboard();
         this.app.ticker.remove(this.onZoomTick);
 
         /* Left subscribed, this outlives the viewport it closes over and
