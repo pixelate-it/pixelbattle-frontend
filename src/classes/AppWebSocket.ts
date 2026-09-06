@@ -685,6 +685,11 @@ export class AppWebSocket {
         this.isSolved = false;
         this.declined = event.code;
 
+        // Every branch below reports the same terminal status regardless of
+        // which close code got it there - only the error reason, any notice,
+        // and whether to retry differ.
+        bus.emit("socket:status", WebSocketStatus.CLOSED);
+
         switch (event.code) {
             case SocketCloseCode.DUPLICATE_SESSION:
                 // One player, one socket: another tab or browser has taken
@@ -693,7 +698,6 @@ export class AppWebSocket {
                 // used to do in complete silence, looking like the canvas had
                 // simply frozen. The notice has no expiry because nothing is
                 // coming to replace it; only a reload revives this tab.
-                bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.DUPLICATE);
                 bus.emit("ui:notify", {
                     ...ClientNotificationMap.DuplicateSession,
@@ -702,7 +706,6 @@ export class AppWebSocket {
                 });
                 return;
             case 1001:
-                bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.AWAY);
                 return;
             // Server-side protocol rejections (unacceptable data, malformed
@@ -715,7 +718,6 @@ export class AppWebSocket {
             case 1003:
             case 1007:
             case 1008:
-                bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.PROTOCOL);
                 return;
             case 1011:
@@ -724,7 +726,6 @@ export class AppWebSocket {
                 // so this gets the same automatic retry as an unrecognized
                 // code (the default branch) rather than being left to die
                 // until an unrelated wake-up happens to retry it.
-                bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.INTERNAL);
                 this.reconnect();
                 return;
@@ -733,12 +734,10 @@ export class AppWebSocket {
                 // websocket plugin). Expected and harmless, not a
                 // connection problem, so no CONNECTION/error status for the
                 // user to see - just reconnect.
-                bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.NORMALLY);
                 this.reconnect();
                 return;
             case SocketCloseCode.CLIENT_ACK_TIMEOUT:
-                bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.CONNECTION);
                 this.reconnect();
                 return;
@@ -746,12 +745,10 @@ export class AppWebSocket {
                 /* This client closing to present a refreshed token (see
                  * reauthorize). Nothing went wrong, so no connection error -
                  * the same treatment as the server's own rotation. */
-                bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.NORMALLY);
                 this.reconnect();
                 return;
             case SocketCloseCode.CLIENT_POW_FAILED:
-                bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.PROTOCOL);
                 return;
             case SocketCloseCode.LOCKED_OUT: {
@@ -767,7 +764,6 @@ export class AppWebSocket {
                 const remaining = Number(event.reason);
                 const known = Number.isFinite(remaining) && remaining > 0;
 
-                bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.RATELIMITED);
                 bus.emit("ui:notify", {
                     ...ClientNotificationMap.RateLimited,
@@ -791,7 +787,6 @@ export class AppWebSocket {
                 return;
             }
             default:
-                bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.CONNECTION);
                 this.reconnect();
         }
