@@ -270,34 +270,49 @@ function imageMatchesCanvas() {
     );
 }
 
+/**
+ * The image and corner offset to draw an incoming pixel/batch/fill against,
+ * or null when there's no image yet or it doesn't currently agree with the
+ * canvas (see `imageMatchesCanvas`) - in which case the write is dropped.
+ *
+ * Factored out of the three handlers below rather than repeated in each: all
+ * three need exactly this guard-then-corner-lookup, and a fix to either one
+ * (as `canvasSyncPending` just was) used to mean finding and updating three
+ * copies rather than one.
+ */
+function currentDrawTarget() {
+    const { image } = usePlaceStore.getState();
+
+    if (!image || !imageMatchesCanvas()) return null;
+
+    /* The one conversion on this path, and the only reason the canvas'
+     * corner is on the wire at all: what arrives is a coordinate, and an
+     * image is indexed from its own top-left. */
+    return { image, corner: canvasCorner(useInfoStore.getState().info?.canvas) };
+}
+
 bus.on("socket:pixel", ({ x, y, color }) => {
-    const place = usePlaceStore.getState();
+    const target = currentDrawTarget();
+    if (!target) return;
 
-    if (place.image && imageMatchesCanvas()) {
-        /* The one conversion on this path, and the only reason the canvas'
-         * corner is on the wire at all: what arrives is a coordinate, and an
-         * image is indexed from its own top-left. */
-        const corner = canvasCorner(useInfoStore.getState().info?.canvas);
+    const { image, corner } = target;
 
-        place.image.setPixelPending(
-            new Point(x - corner.x, y - corner.y),
-            new AppColor(color),
-        );
-        schedulePixelFlush();
-    }
+    image.setPixelPending(
+        new Point(x - corner.x, y - corner.y),
+        new AppColor(color),
+    );
+    schedulePixelFlush();
 });
 bus.on("socket:batch", ({ pixels }) => {
-    const place = usePlaceStore.getState();
+    const target = currentDrawTarget();
+    if (!target) return;
+
+    const { image, corner } = target;
 
     /* Same pending-buffer path as a single pixel, so a rollback of thousands
      * costs one putImageData and one texture upload rather than one each. */
-    if (!place.image || !imageMatchesCanvas()) return;
-
-    // Read once for the whole frame rather than per pixel.
-    const corner = canvasCorner(useInfoStore.getState().info?.canvas);
-
     for (const { x, y, color } of pixels) {
-        place.image.setPixelPending(
+        image.setPixelPending(
             new Point(x - corner.x, y - corner.y),
             new AppColor(color),
         );
@@ -306,15 +321,14 @@ bus.on("socket:batch", ({ pixels }) => {
     schedulePixelFlush();
 });
 bus.on("socket:fill", ({ startX, startY, endX, endY, color }) => {
-    const place = usePlaceStore.getState();
+    const target = currentDrawTarget();
+    if (!target) return;
 
-    if (place.image && imageMatchesCanvas()) {
-        const corner = canvasCorner(useInfoStore.getState().info?.canvas);
+    const { image, corner } = target;
 
-        place.image.fillRect(
-            new Point(startX - corner.x, startY - corner.y),
-            new Point(endX - corner.x, endY - corner.y),
-            new AppColor(color),
-        );
-    }
+    image.fillRect(
+        new Point(startX - corner.x, startY - corner.y),
+        new Point(endX - corner.x, endY - corner.y),
+        new AppColor(color),
+    );
 });
