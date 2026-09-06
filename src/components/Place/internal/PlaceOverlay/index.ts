@@ -341,11 +341,15 @@ export class PlaceOverlay extends Container {
          * store - i.e. the exact failure this whole change is about, just
          * deferred. */
         const unsubInfo = useInfoStore.subscribe((state, previous) => {
-            if (
-                state.info?.canvas.minX === previous.info?.canvas.minX &&
-                state.info?.canvas.minY === previous.info?.canvas.minY
-            )
-                return;
+            /* Routed through canvasCorner() rather than compared raw, same as
+             * corner() above: it treats a missing minX/minY as 0, which a raw
+             * comparison does not - so before info has ever loaded, undefined
+             * read against a real 0 looked like a corner change that never
+             * happened. */
+            const before = canvasCorner(previous.info?.canvas);
+            const after = canvasCorner(state.info?.canvas);
+
+            if (before.x === after.x && before.y === after.y) return;
 
             /* A resize landing mid-drag would otherwise snap `this.position`
              * back to the stencil's last *committed* position (the drag's own
