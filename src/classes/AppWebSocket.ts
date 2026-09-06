@@ -719,8 +719,14 @@ export class AppWebSocket {
                 bus.emit("socket:error", WebSocketError.PROTOCOL);
                 return;
             case 1011:
+                // A server-side internal error, not a protocol breach this
+                // client committed - there is no strike to avoid repeating,
+                // so this gets the same automatic retry as an unrecognized
+                // code (the default branch) rather than being left to die
+                // until an unrelated wake-up happens to retry it.
                 bus.emit("socket:status", WebSocketStatus.CLOSED);
                 bus.emit("socket:error", WebSocketError.INTERNAL);
+                this.reconnect();
                 return;
             case SocketCloseCode.SERVICE_RESTART:
                 // Routine session-lifetime rotation (see the backend's
