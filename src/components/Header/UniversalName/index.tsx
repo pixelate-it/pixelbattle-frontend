@@ -33,7 +33,11 @@ export function UniversalName() {
     const { path } = useLocation();
     const info = useInfoStore();
     const place = usePlaceStore();
-    const socket = useWebsocketStore();
+    // Selected rather than the whole store: the ping loop writes
+    // lastRTT/averageRTT/jitter here every 5s, none of which this component
+    // reads, and a no-selector subscription re-renders on every one of those
+    // writes for as long as the always-mounted header stays on screen.
+    const status = useWebsocketStore((state) => state.status);
     const { t } = useTranslation();
 
     // "/users/:id" and "/tags/:id" are also served by Home (each overlays a
@@ -50,8 +54,8 @@ export function UniversalName() {
     /* The online count is only true while the socket that feeds it is up, so
      * the dot beside it carries the connection's state rather than a second
      * indicator competing for the same corner. */
-    const connecting = socket.status === WebSocketStatus.CONNECTING;
-    const live = socket.status === WebSocketStatus.ACTIVE;
+    const connecting = status === WebSocketStatus.CONNECTING;
+    const live = status === WebSocketStatus.ACTIVE;
 
     const isRunning = info.isRunning();
     /* "Not running" is what the flag stands for, so an unknown status - a
