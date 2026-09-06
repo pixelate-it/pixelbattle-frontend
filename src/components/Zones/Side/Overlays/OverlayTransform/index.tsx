@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { Button, Icon, TextField } from "@components";
 import { useInfoStore, useOverlayStore } from "@stores";
 import { useTranslation } from "@hooks";
+import { canvasCorner } from "@utils";
 import { useUploadImage } from "../useUploadImage";
 import styles from "./index.module.css";
 
@@ -20,6 +21,11 @@ export const OverlayTransform = () => {
     const [nextActive, setNextActive] = useState(false);
 
     const { addImage, pasteFromClipboard } = useUploadImage();
+
+    /* `position` is a canonical coordinate (see useOverlayStore), not a
+     * render position - its valid range after an expansion is
+     * [corner, corner + width), not [0, width). */
+    const corner = canvasCorner(info.info?.canvas);
 
     useEffect(() => {
         setPrevActive(overlays.current > 0);
@@ -94,7 +100,12 @@ export const OverlayTransform = () => {
                     <p class={styles.groupTitle}>{t("overlays.coordinates")}</p>
                     <div class={styles.coordinates}>
                         <TextField
-                            max={info.info?.canvas.width}
+                            min={corner.x}
+                            max={
+                                info.info
+                                    ? corner.x + info.info.canvas.width
+                                    : undefined
+                            }
                             type="number"
                             placeholder={t("overlays.x_coordinate")}
                             defaultValue={overlays.overlays[
@@ -103,7 +114,12 @@ export const OverlayTransform = () => {
                             onInput={(input) => changeCoords("x", input)}
                         />
                         <TextField
-                            max={info.info?.canvas.height}
+                            min={corner.y}
+                            max={
+                                info.info
+                                    ? corner.y + info.info.canvas.height
+                                    : undefined
+                            }
                             type="number"
                             placeholder={t("overlays.y_coordinate")}
                             defaultValue={overlays.overlays[
