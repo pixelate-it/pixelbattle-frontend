@@ -62,11 +62,59 @@ export class AppFetch {
     /**
      * The canvas as it looked at `at` (epoch ms).
      *
-     * An <img> rather than a fetch, like pixels() - the renderer wants an
-     * HTMLImageElement, and this way the browser cache does its job.
+     * Goes through `fetch()` rather than `image()`'s bare `<img>` - unlike
+     * `pixels()`/`heatmap()`, this endpoint can answer a structured error
+     * (`ReplaySessionInvalidatedError`, when a moderator's rollback compacts
+     * the recording out from under an in-flight scrubber cursor - see the
+     * backend's `replay.ts`) that the caller needs to tell apart from an
+     * ordinary failure, and an `<img>`'s `onerror` carries no status code or
+     * body at all. The result is still an `HTMLImageElement` the renderer can
+     * draw directly, built from a blob URL - which, being same-origin by
+     * construction, never taints the canvas the way a cross-origin `<img>`
+     * would without the server's CORS headers cooperating.
      */
-    public static history(at: number): Promise<HTMLImageElement> {
-        return AppFetch.image(`/pixels/history.png?at=${Math.floor(at)}`);
+    public static async history(at: number): Promise<HTMLImageElement> {
+        const url = new URL(
+            `/pixels/history.png?at=${Math.floor(at)}`,
+            config.url.api,
+        );
+
+        const response = await fetch(url);
+
+        if (!response.ok) {
+            const text = await response.text();
+            let error: ErrorResponse;
+
+            try {
+                error = JSON.parse(text);
+            } catch {
+                error = {
+                    statusCode: response.status,
+                    code: "Unknown",
+                    message: "notifications.try_reloading_the_page",
+                };
+            }
+
+            throw error;
+        }
+
+        const blob = await response.blob();
+        const objectUrl = URL.createObjectURL(blob);
+
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+
+            img.onload = () => {
+                URL.revokeObjectURL(objectUrl);
+                resolve(img);
+            };
+            img.onerror = (e) => {
+                URL.revokeObjectURL(objectUrl);
+                reject(e);
+            };
+
+            img.src = objectUrl;
+        });
     }
 
     /** Per-pixel placement counts for the running season, as an overlay. */

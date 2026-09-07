@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { throttle } from "es-toolkit";
 import { AppFetch } from "@classes/AppFetch";
 import { AppImage } from "@classes/AppImage";
+import type { ErrorResponse } from "@interfaces";
 import { bus } from "@utils/events";
 import { ClientNotificationMap } from "@utils/notificationMap";
 import { writeHistoryParam } from "@utils/viewParams";
@@ -45,6 +46,18 @@ const SEEK_THROTTLE_MS = 600;
  * back.
  */
 let generation = 0;
+
+/**
+ * How long to wait before retrying a seek the server refused with
+ * `ReplaySessionInvalidated`.
+ *
+ * That error means a moderator's rollback compacted the recording out from
+ * under the cursor `history()` was using - a race that has already resolved
+ * by the time anyone could react to it (the backend drops the stale cursor
+ * the instant the compaction finishes), so a near-immediate retry against a
+ * freshly opened cursor is expected to succeed rather than racing again.
+ */
+const REPLAY_INVALIDATED_RETRY_DELAY_MS = 250;
 
 /**
  * Puts the moment on the URL beside the camera's `x`/`y`/`zoom`, so a view of
@@ -156,7 +169,7 @@ const loadMoment = throttle((at: number) => {
     const ticket = ++generation;
     const { setState, getState } = useTimeTravelStore;
 
-    void (async () => {
+    const attempt = async (retried: boolean) => {
         try {
             const frame = await AppFetch.history(at);
 
@@ -171,11 +184,32 @@ const loadMoment = throttle((at: number) => {
              * emits a value per pointer move, and this way the URL only records
              * positions actually rendered. */
             syncUrl(at);
-        } catch {
+        } catch (error) {
             if (ticket !== generation) return;
+
+            /* Retried once, silently, rather than shown to the player: this
+             * is the one failure here that is not really a failure of the
+             * request but of timing, and it has already cleared by the time
+             * a human could read an error line and press anything. Anything
+             * else - a genuine 404/500, a network drop - falls through to the
+             * existing message below same as before. */
+            if (
+                !retried &&
+                (error as Partial<ErrorResponse>)?.code ===
+                    "ReplaySessionInvalidated"
+            ) {
+                await new Promise((resolve) =>
+                    setTimeout(resolve, REPLAY_INVALIDATED_RETRY_DELAY_MS),
+                );
+                if (ticket !== generation) return;
+                return attempt(true);
+            }
+
             setState({ isLoading: false, error: "Failed to load that moment" });
         }
-    })();
+    };
+
+    void attempt(false);
 }, SEEK_THROTTLE_MS);
 
 /** Swaps a historical frame in as the displayed canvas. */
