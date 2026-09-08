@@ -7,7 +7,12 @@ const enabled = () => usePickerStore.getState().isEnabled;
 describe("usePickerStore", () => {
     beforeEach(() => {
         usePickerStore.setState({
-            isEnabled: { color: false, profile: false, lock: false },
+            isEnabled: {
+                color: false,
+                profile: false,
+                lock: false,
+                bypassCooldown: false,
+            },
         });
     });
 
@@ -49,6 +54,7 @@ describe("usePickerStore", () => {
             color: true,
             profile: false,
             lock: true,
+            bypassCooldown: false,
         });
 
         usePickerStore.getState().toggle("profile");
@@ -65,6 +71,27 @@ describe("usePickerStore", () => {
             color: false,
             profile: false,
             lock: true,
+            bypassCooldown: false,
         });
+    });
+
+    /* Same as the camera lock: about a moderator's own placement gating, not
+     * about what the next click does, so it composes with either pick mode
+     * rather than competing. */
+    it("leaves bypassCooldown alone when a pick mode toggles, and vice versa", () => {
+        usePickerStore.getState().toggle("bypassCooldown");
+        usePickerStore.getState().toggle("color");
+
+        expect(enabled()).toEqual({
+            color: true,
+            profile: false,
+            lock: false,
+            bypassCooldown: true,
+        });
+
+        usePickerStore.getState().toggle("bypassCooldown");
+
+        expect(enabled().color).toBe(true);
+        expect(enabled().bypassCooldown).toBe(false);
     });
 });

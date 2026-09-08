@@ -7,6 +7,7 @@ import {
     useHeatmapStore,
     useInfoStore,
     usePickerStore,
+    useProfileStore,
     useTimeTravelStore,
 } from "@stores";
 import {
@@ -15,6 +16,7 @@ import {
     readHistoryParam,
     toDateTimeInput,
 } from "@utils";
+import { UserRole } from "@interfaces";
 import styles from "./index.module.css";
 
 interface UtilitiesProps {
@@ -53,6 +55,7 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
     const info = useInfoStore((state) => state.info);
     const heatmap = useHeatmapStore();
     const picker = usePickerStore();
+    const { user } = useProfileStore();
 
     const travel = useTimeTravelStore();
 
@@ -235,6 +238,25 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
                         {t("common.lock_canvas_position")}
                     </span>
                 </Checkbox>
+
+                {/* Moderator+ only, same gate the rest of the app reads
+                    user.role against - see fill.route.ts. Skips the
+                    client-side placement cooldown entirely, on top of the
+                    shorter timing staff already get by default - see
+                    useCooldownStore.start(), which re-checks the role
+                    itself rather than trusting this toggle alone. */}
+                {user && user.role >= UserRole.Moderator && (
+                    <Checkbox
+                        name="utility-bypass-cooldown"
+                        syncValue={picker.isEnabled.bypassCooldown}
+                        onChange={() => picker.toggle("bypassCooldown")}
+                    >
+                        <span className={styles.toggle}>
+                            <Icon icon="lightning-charge" />
+                            {t("utilities.bypass_cooldown")}
+                        </span>
+                    </Checkbox>
+                )}
 
                 <hr className={styles.divider} />
 

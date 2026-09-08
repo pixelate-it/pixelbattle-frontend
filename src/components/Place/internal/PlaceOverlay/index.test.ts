@@ -55,7 +55,12 @@ function pointerEvent(x: number, y: number) {
 describe("PlaceOverlay - resync during a drag", () => {
     beforeEach(() => {
         usePickerStore.setState({
-            isEnabled: { color: false, profile: false, lock: false },
+            isEnabled: {
+                color: false,
+                profile: false,
+                lock: false,
+                bypassCooldown: false,
+            },
         });
         useInfoStore.setState({
             info: { canvas: { minX: 0, minY: 0 } },
@@ -112,7 +117,12 @@ describe("PlaceOverlay - resync during a drag", () => {
 describe("PlaceOverlay - picking up a stencil that is not current", () => {
     beforeEach(() => {
         usePickerStore.setState({
-            isEnabled: { color: false, profile: false, lock: false },
+            isEnabled: {
+                color: false,
+                profile: false,
+                lock: false,
+                bypassCooldown: false,
+            },
         });
         useInfoStore.setState({
             info: { canvas: { minX: 0, minY: 0 } },
@@ -184,7 +194,12 @@ describe("PlaceOverlay - picking up a stencil that is not current", () => {
 describe("PlaceOverlay - hiding stencils while one is being dragged", () => {
     beforeEach(() => {
         usePickerStore.setState({
-            isEnabled: { color: false, profile: false, lock: false },
+            isEnabled: {
+                color: false,
+                profile: false,
+                lock: false,
+                bypassCooldown: false,
+            },
         });
         useInfoStore.setState({
             info: { canvas: { minX: 0, minY: 0 } },
