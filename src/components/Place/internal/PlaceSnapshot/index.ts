@@ -6,6 +6,7 @@ import { Snapshot } from "./Snapshot";
 import { SnapshotShadow } from "./SnapshotShadow";
 import { bus } from "@utils/events";
 import { KeyEventType, type PlaceKeyEvent } from "@utils";
+import { config } from "@config";
 
 export enum Boundary {
     LeftTop = 1,
@@ -19,10 +20,13 @@ export enum Boundary {
 }
 
 export class PlaceSnapshot extends Container {
-    leftTopCorner = new SnapshotCorner(1);
-    rightTopCorner = new SnapshotCorner(1);
-    leftBottomCorner = new SnapshotCorner(1);
-    rightBottomCorner = new SnapshotCorner(1);
+    /* config.snapshot.cornerSize, not a bare 1: it's bigger on a touch
+     * device so the marker is still findable under a fingertip, and a
+     * hardcoded size here drew the same tiny desktop marker everywhere. */
+    leftTopCorner = new SnapshotCorner(config.snapshot.cornerSize);
+    rightTopCorner = new SnapshotCorner(config.snapshot.cornerSize);
+    leftBottomCorner = new SnapshotCorner(config.snapshot.cornerSize);
+    rightBottomCorner = new SnapshotCorner(config.snapshot.cornerSize);
     shadow: SnapshotShadow;
 
     snapshot: Snapshot;
