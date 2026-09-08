@@ -61,7 +61,10 @@ export class PlaceOverlays extends Container {
                  * rebuilding textures for an overlay that no longer exists. */
                 for (const sprite of this.sprites.splice(ai)) {
                     this.removeChild(sprite);
-                    sprite.destroy();
+                    // children: true - PlaceOverlay's own sprite, drag
+                    // backdrop and accept/cancel buttons are all children of
+                    // it, and none of them tear down on their own otherwise.
+                    sprite.destroy({ children: true });
                 }
             }
         };

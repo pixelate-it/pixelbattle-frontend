@@ -35,6 +35,11 @@ export class OverlayButton extends Sprite {
             resolution: window.devicePixelRatio || 1,
         });
 
+        // A stencil deleted while its icon was still loading would otherwise
+        // have a texture assigned to a sprite that is already gone. Mirrors
+        // OverlayDragArrows.load()'s own guard, for the same reason.
+        if (this.destroyed) return;
+
         this.texture = texture;
         this.width = 5;
         this.height = 5;

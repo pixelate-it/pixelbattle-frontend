@@ -10,6 +10,7 @@ import {
 } from "@stores";
 import { canvasCorner, fromRender } from "@utils";
 import type { PlaceView } from "./PlaceView";
+import { isOutsideCanvas } from "./canvasBounds";
 
 export type Reason =
     | "Cooldown"
@@ -59,13 +60,7 @@ export function placePixel(view: PlaceView, point: Point): Reason | undefined {
      * and not the player's doing either way. */
     if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
 
-    if (
-        point.x < 0 ||
-        point.y < 0 ||
-        point.x >= image.size.x ||
-        point.y >= image.size.y
-    )
-        return;
+    if (isOutsideCanvas(point, image.size)) return;
 
     if (!infoStore.isRunning()) {
         return "Game ended";

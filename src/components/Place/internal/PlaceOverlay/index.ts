@@ -12,7 +12,11 @@ import {
 } from "@stores";
 import { canvasCorner, fromRender, toRender } from "@utils";
 import type { Viewport } from "pixi-viewport";
-import { applyViewportLock } from "../viewportLock";
+import {
+    applyViewportLock,
+    startDragGesture,
+    endDragGesture,
+} from "../viewportLock";
 import { OverlayDragAvatar } from "./OverlayDragAvatar";
 import { config } from "@config";
 import { OverlayButtonsGroup } from "./OverlayButtonsGroup";
@@ -49,6 +53,8 @@ export class PlaceOverlay extends Container {
     private viewMode = OverlayViewMode.Single;
     private unsubscribe: (() => void) | null = null;
     private editMode = false;
+    /** Whether this instance is the one holding startDragGesture's pause. */
+    private pausedDrag = false;
     private editModeSprite: OverlayDragAvatar | undefined;
     private pressTimeout: NodeJS.Timeout | undefined;
     private buttonGroup = new OverlayButtonsGroup();
@@ -69,6 +75,11 @@ export class PlaceOverlay extends Container {
         this.on("pointerdown", this.onDragStart, this);
         this.on("pointerup", this.onDragEnd, this);
         this.on("pointerupoutside", this.onDragEnd, this);
+        // The OS can end a touch drag without ever sending a pointerup (an
+        // incoming call, an edge-swipe back gesture) - without this the
+        // stencil's own `dragging` flag, and any pause it took out on the
+        // canvas' drag plugin, stuck for good.
+        this.on("pointercancel", this.onDragEnd, this);
         /* Global, not the sprite's own: "pointermove" only fires while the
          * cursor is over the sprite, so a drag that moved faster than the
          * stencil could follow - or simply aimed past its edge - stopped dead
@@ -90,8 +101,18 @@ export class PlaceOverlay extends Container {
              * all, because the plugin that pans the world had been switched off
              * for a gesture this stencil was not going to answer either. Off
              * the edit mode it is the canvas' drag, and it stays the canvas'. */
-            this.viewport.plugins.pause("drag");
+            startDragGesture(this.viewport);
+            this.pausedDrag = true;
         }
+
+        /* Otherwise this press also reaches PlaceLongPress, which listens on
+         * the viewport itself for its own long-press-to-eyedropper gesture -
+         * nothing here stopped it from bubbling that far up. A touch hold on
+         * a stencil then armed both: the eyedropper at its own (shorter)
+         * delay, and this stencil's pick-up at overlayPress, from one press.
+         * Mirrors Snapshot's onDragStart, which already does this for the
+         * same reason. */
+        ev.stopPropagation();
 
         /* Hold to pick the stencil up. Any one being shown - which in Single
          * mode is only the current one, but in All mode is all of them - and
@@ -123,10 +144,16 @@ export class PlaceOverlay extends Container {
         this.clearPress();
 
         /* The gesture is over, so the canvas is the canvas' again - this is
-         * what makes the pause last a drag rather than the whole edit mode. A
-         * press that never paused anything lands here too; applying the lock is
-         * the right state either way. */
-        applyViewportLock(this.viewport);
+         * what makes the pause last a drag rather than the whole edit mode.
+         * Only released here if this press was the one that paused it -
+         * applyViewportLock() alone still reasserts the lock button's own
+         * state either way, without touching another gesture's hold. */
+        if (this.pausedDrag) {
+            this.pausedDrag = false;
+            endDragGesture(this.viewport);
+        } else {
+            applyViewportLock(this.viewport);
+        }
 
         if (!this.editMode) return;
 
@@ -294,7 +321,10 @@ export class PlaceOverlay extends Container {
         this.buttonGroup.visible = editMode;
 
         if (editMode) {
-            if (this.dragging) this.viewport.plugins.pause("drag");
+            if (this.dragging && !this.pausedDrag) {
+                startDragGesture(this.viewport);
+                this.pausedDrag = true;
+            }
             return;
         }
 
@@ -302,9 +332,15 @@ export class PlaceOverlay extends Container {
         this.alpha = 1;
         /* Whatever this stencil paused is released, including a gesture cut
          * short by it ceasing to be the current one - otherwise the canvas is
-         * left unable to pan with nothing on screen to say why. Not
-         * resume("drag"): that would also release the canvas lock, if it is on. */
-        applyViewportLock(this.viewport);
+         * left unable to pan with nothing on screen to say why. Not a bare
+         * resume("drag"): that would also release the canvas lock, if it is
+         * on, and ignore another gesture still holding its own pause. */
+        if (this.pausedDrag) {
+            this.pausedDrag = false;
+            endDragGesture(this.viewport);
+        } else {
+            applyViewportLock(this.viewport);
+        }
     }
 
     private setup() {
@@ -358,8 +394,15 @@ export class PlaceOverlay extends Container {
              * stale for the rest of the gesture, since it isn't recomputed to
              * match the jump. Deferred rather than skipped: onDragEnd always
              * re-reads the corner fresh, so the drop still lands correctly
-             * under whichever corner is current by then. */
-            if (this.dragging) return;
+             * under whichever corner is current by then.
+             *
+             * Gated on editMode too: `dragging` is set by any press on this
+             * stencil, including one that is only counting down towards a
+             * pick-up (see onDragStart) and has not moved `this.position` at
+             * all - skipping the resync for one of those left the stencil
+             * drawn at its pre-expansion spot until an unrelated store
+             * change happened to call update() again. */
+            if (this.editMode && this.dragging) return;
 
             this.update(useOverlayStore.getState());
         });
@@ -390,6 +433,13 @@ export class PlaceOverlay extends Container {
          * nothing left was going to release it either. */
         this.setEditMode(false);
 
-        this.sprite.destroy(options);
+        /* Not just `this.sprite.destroy(options)`: that skipped Container's
+         * own teardown entirely (removeAllListeners, `this.destroyed` never
+         * becoming true - which is what let a still-in-flight OverlayButton
+         * texture load write into an already-gone sprite, since its own
+         * destroyed guard never tripped) and never destroyed editModeSprite
+         * or buttonGroup at all, leaking their icon textures on every
+         * removal. */
+        super.destroy(options);
     }
 }

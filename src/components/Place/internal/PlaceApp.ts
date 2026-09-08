@@ -403,9 +403,23 @@ export class PlaceApp {
      */
     public get view() {
         const center = this.viewport.center;
+        const size = usePlaceStore.getState().image?.size;
+
+        /* Clamped the same way watchCamera's sync() clamps before writing
+         * the URL - there is no position-clamp plugin on the viewport, so
+         * the camera can be panned outside the world bounds, and this used
+         * to hand back the raw (possibly out-of-range) floored center. A
+         * link copied while panned off the canvas named a coordinate
+         * nothing could address. */
+        const render = size
+            ? {
+                  x: clamp(Math.floor(center.x), 0, size.x - 1),
+                  y: clamp(Math.floor(center.y), 0, size.y - 1),
+              }
+            : { x: Math.floor(center.x), y: Math.floor(center.y) };
 
         const point = fromRender(
-            { x: Math.floor(center.x), y: Math.floor(center.y) },
+            render,
             canvasCorner(useInfoStore.getState().info?.canvas),
         );
 

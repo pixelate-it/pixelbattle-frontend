@@ -10,7 +10,7 @@ import {
     type Size
 } from "pixi.js";
 import { Boundary, PlaceSnapshot } from ".";
-import { applyViewportLock } from "../viewportLock";
+import { startDragGesture, endDragGesture } from "../viewportLock";
 import { config } from "@config";
 import { clamp } from "es-toolkit";
 
@@ -72,6 +72,11 @@ export class Snapshot extends Sprite {
         this.on("pointerdown", this.onDragStart, this);
         this.on("pointerup", this.onDragEnd, this);
         this.on("pointerupoutside", this.onDragEnd, this);
+        // The OS can end a touch drag without a pointerup ever reaching us
+        // (an incoming call, an edge-swipe back gesture) - without this the
+        // canvas' drag plugin stayed paused (see onDragStart) for good,
+        // since nothing was left to release it.
+        this.on("pointercancel", this.onDragEnd, this);
         this.on("globalpointermove", this.onPointerMove, this);
 
         const update = (state: SnapshotState) => {
@@ -131,7 +136,7 @@ export class Snapshot extends Sprite {
         const pos = ev.getLocalPosition(this.parent!);
         this.dragging = true;
         this.dragOffset.set(pos.x - this.x, pos.y - this.y);
-        this.viewport.plugins.pause("drag");
+        startDragGesture(this.viewport);
 
         this.startPos = new Point(this.x, this.y);
         this.startSize = new Point(this.width, this.height);
@@ -205,8 +210,10 @@ export class Snapshot extends Sprite {
 
     private onDragEnd(ev: FederatedPointerEvent) {
         this.dragging = false;
-        // Not resume("drag"): that also releases the canvas lock, if it is on.
-        applyViewportLock(this.viewport);
+        // Not a bare resume("drag"): that would also release the canvas
+        // lock, if it is on, and would ignore another gesture that still
+        // needs drag paused - see startDragGesture/endDragGesture.
+        endDragGesture(this.viewport);
         this.boundary = undefined;
         this.position.x = Math.round(this.x);
         this.position.y = Math.round(this.y);

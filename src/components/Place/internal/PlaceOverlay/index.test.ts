@@ -48,6 +48,7 @@ function fakeViewport() {
 function pointerEvent(x: number, y: number) {
     return {
         getLocalPosition: () => new Point(x, y),
+        stopPropagation: vi.fn(),
     } as unknown as FederatedPointerEvent;
 }
 
