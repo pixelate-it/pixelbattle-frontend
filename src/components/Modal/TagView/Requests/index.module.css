@@ -52,22 +52,15 @@
     white-space: nowrap;
 }
 
-.accept,
-.reject {
-    appearance: none;
-    background: none;
-    border: none;
-    padding: 0;
-    font: inherit;
-    font-size: 0.85em;
-    cursor: pointer;
-}
-
 .accept {
+    composes: unstyledButton from "../../../../styles/utilities.module.css";
+    font-size: 0.85em;
     color: var(--success);
 }
 
 .reject {
+    composes: unstyledButton from "../../../../styles/utilities.module.css";
+    font-size: 0.85em;
     color: var(--danger);
 }
 

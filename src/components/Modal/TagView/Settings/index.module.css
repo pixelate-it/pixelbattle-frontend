@@ -74,9 +74,7 @@
 }
 
 .separator {
-    width: 100%;
-    border: none;
-    border-top: 1px solid var(--window-background-2);
+    composes: divider from "../../../../styles/utilities.module.css";
     margin: 2px 0;
 }
 

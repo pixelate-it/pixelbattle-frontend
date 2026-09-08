@@ -32,12 +32,7 @@
 }
 
 .name {
-    appearance: none;
-    background: none;
-    border: none;
-    padding: 0;
-    font: inherit;
-    cursor: pointer;
+    composes: unstyledButton from "../../../../styles/utilities.module.css";
     color: var(--color, inherit);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -55,14 +50,9 @@
 }
 
 .kick {
-    appearance: none;
-    background: none;
-    border: none;
-    padding: 0;
-    font: inherit;
+    composes: unstyledButton from "../../../../styles/utilities.module.css";
     font-size: 0.85em;
     color: var(--danger);
-    cursor: pointer;
     white-space: nowrap;
 }
 
@@ -82,14 +72,9 @@
 }
 
 .transfer {
-    appearance: none;
-    background: none;
-    border: none;
-    padding: 0;
-    font: inherit;
+    composes: unstyledButton from "../../../../styles/utilities.module.css";
     font-size: 0.85em;
     color: var(--gray-text);
-    cursor: pointer;
 }
 
 .transfer:hover:not(:disabled) {
