@@ -138,6 +138,30 @@ export default defineConfig(({ mode }) => {
         },
         test: {
             environment: "jsdom",
+            /* Default pool ("forks", isolate: true) tears down and rebuilds
+             * a jsdom environment for every single test file - 38 of them,
+             * 63% of the suite's own tracked time per vitest's own
+             * reporting.
+             *
+             * Tried pool: "vmThreads" first (vitest's other suggestion for
+             * this warning) - it runs each file in its own V8 vm.Context
+             * instead of a real jsdom-per-worker, and that context is
+             * missing globals jsdom normally sets up: crypto.subtle came
+             * back undefined (sha256.test.ts, which checks the PoW solver
+             * against the real WebCrypto digest) and pixi's earcut dep
+             * needed adding to server.deps.inline to resolve at all. Not
+             * worth chasing every gap a vm context opens up versus real
+             * jsdom.
+             *
+             * isolate: false keeps the default pool (still real jsdom, still
+             * Node) and just stops rebuilding the environment per file -
+             * every test in a worker now shares one jsdom and one module
+             * registry. Nothing in this suite resets a zustand store or
+             * other module-level singleton between files by hand, so this
+             * does carry a real risk of one file's leftover state leaking
+             * into the next - worth watching for if a test starts failing
+             * only when run alongside others. */
+            isolate: false,
             include: ["src/**/*.test.ts"],
             setupFiles: ["./src/test-setup.ts"],
             // The react -> preact/compat aliases above come from
