@@ -1,6 +1,6 @@
 import { useState, useEffect } from "preact/hooks";
 import { useLocation } from "preact-iso/router";
-import { BanForm, Button, ConfirmDialog } from "@components";
+import { BanForm, Button, ConfirmDialog, Icon } from "@components";
 import { useProfileStore, useModalStore } from "@stores";
 import { UserRole, type Ban, type ProfileInfo } from "@interfaces";
 import { useDocumentTitle, useTranslation } from "@hooks";
@@ -156,23 +156,23 @@ export function ProfileView({ profile }: ProfileViewProps) {
                 ].map(([name, value], index) => (
                     <div className={styles.parameter} key={index}>
                         <div>{name}</div>
-                        <div
-                            onClick={
-                                !index
-                                    ? () =>
-                                          copyText(
-                                              resolvedProfile.id,
-                                              t("profile.copied"),
-                                              t(
-                                                  "profile.user_id_copied_to_clipboard",
-                                              ),
-                                          )
-                                    : undefined
-                            }
-                            style={!index ? { cursor: "pointer" } : undefined}
-                        >
-                            {value}
-                        </div>
+                        {!index ? (
+                            <div
+                                className={styles.copyable}
+                                onClick={() =>
+                                    copyText(
+                                        resolvedProfile.id,
+                                        t("profile.copied"),
+                                        t("profile.user_id_copied_to_clipboard"),
+                                    )
+                                }
+                            >
+                                <Icon icon="clipboard" size={12} />
+                                {value}
+                            </div>
+                        ) : (
+                            <div>{value}</div>
+                        )}
                     </div>
                 ))}
             </div>
@@ -232,6 +232,7 @@ export function ProfileView({ profile }: ProfileViewProps) {
                             <div className={styles.parameter}>
                                 <div>Discord</div>
                                 <div
+                                    className={styles.copyable}
                                     onClick={() =>
                                         copyText(
                                             resolvedProfile.connections.discord!
@@ -242,8 +243,8 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                             ),
                                         )
                                     }
-                                    style={{ cursor: "pointer" }}
                                 >
+                                    <Icon icon="clipboard" size={12} />
                                     {
                                         resolvedProfile.connections.discord!
                                             .username

@@ -78,3 +78,24 @@
 .tag:hover {
     text-decoration: underline;
 }
+
+/* A parameter value that copies itself on click (user id, Discord id) - the
+   cursor alone didn't say so, so a clipboard glyph rides along and dims like
+   every other secondary icon button in this modal (RoleEditor/UsernameEditor's
+   pencil), rather than competing with the value text at full opacity. */
+.copyable {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+}
+
+.copyable svg {
+    opacity: 0.45;
+    transition: opacity 0.15s ease;
+    flex-shrink: 0;
+}
+
+.copyable:hover svg {
+    opacity: 1;
+}
