@@ -21,6 +21,7 @@ import type {
     TagLeaderboard,
     TagMember,
     TagRequest,
+    UserRole,
     UserStats,
 } from "@interfaces";
 import { ServerNotificationDetailsMap, ServerNotificationMap } from "@utils";
@@ -244,6 +245,16 @@ export class AppFetch {
         update: ProfilePatch,
     ): Promise<ProfileInfo> {
         return AppFetch.patch<ProfileInfo>(`/users/${id}`, update);
+    }
+
+    // Separate endpoint from patchUser - the backend requires Admin, not
+    // Moderator+, and there's no "me" form: an admin never changes their own
+    // role through it (see permissions.ts's canEditRole).
+    public static patchUserRole(
+        id: string,
+        role: UserRole,
+    ): Promise<ProfileInfo> {
+        return AppFetch.patch<ProfileInfo>(`/users/${id}/role`, { role });
     }
 
     public static userProfile(id: string): Promise<ProfileInfo> {

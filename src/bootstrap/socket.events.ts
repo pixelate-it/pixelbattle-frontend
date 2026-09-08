@@ -184,6 +184,15 @@ bus.on("socket:user", (state) => {
             );
     }
 
+    /* Read out here for the same reason `banned` is below: narrowing does
+     * not survive into the setState closure. */
+    const { role } = state;
+    if (role !== undefined) {
+        useProfileStore.setState((prev) =>
+            prev.user ? { user: { ...prev.user, role } } : prev,
+        );
+    }
+
     /* Absent is "not mentioned", which is not "not banned" - the same payload
      * carries nothing but a cooldown on connect. Reading that as an unban
      * would clear a real one on every reconnect.

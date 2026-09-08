@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { Point } from "pixi.js";
 import type { AppColor, AppImage } from "@classes";
 import type { GameInfo, ProfileInfo } from "@interfaces";
-import { GameStatus } from "@interfaces";
+import { GameStatus, UserRole } from "@interfaces";
 import {
     useCooldownStore,
     useInfoStore,
@@ -274,5 +274,37 @@ describe("socket:user", () => {
 
         expect(useProfileStore.getState().user?.banned).toBe("456");
         expect(useProfileStore.getState().isBanned()).toBe(true);
+    });
+
+    /* An admin's role change is announced on this account's own socket - see
+     * the backend's notifyRoleChange - so the cooldown-bypass permission the
+     * rest of the store derives from `user.role` updates without waiting for
+     * the reconnect that message also triggers. */
+    it("updates the role the server reports", () => {
+        useProfileStore.setState({
+            user: { role: UserRole.User } as ProfileInfo,
+        });
+
+        bus.emit("socket:user", { role: UserRole.Moderator });
+
+        expect(useProfileStore.getState().user?.role).toBe(
+            UserRole.Moderator,
+        );
+        expect(useProfileStore.getState().isModerator()).toBe(true);
+    });
+
+    it("leaves the role alone when the payload doesn't mention one", () => {
+        useProfileStore.setState({
+            user: { role: UserRole.Moderator } as ProfileInfo,
+        });
+
+        bus.emit("socket:user", {
+            cooldownUntil: BigInt(Date.now() + 1000),
+            serverNow: BigInt(Date.now()),
+        });
+
+        expect(useProfileStore.getState().user?.role).toBe(
+            UserRole.Moderator,
+        );
     });
 });

@@ -11,6 +11,7 @@ import { Avatar } from "./Avatar";
 import { Badges } from "./Badges";
 import { Stats } from "./Stats";
 import { UsernameEditor } from "./UsernameEditor";
+import { RoleEditor } from "./RoleEditor";
 import styles from "./index.module.css";
 
 interface ProfileViewProps {
@@ -101,29 +102,12 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                 onUpdated={setResolvedProfile}
                                 onEditingChange={setRenaming}
                             />
-                            {!renaming &&
-                                resolvedProfile.role !== UserRole.User && (
-                                    <div>-</div>
-                                )}
-                            {!renaming &&
-                                resolvedProfile.role !== UserRole.User && (
-                                    <div>
-                                        {
-                                            {
-                                                [UserRole.User]: null,
-                                                [UserRole.RESERVED_1]: null,
-                                                [UserRole.RESERVED_2]: null,
-                                                [UserRole.RESERVED_3]: null,
-                                                [UserRole.Academy]:
-                                                    t("profile.moderation_academy"),
-                                                [UserRole.Moderator]:
-                                                    t("profile.moderator"),
-                                                [UserRole.Admin]:
-                                                    t("profile.administrator"),
-                                            }[resolvedProfile.role]
-                                        }
-                                    </div>
-                                )}
+                            {!renaming && (
+                                <RoleEditor
+                                    profile={resolvedProfile}
+                                    onUpdated={setResolvedProfile}
+                                />
+                            )}
                         </div>
 
                         {/* Sits under the nickname rather than beside the

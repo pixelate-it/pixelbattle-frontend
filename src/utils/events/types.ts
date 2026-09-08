@@ -7,6 +7,7 @@ import {
     type FillArea,
     type GameStatus,
     type ModeLiveState,
+    type UserRole,
 } from "@interfaces";
 import type { AppImage } from "@classes";
 import type { Point } from "pixi.js";
@@ -49,6 +50,14 @@ export type Events = {
         cooldownUntil?: bigint;
         /** `timestamp` of the envelope this arrived on, to re-anchor the above. */
         serverNow?: bigint;
+        /**
+         * This account's new `UserRole`, the moment an admin changes it.
+         *
+         * The backend closes the socket right after sending this (see
+         * `notifyRoleChange`) - the wire message is only what lets this
+         * client update sooner than that reconnect does.
+         */
+        role?: UserRole;
     };
     "socket:pixel": { x: number; y: number; color: number };
     /* Many scattered pixels at once - a moderator rollback today. Separate
