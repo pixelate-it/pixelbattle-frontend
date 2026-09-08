@@ -11,14 +11,15 @@ export class OverlayButtonsGroup extends Container {
         // Immediate, now that OverlayButton swallows the press: these used to
         // wait 50ms so the stencil's own pointerup - which writes the dragged
         // position - could not land after the mode had already been left.
+        // Absolute paths, not relative - see OverlayDragArrows' own note.
         this.agreeButton = new OverlayButton(
-            "images/icons/agree-button.min.svg",
+            "/images/icons/agree-button.min.svg",
             0,
             () => useOverlayStore.getState().toggleDraggingMode(),
         );
         this.addChild(this.agreeButton);
         this.cancelButton = new OverlayButton(
-            "images/icons/cancel-button.min.svg",
+            "/images/icons/cancel-button.min.svg",
             6,
             () => {
                 const state = useOverlayStore.getState();

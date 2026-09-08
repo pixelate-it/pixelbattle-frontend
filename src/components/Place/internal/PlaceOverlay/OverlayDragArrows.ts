@@ -19,7 +19,12 @@ export class OverlayDragArrows extends Sprite {
 
     private async load() {
         const texture = await Assets.load<Texture>({
-            src: "images/icons/arrows-move.min.svg",
+            // Absolute, not relative: a bare "images/..." resolves against
+            // the current URL's path, not the site root - fine on "/", but
+            // "/users/:id" and "/tags/:id" (rendered by Home without a page
+            // reload) sent this at "/users/<id>/images/..." instead, and the
+            // request 404'd. See Icon's own href for the same fix.
+            src: "/images/icons/arrows-move.min.svg",
             data: {
                 width: 256,
                 height: 256,
