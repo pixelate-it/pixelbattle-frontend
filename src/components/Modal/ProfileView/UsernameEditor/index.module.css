@@ -68,6 +68,17 @@
     opacity: 0.6;
 }
 
+/* A <select>'s open popup is drawn by the OS/browser chrome, not this page's
+   box model - it never picks up `.input`'s `color-mix(currentColor ...)`
+   background, only the `color: inherit` above, so every option rendered
+   white-on-white. The app has one dark theme, so these can be literal rather
+   than another `currentColor` mix - the popup has no page background behind
+   it to mix against. */
+.input option {
+    background: var(--window-background-selected);
+    color: var(--white);
+}
+
 .confirm,
 .cancel {
     display: inline-flex;
