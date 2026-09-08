@@ -40,6 +40,7 @@ import { pickColorAt } from "./pickColorAt";
 import { placePixel, type Reason } from "./PlacePixelPlacer";
 import { applyColorPick } from "./PlaceColorPicker";
 import { openProfilePicker } from "./PlaceProfilePicker";
+import { isOutsideCanvas } from "./canvasBounds";
 import { bus } from "@utils/events";
 
 export class PlaceContainer extends Container {
@@ -55,6 +56,15 @@ export class PlaceContainer extends Container {
     private pixelInfoTracker: PixelInfoTracker;
     /** The last pixel the cursor was over; null only before it ever has been. */
     private hovered: Point | null = null;
+
+    // Bound once so destroy() can hand the same reference to viewport.off() -
+    // `.bind(this)` at the listen site (as setup() used to) makes a new
+    // function every call, which off() can never match against later.
+    // Currently masked: the viewport's own destroy() clears every listener
+    // on it regardless, but that stops being true the moment this container
+    // is ever rebuilt against a viewport that outlives it.
+    private readonly boundDragStart = this.onDragStart.bind(this);
+    private readonly boundDragEnd = this.onDragEnd.bind(this);
 
     constructor(
         private viewport: Viewport,
@@ -86,14 +96,7 @@ export class PlaceContainer extends Container {
         );
         const image = usePlaceStore.getState().image!;
 
-        // `>=`: `size.x` is one past the last column, so the old bound let a
-        // click on the far edge through to a pixel id nothing can address.
-        const isOutsideOfCanvas =
-            placePoint.x < 0 ||
-            placePoint.x >= image.size.x ||
-            placePoint.y < 0 ||
-            placePoint.y >= image.size.y;
-        if (isOutsideOfCanvas) return;
+        if (isOutsideCanvas(placePoint, image.size)) return;
 
         const color = pickColorAt(placePoint);
         const picker = usePickerStore.getState();
@@ -223,8 +226,8 @@ export class PlaceContainer extends Container {
     public setup() {
         this.on("cant-place", this.onCantPlace.bind(this));
 
-        this.viewport.on("drag-start", this.onDragStart.bind(this));
-        this.viewport.on("drag-end", this.onDragEnd.bind(this));
+        this.viewport.on("drag-start", this.boundDragStart);
+        this.viewport.on("drag-end", this.boundDragEnd);
 
         this.place.on("place", this.onPlace.bind(this));
         this.place.on("hover", this.onHover.bind(this));
@@ -259,6 +262,8 @@ export class PlaceContainer extends Container {
      */
     public override destroy(options?: DestroyOptions) {
         bus.off("place:key_down", this.onKeyDown);
+        this.viewport.off("drag-start", this.boundDragStart);
+        this.viewport.off("drag-end", this.boundDragEnd);
 
         this.notice.destroy();
         this.frame.destroy();

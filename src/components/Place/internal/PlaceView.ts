@@ -9,6 +9,7 @@ import {
     Texture,
     BufferImageSource,
 } from "pixi.js";
+import { isOutsideCanvas } from "./canvasBounds";
 
 export class PlaceView extends Sprite {
     get image() {
@@ -149,18 +150,8 @@ export class PlaceView extends Sprite {
         if (!image) return;
 
         const position = event.getLocalPosition(this);
-        const { x: width, y: height } = image.size;
 
-        /* `>=`, not `>`. A pointer exactly on the far edge floors to `width`,
-         * which is one past the last column: out of bounds for the id the
-         * server is sent, and refused there - after the cooldown had already
-         * been started for it. */
-        const outside =
-            !onCanvas ||
-            position.x < 0 ||
-            position.x >= width ||
-            position.y < 0 ||
-            position.y >= height;
+        const outside = !onCanvas || isOutsideCanvas(position, image.size);
 
         if (outside) {
             /* Only on the way out. This runs on every mouse move across the
@@ -188,7 +179,7 @@ export class PlaceView extends Sprite {
     public setSquare(pos: Point, color: AppColor) {
         this.image.setPixel(pos, color);
 
-        this.emit("place", { point: pos, color });
+        this.emit("place", pos);
     }
 
     // Repaints a pixel without emitting "place" - used to undo an optimistic

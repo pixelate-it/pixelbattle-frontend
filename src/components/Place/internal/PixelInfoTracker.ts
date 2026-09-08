@@ -27,8 +27,15 @@ export class PixelInfoTracker {
         // isn't one.
         if (this.lastPoint.equals(point)) return;
 
-        useCoordinatesStore.setState({ coordinates: point.clone() });
-        useCoordinatesStore.getState().info = "loading";
+        // One write, not two: a bare `.info = "loading"` mutation after
+        // setState() changed the field without ever notifying subscribers -
+        // no set()/setState() call touched it - so the readout kept showing
+        // the previous pixel's info against the new coordinates until the
+        // debounced fetchInfo() below eventually called the real set().
+        useCoordinatesStore.setState({
+            coordinates: point.clone(),
+            info: "loading",
+        });
         this.lastPoint = point.clone();
         this.fetchInfoDebounced();
     }

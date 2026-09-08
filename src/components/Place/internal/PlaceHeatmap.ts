@@ -102,6 +102,11 @@ export class PlaceHeatmap extends Sprite {
 
     public destroy(options?: Parameters<Sprite["destroy"]>[0]) {
         this.stop();
+        // The timer alone isn't the whole picture: apply(false) already
+        // does both together (see above) - unmounting while the heatmap was
+        // still showing left this half undone, leaking the last-fetched GPU
+        // texture on every such teardown.
+        this.clear();
         this.unsubscribe?.();
         this.unsubscribe = null;
 
