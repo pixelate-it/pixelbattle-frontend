@@ -250,6 +250,12 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
         const image = usePlaceStore.getState().image;
         const { selection } = get();
 
+        // Same guard as toClipboard/toFile below - image!  crashed instead
+        // of no-opping on the one call path that never checked, since the
+        // preview is normally requested only once a selection already
+        // exists (which implies an image already loaded it from).
+        if (!image) return "";
+
         const { pos: position, size } = selection;
 
         const upscale = Math.min(
@@ -257,7 +263,7 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
             100 / Math.max(size.height, 1),
         );
 
-        return renderSelection(image!, position, size, upscale).toDataURL();
+        return renderSelection(image, position, size, upscale).toDataURL();
     },
     async toClipboard() {
         const image = usePlaceStore.getState().image;

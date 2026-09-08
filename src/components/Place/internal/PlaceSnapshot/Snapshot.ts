@@ -354,22 +354,36 @@ export class Snapshot extends Sprite {
             this.width = Math.round(width);
             this.height = Math.round(height);
 
-            useSnapshotStore.getState().setSelectionSize(this.getSize());
+            /* Position too, not only size: a left/top-edge grip moves
+             * `this.x`/`this.y` as well as the size, and SnapshotShadow
+             * reads only the store (it has no reference to this sprite) on
+             * every frame - left unsynced, the dim overlay stayed anchored
+             * to wherever the drag started until release, visibly detached
+             * from the box actually being drawn. */
+            const snapshot = useSnapshotStore.getState();
+            snapshot.setSelectionPos(this.position);
+            snapshot.setSelectionSize(this.getSize());
 
             return;
         }
 
         if (this.dragging) {
-            const newX = Math.min(
-                Math.max(0, Math.round(parentPos.x - this.dragOffset.x)),
+            const newX = clamp(
+                Math.round(parentPos.x - this.dragOffset.x),
+                0,
                 size.x - this.width
             );
-            const newY = Math.min(
-                Math.max(0, Math.round(parentPos.y - this.dragOffset.y)),
+            const newY = clamp(
+                Math.round(parentPos.y - this.dragOffset.y),
+                0,
                 size.y - this.height
             );
 
             this.position.set(newX, newY);
+            /* Same reasoning as the resize branch above: moving the whole
+             * selection changes only its position, and that has to reach
+             * the store live too or the shadow lags a full drag behind. */
+            useSnapshotStore.getState().setSelectionPos(this.position);
             return;
         }
     }
