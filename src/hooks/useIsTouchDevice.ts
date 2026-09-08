@@ -1,11 +1,8 @@
 import { useState } from "preact/hooks";
+import { isTouchDevice } from "@utils";
 
 export function useIsTouchDevice() {
-    const [isTouchDevice] = useState(
-        () =>
-            navigator.maxTouchPoints > 0 ||
-            window.matchMedia("(pointer: coarse)").matches
-    );
+    const [touch] = useState(isTouchDevice);
 
-    return isTouchDevice;
+    return touch;
 }

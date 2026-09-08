@@ -155,6 +155,33 @@ export const config = {
             step: 0.1,
         },
     },
+    camera: {
+        /* pixi-viewport's wheel plugin applies a step instantly by default -
+         * fine for one deliberate notch, but a trackpad or a fast scroll
+         * wheel fires many in a burst and each jump lands before the last
+         * one's paint, which is what read as jerky/unpredictable zoom.
+         * Spreads each step's zoom change over this many frames instead. */
+        wheelSmoothFrames: 5,
+        /* How far (screen px) the pointer may drift between down and up and
+         * still count as a tap - both for placing a pixel (viewport's own
+         * "clicked" event) and for the note button. Below this, movement
+         * reads as a drag instead: pixi-viewport's drag plugin itself checks
+         * the same threshold before it starts panning at all, so a click
+         * that stays under it never moves the camera either.
+         *
+         * Library default (5) is tuned for a generic pan/zoom widget, not a
+         * "click precisely to place a pixel" flow - a fast repeated click
+         * (a high-DPI mouse, or a hand that isn't perfectly still) routinely
+         * drifts past 5px on its own, which read as a micro-pan and quietly
+         * ate the placement instead. Nudged up just enough to absorb that
+         * jitter while staying well short of any real drag. Touch needs
+         * more of the same headroom again, on top of that, for a tap's own
+         * contact-size drift. */
+        tapThreshold: {
+            mouse: 8,
+            touch: 12,
+        },
+    },
     hover: {
         outlineSize: 0.1,
         scale: 1.2,

@@ -54,3 +54,22 @@ Object.defineProperty(globalThis, "localStorage", {
     configurable: true,
     writable: true
 });
+
+// jsdom doesn't implement matchMedia at all - isTouchDevice() (and anything
+// else probing a media feature) throws "matchMedia is not a function"
+// rather than getting a real answer. Always reports no match: tests run
+// under a fake fine/precise pointer, same as a desktop browser.
+Object.defineProperty(window, "matchMedia", {
+    value: (query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false
+    }),
+    configurable: true,
+    writable: true
+});
