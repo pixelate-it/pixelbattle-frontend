@@ -113,16 +113,16 @@ export const useCooldownStore = create<CooldownState>((set, get) => ({
     },
     start: () => {
         const { info } = useInfoStore.getState();
-        const { isStaff, isModerator } = useProfileStore.getState();
+        const { isModerator } = useProfileStore.getState();
 
         if (!info) return;
 
         /* Opt-in, Moderator+ only (re-checked here rather than trusted from
          * the toggle alone - see PickerState.isEnabled.bypassCooldown). No
-         * deadline at all, not just a short one: staff already get
-         * config.cooldown.staff by default below, and this is for a
-         * moderator who deliberately wants to paint through several pixels
-         * without even that buffer, e.g. clearing something reported. */
+         * deadline at all, not just a short one: this is for a moderator who
+         * deliberately wants to paint through several pixels without even
+         * the game cooldown, e.g. clearing something reported. Without the
+         * toggle, staff get the same cooldown as everyone else. */
         if (
             isModerator() &&
             usePickerStore.getState().isEnabled.bypassCooldown
@@ -136,7 +136,7 @@ export const useCooldownStore = create<CooldownState>((set, get) => ({
             return;
         }
 
-        const baseCooldown = isStaff() ? config.cooldown.staff : info.cooldown;
+        const baseCooldown = info.cooldown;
 
         /* averageRTT is -1 until the first pong lands. Adding that would make
          * the very first placement of a session guess *short*, which is the

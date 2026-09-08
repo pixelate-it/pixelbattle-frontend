@@ -10,8 +10,8 @@ export interface PickerState {
         /**
          * Moderator+ only (enforced where it's read, in useCooldownStore.start() -
          * this flag alone decides nothing). Skips the client-side placement
-         * cooldown entirely, on top of the shorter timing staff already get by
-         * default - see config.cooldown.staff.
+         * cooldown entirely; without it, staff get the same cooldown as
+         * everyone else.
          */
         bypassCooldown: boolean;
     };

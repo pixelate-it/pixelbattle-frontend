@@ -109,7 +109,6 @@ export const config = {
     },
     cooldown: {
         buffer: 50,
-        staff: 50,
     },
     locale: {
         /* How many times a catalog chunk is fetched before the locale is given
