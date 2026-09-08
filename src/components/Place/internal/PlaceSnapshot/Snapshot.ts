@@ -152,24 +152,30 @@ export class Snapshot extends Sprite {
     ): [Point, Size] {
         const parentPos = ev.getLocalPosition(this.parent!);
 
-        const xdiff = parentPos.x - this.startPosCM.x;
-        const ydiff = parentPos.y - this.startPosCM.y;
+        /* Both corners are rounded to a pixel *before* the rectangle between
+         * them is built, rather than rounding a width/height computed from
+         * the raw floats. Rounding a difference is not the same as
+         * differencing two roundings - anchoring on `round(start)` and then
+         * adding `round(current - start)` picks up an extra pixel on
+         * whichever axis the fractional parts happened to carry it,
+         * depending on which corner the drag started from. The same two
+         * screen points could come out one pixel wider dragged one way than
+         * dragged the other, on either axis independently - which is what
+         * made the selection look like it depended on drag direction
+         * (top-left -> bottom-right landing on a different box than
+         * top-right -> bottom-left over the same two points). Rounding each
+         * endpoint on its own first and taking min/abs-diff is direction-
+         * independent by construction: the same two rounded points always
+         * produce the same rectangle, whichever one the drag started at. */
+        const startX = Math.round(this.startPosCM.x);
+        const startY = Math.round(this.startPosCM.y);
+        const currentX = Math.round(parentPos.x);
+        const currentY = Math.round(parentPos.y);
 
-        if (xdiff > 0) {
-            position.x = Math.round(this.startPosCM.x);
-            size.width = Math.round(xdiff);
-        } else {
-            size.width = -Math.round(xdiff);
-            position.x = Math.round(this.startPosCM.x) - size.width;
-        }
-
-        if (ydiff > 0) {
-            position.y = Math.round(this.startPosCM.y);
-            size.height = Math.round(ydiff);
-        } else {
-            size.height = -Math.round(ydiff);
-            position.y = Math.round(this.startPosCM.y) - size.height;
-        }
+        position.x = Math.min(startX, currentX);
+        size.width = Math.abs(currentX - startX);
+        position.y = Math.min(startY, currentY);
+        size.height = Math.abs(currentY - startY);
 
         const placeSize = usePlaceStore.getState().image!.size;
 
