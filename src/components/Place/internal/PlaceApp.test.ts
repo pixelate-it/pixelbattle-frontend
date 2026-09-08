@@ -82,7 +82,12 @@ describe("held-key zoom", () => {
     beforeEach(() => {
         useInfoStore.setState({ info: {} as never });
         usePickerStore.setState({
-            isEnabled: { color: false, profile: false, lock: false },
+            isEnabled: {
+                color: false,
+                profile: false,
+                lock: false,
+                bypassCooldown: false,
+            },
         });
         useSettingsStore.setState({ zoomSpeed: 2 });
     });
@@ -158,7 +163,12 @@ describe("held-key zoom", () => {
         const { app, viewport, frame } = await mount();
 
         usePickerStore.setState({
-            isEnabled: { color: false, profile: false, lock: true },
+            isEnabled: {
+                color: false,
+                profile: false,
+                lock: true,
+                bypassCooldown: false,
+            },
         });
         bus.emit("place:key_down", {
             shiftKey: false,

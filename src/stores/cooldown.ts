@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { useInfoStore } from "./info";
 import { useProfileStore } from "./profile";
+import { usePickerStore } from "./picker";
 import { config } from "@config";
 import { useWebsocketStore } from "./websocket";
 
@@ -112,9 +113,28 @@ export const useCooldownStore = create<CooldownState>((set, get) => ({
     },
     start: () => {
         const { info } = useInfoStore.getState();
-        const { isStaff } = useProfileStore.getState();
+        const { isStaff, isModerator } = useProfileStore.getState();
 
         if (!info) return;
+
+        /* Opt-in, Moderator+ only (re-checked here rather than trusted from
+         * the toggle alone - see PickerState.isEnabled.bypassCooldown). No
+         * deadline at all, not just a short one: staff already get
+         * config.cooldown.staff by default below, and this is for a
+         * moderator who deliberately wants to paint through several pixels
+         * without even that buffer, e.g. clearing something reported. */
+        if (
+            isModerator() &&
+            usePickerStore.getState().isEnabled.bypassCooldown
+        ) {
+            // Same teardown cancel() does - a rAF loop from a cooldown that
+            // was still counting down when the toggle was flipped on must
+            // not go on animating a bar this state no longer has.
+            const { reqId } = get();
+            if (reqId) cancelAnimationFrame(reqId);
+            set(IDLE);
+            return;
+        }
 
         const baseCooldown = isStaff() ? config.cooldown.staff : info.cooldown;
 

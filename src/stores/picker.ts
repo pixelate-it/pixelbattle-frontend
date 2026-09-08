@@ -7,6 +7,13 @@ export interface PickerState {
         color: boolean;
         profile: boolean;
         lock: boolean;
+        /**
+         * Moderator+ only (enforced where it's read, in useCooldownStore.start() -
+         * this flag alone decides nothing). Skips the client-side placement
+         * cooldown entirely, on top of the shorter timing staff already get by
+         * default - see config.cooldown.staff.
+         */
+        bypassCooldown: boolean;
     };
     toggle: (key: keyof PickerState["isEnabled"]) => void;
     disablePickModes: () => void;
@@ -31,7 +38,12 @@ export const usePickerStore = create<PickerState>((set, get) => {
     };
 
     return {
-        isEnabled: { color: false, profile: false, lock: false },
+        isEnabled: {
+            color: false,
+            profile: false,
+            lock: false,
+            bypassCooldown: false,
+        },
         /**
          * `color` and `profile` are what the *next* click on the canvas does, and a
          * click only does one thing - so they are one choice, not two switches.
@@ -41,15 +53,15 @@ export const usePickerStore = create<PickerState>((set, get) => {
          * went out again along with it. Turning the other one off here means the
          * bar can only ever show the mode that will actually run.
          *
-         * `lock` is unrelated - it is about the camera, not about the click - and
-         * composes with either.
+         * `lock` and `bypassCooldown` are unrelated - neither is about what the
+         * next click does - and compose with either pick mode.
          */
         toggle: (key) =>
             set((state) => {
                 const next = !state.isEnabled[key];
 
-                if (key === "lock")
-                    return { isEnabled: { ...state.isEnabled, lock: next } };
+                if (key === "lock" || key === "bypassCooldown")
+                    return { isEnabled: { ...state.isEnabled, [key]: next } };
 
                 return {
                     isEnabled: {
