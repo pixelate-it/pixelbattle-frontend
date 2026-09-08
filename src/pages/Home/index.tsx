@@ -12,13 +12,19 @@ export function Home() {
     }, []);
 
     const { params } = useRoute();
-    const { route: navigate } = useLocation();
+    const { route: navigate, path } = useLocation();
 
-    /* /users/:id and /tags/:tagId both render Home and open a modal over the
+    /* /users/:id and /tags/:id both render Home and open a modal over the
      * canvas. They share one effect because they share the single modal slot -
-     * two effects would race to open and close it against each other. */
-    const userId = params.id;
-    const tagId = params.tagId;
+     * two effects would race to open and close it against each other.
+     *
+     * Both routes name their param :id (see index.tsx), so the two can no
+     * longer be told apart by which one is set - params.id is always the
+     * same value regardless of which route matched. The path prefix is what
+     * actually says which one this is. */
+    const isTag = path.startsWith("/tags/");
+    const userId = isTag ? undefined : params.id;
+    const tagId = isTag ? params.id : undefined;
 
     /* A navigation writes a whole new URL and takes the camera's `?x=&y=&zoom=`
      * with it: opening a profile dropped them, and closing it replaced the URL
