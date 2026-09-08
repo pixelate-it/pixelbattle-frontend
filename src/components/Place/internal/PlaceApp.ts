@@ -17,6 +17,7 @@ import {
     toRender,
     writeViewParams,
     KeyEventType,
+    isTouchDevice,
     type PlaceKeyEvent,
 } from "@utils";
 import { bus } from "@utils/events";
@@ -240,9 +241,21 @@ export class PlaceApp {
             worldHeight: config.defaults.worldSize.y,
             events: app.renderer.events,
             disableOnContextMenu: true,
+            /* How far the pointer may drift between down and up and still
+             * count as a tap rather than a drag/pan - governs both pixel
+             * placement (the "clicked" event below) and PlaceNotice's own
+             * tap handling. Loosened on touch, where a tap always drifts a
+             * few px against a finger's own contact size. */
+            threshold: isTouchDevice()
+                ? config.camera.tapThreshold.touch
+                : config.camera.tapThreshold.mouse,
         });
 
-        viewport.drag().pinch().wheel().clampZoom(config.zoom.clamp);
+        viewport
+            .drag()
+            .pinch()
+            .wheel({ smooth: config.camera.wheelSmoothFrames })
+            .clampZoom(config.zoom.clamp);
 
         app.stage.addChild(viewport);
 

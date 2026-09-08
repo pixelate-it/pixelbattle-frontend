@@ -64,7 +64,7 @@ export class PlaceContainer extends Container {
         this.place = new PlaceView(canvasRef);
         this.snapshot = new PlaceSnapshot(viewport);
         this.overlay = new PlaceOverlays(viewport);
-        this.notice = new PlaceNotice();
+        this.notice = new PlaceNotice(viewport);
         this.longPressPicker = new PlaceLongPress(viewport, this, (point) =>
             applyColorPick(this.pointer, pickColorAt(point)),
         );

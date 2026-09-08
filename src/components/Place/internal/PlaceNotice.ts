@@ -1,4 +1,11 @@
-import { Container, FederatedPointerEvent, Sprite, Texture } from "pixi.js";
+import {
+    Container,
+    FederatedPointerEvent,
+    Point,
+    Sprite,
+    Texture,
+} from "pixi.js";
+import type { Viewport } from "pixi-viewport";
 import type { AppImage } from "@classes";
 import { t, useLocaleStore, useNoticeStore, usePlaceStore } from "@stores";
 import { bus } from "@utils/events";
@@ -153,19 +160,19 @@ export class PlaceNotice {
     private unsubscribeNotice: () => void;
     private unsubscribeLocale: () => void;
 
-    constructor() {
+    constructor(private viewport: Viewport) {
         this.openContainer.addChild(this.openSprite, this.linkHit);
 
         this.openSprite.eventMode = "static";
-        this.openSprite.on("pointertap", this.onOpenTap);
+        this.bindTap(this.openSprite, this.onOpenTap);
 
         this.linkHit.alpha = 0;
         this.linkHit.eventMode = "static";
         this.linkHit.cursor = "pointer";
-        this.linkHit.on("pointertap", this.onLinkTap);
+        this.bindTap(this.linkHit, this.onLinkTap);
 
         this.closedSprite.eventMode = "static";
-        this.closedSprite.on("pointertap", this.onClosedTap);
+        this.bindTap(this.closedSprite, this.onClosedTap);
 
         this.redraw();
         this.unsubscribeNotice = useNoticeStore.subscribe(this.redraw);
@@ -191,6 +198,54 @@ export class PlaceNotice {
         this.openSprite.destroy({ texture: true });
         this.openContainer.destroy();
         this.closedSprite.destroy({ texture: true });
+    }
+
+    /**
+     * `pointertap` alone fires on any pointerdown/pointerup pair that share
+     * the same target, with no distance check - and this sprite is pinned to
+     * world space right where a drag starts, so it tracks the pointer for the
+     * whole gesture and still counts as "the same target" at release. That
+     * read every drag that happened to start on the note as a tap, toggling
+     * it open/closed mid-pan instead of just panning through it.
+     *
+     * Mirrors PlaceLongPress's own cancel-on-move check: measured in screen
+     * space (`event.global`), which is real pointer travel independent of
+     * how far the world itself panned underneath it, against the same
+     * distance pixi-viewport's own drag plugin uses to tell a tap from a
+     * drag.
+     */
+    private bindTap(
+        target: Sprite,
+        onTap: (event: FederatedPointerEvent) => void
+    ) {
+        let down: Point | null = null;
+
+        target.on("pointerdown", (event: FederatedPointerEvent) => {
+            down = event.global.clone();
+        });
+
+        const clear = () => {
+            down = null;
+        };
+
+        target.on("pointerup", (event: FederatedPointerEvent) => {
+            if (!down) return;
+
+            const dx = event.global.x - down.x;
+            const dy = event.global.y - down.y;
+            clear();
+
+            if (
+                Math.abs(dx) >= this.viewport.threshold ||
+                Math.abs(dy) >= this.viewport.threshold
+            )
+                return;
+
+            onTap(event);
+        });
+
+        target.on("pointerupoutside", clear);
+        target.on("pointercancel", clear);
     }
 
     private onLinkTap = (event: FederatedPointerEvent) => {

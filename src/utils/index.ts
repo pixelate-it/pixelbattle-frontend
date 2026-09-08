@@ -18,5 +18,6 @@ export * from "./tag";
  * those depend on had initialised, which surfaced as KeyEventType being
  * undefined half a dozen files away. */
 export * from "./accent";
+export * from "./isTouchDevice";
 export * from "./username";
 export * from "./viewParams";
