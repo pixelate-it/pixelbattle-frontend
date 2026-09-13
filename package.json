@@ -35,16 +35,16 @@
         "@bufbuild/protoc-gen-es": "^2.14.1",
         "@preact/preset-vite": "^2.10.6",
         "@rollup/plugin-alias": "^6.0.0",
-        "@types/node": "26.4.1",
+        "@types/node": "26.5.1",
         "buf": "^0.1.1",
         "jsdom": "^30.0.1",
         "lightningcss": "^1.33.0",
         "prettier": "^3.9.6",
         "typescript": "^7.0.2",
-        "vite": "^8.2.2",
+        "vite": "^8.3.0",
         "vitest": "^5.0.0"
     },
     "resolutions": {
-        "vite": "^8.2.2"
+        "vite": "^8.3.0"
     }
 }
