@@ -103,16 +103,20 @@ export class PlaceOverlay extends Container {
              * the edit mode it is the canvas' drag, and it stays the canvas'. */
             startDragGesture(this.viewport);
             this.pausedDrag = true;
-        }
 
-        /* Otherwise this press also reaches PlaceLongPress, which listens on
-         * the viewport itself for its own long-press-to-eyedropper gesture -
-         * nothing here stopped it from bubbling that far up. A touch hold on
-         * a stencil then armed both: the eyedropper at its own (shorter)
-         * delay, and this stencil's pick-up at overlayPress, from one press.
-         * Mirrors Snapshot's onDragStart, which already does this for the
-         * same reason. */
-        ev.stopPropagation();
+            /* Only here, and only because this press is the stencil's own drag
+             * now - it must not also pan the canvas or place a pixel underneath
+             * it. A plain press on a stencil that is *not* being moved (armed
+             * below, to pick it up on a hold) used to stop propagation
+             * unconditionally instead, on the grounds that it also reaches
+             * PlaceLongPress's own long-press-to-eyedropper listener on the
+             * viewport. That blocked every quick tap and pan that happened to
+             * start over a stencil too, in every view mode - not just the
+             * hold this was written to guard. PlaceLongPress now recognises a
+             * press over a stencil itself (see its onStart) and skips arming,
+             * so this stays only where it belongs. */
+            ev.stopPropagation();
+        }
 
         /* Hold to pick the stencil up. Any one being shown - which in Single
          * mode is only the current one, but in All mode is all of them - and
@@ -230,9 +234,16 @@ export class PlaceOverlay extends Container {
          * "none" rather than "passive": it takes the whole subtree out of hit
          * testing, which is what lets the press through to the stencil below.
          * The accept and cancel buttons live under here too, and they belong to
-         * the current stencil, which stays interactive. */
+         * the current stencil, which stays interactive.
+         *
+         * `viewMode !== Nothing` overrides both of those: Nothing hides every
+         * stencil (see the early return below), and a hidden stencil left
+         * `static` was invisible but still ate the press - the pick-up hold
+         * still armed against nothing on screen, and a covered stencil still
+         * couldn't be reached through it either. */
         this.eventMode =
-            this.isCurrent || v.viewMode === OverlayViewMode.All
+            v.viewMode !== OverlayViewMode.Nothing &&
+            (this.isCurrent || v.viewMode === OverlayViewMode.All)
                 ? "static"
                 : "none";
 

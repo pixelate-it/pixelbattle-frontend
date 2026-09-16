@@ -7,6 +7,7 @@ import {
     useSnapshotStore
 } from "@stores";
 import { isOutsideCanvas } from "./canvasBounds";
+import { PlaceOverlay } from "./PlaceOverlay";
 
 export class PlaceLongPress {
     private timerId = -1;
@@ -42,6 +43,18 @@ export class PlaceLongPress {
 
         const picker = usePickerStore.getState();
         if (picker.isEnabled.color || picker.isEnabled.profile) return;
+
+        /* A stencil in reach of the pointer answers a hold itself (pick it up
+         * to move it) - this event still bubbles here from it, now that a
+         * plain press on one no longer stops propagation (see PlaceOverlay's
+         * onDragStart). Arming the eyedropper on top of that raced the two:
+         * a touch hold on a stencil fired the eyedropper at its own (shorter)
+         * delay and picked the stencil up at overlayPress, from one press. */
+        let node: Container | null = event.target as Container | null;
+        while (node) {
+            if (node instanceof PlaceOverlay) return;
+            node = node.parent;
+        }
 
         const snapshotStep = useSnapshotStore.getState().currentStep;
         if (snapshotStep === "first_capture" || snapshotStep === "capturing")
