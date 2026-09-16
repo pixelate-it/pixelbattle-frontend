@@ -37,6 +37,7 @@
         "@preact/preset-vite": "^2.10.6",
         "@rollup/plugin-alias": "^6.0.0",
         "@types/node": "26.4.1",
+        "browserslist": "^4.28.8",
         "buf": "^0.1.1",
         "jsdom": "^30.0.1",
         "lightningcss": "^1.33.0",
