@@ -21,7 +21,7 @@
         "url": "git+https://github.com/pixelate-it/pixelbattle-frontend.git"
     },
     "dependencies": {
-        "@bufbuild/protobuf": "^2.14.1",
+        "@bufbuild/protobuf": "^2.15.0",
         "es-toolkit": "^1.52.0",
         "idb-keyval": "^6.3.0",
         "mitt": "^3.0.1",
@@ -33,19 +33,19 @@
         "zustand": "^5.0.15"
     },
     "devDependencies": {
-        "@bufbuild/protoc-gen-es": "^2.14.1",
+        "@bufbuild/protoc-gen-es": "^2.15.0",
         "@preact/preset-vite": "^2.10.6",
         "@rollup/plugin-alias": "^6.0.0",
-        "@types/node": "26.4.1",
+        "@types/node": "26.5.1",
         "buf": "^0.1.1",
         "jsdom": "^30.0.1",
         "lightningcss": "^1.33.0",
         "prettier": "^3.9.6",
         "typescript": "^7.0.2",
-        "vite": "^8.2.2",
+        "vite": "^8.3.0",
         "vitest": "^5.0.0"
     },
     "resolutions": {
-        "vite": "^8.2.2"
+        "vite": "^8.3.0"
     }
 }
