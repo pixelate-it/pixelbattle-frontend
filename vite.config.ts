@@ -109,7 +109,8 @@ export default defineConfig(({ mode }) => {
                 input: {
                     main: resolve(import.meta.dirname, "index.html"),
                     404: resolve(import.meta.dirname, "404.html")
-                }
+                },
+                external: ["preact-render-to-string"]
                 // output: {
                 //     manualChunks(id) {
                 //         if (/node_modules\/.*preact.*/.test(id)) {

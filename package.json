@@ -1,6 +1,7 @@
 {
     "name": "pixelbattle-frontend",
     "type": "module",
+    "packageManager": "pnpm@11.25.0",
     "scripts": {
         "clear": "rm -rf dist",
         "build": "vite build",

@@ -40,16 +40,18 @@ jobs:
           submodules: true
           token: ${{ secrets.PAT_TOKEN }}
 
+      - uses: pnpm/action-setup@v4
+
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: "yarn"
+          cache: "pnpm"
 
-      - run: yarn install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - uses: bufbuild/buf-action@v1
         with:
           setup_only: true
-      - run: yarn proto:generate
+      - run: pnpm proto:generate
 
       # VITE_SOCKET is read with `??`, which only falls back to VITE_BACKEND
       # on undefined - an empty string would be treated as a real (invalid)
@@ -58,7 +60,7 @@ jobs:
         if: ${{ github.event.inputs.socket != '' }}
         run: echo "VITE_SOCKET=${{ github.event.inputs.socket }}" >> "$GITHUB_ENV"
 
-      - run: yarn build
+      - run: pnpm build
 
       - uses: actions/upload-artifact@v7
         with:

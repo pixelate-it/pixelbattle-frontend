@@ -8,22 +8,22 @@ PixelBattle is a real-time collaborative pixel-canvas game (r/place-style). This
 
 ## Setup and commands
 
-Package manager: **yarn** (CI uses `yarn install --frozen-lockfile`). Node version is pinned in `.nvmrc` (26.3).
+Package manager: **pnpm** (CI uses `pnpm install --frozen-lockfile`). Node version is pinned in `.nvmrc` (26.3).
 
 ```bash
-yarn install              # install deps (run with --frozen-lockfile in CI-like scenarios)
-yarn dev                  # start Vite dev server
-yarn dev:open              # dev server bound to 0.0.0.0 (for LAN/mobile testing)
-yarn build                 # production build (outputs to dist/, builds index.html + 404.html)
-yarn preview                # preview a production build
-yarn proto:generate        # regenerate src/proto/** from the proto/ submodule via buf
-yarn clear                  # rm -rf dist
+pnpm install              # install deps (run with --frozen-lockfile in CI-like scenarios)
+pnpm dev                  # start Vite dev server
+pnpm dev:open              # dev server bound to 0.0.0.0 (for LAN/mobile testing)
+pnpm build                 # production build (outputs to dist/, builds index.html + 404.html)
+pnpm preview                # preview a production build
+pnpm proto:generate        # regenerate src/proto/** from the proto/ submodule via buf
+pnpm clear                  # rm -rf dist
 ```
 
 ```bash
-yarn test                  # run the vitest suite once (also runs in CI, see below)
-yarn test:watch            # vitest in watch mode
-yarn typecheck              # tsc -b, no emit
+pnpm test                  # run the vitest suite once (also runs in CI, see below)
+pnpm test:watch            # vitest in watch mode
+pnpm typecheck              # tsc -b, no emit
 ```
 
 There is no lint script configured in `package.json`. Formatting is enforced via Prettier (`.prettierrc`: 4-space indent, double quotes, trailing commas, semicolons) — run `npx prettier --write .` if asked to format. Most of the tree predates the `trailingComma: "all"` setting, so a repo-wide run rewrites ~100 files: format only what you touched unless a full reformat is actually the goal.
@@ -122,7 +122,7 @@ The app is written in Russian; English is a generated translation layer, not a s
 
 ### Testing
 
-Tests use **vitest** (`jsdom` environment, config lives in the `test` block of `vite.config.ts`), covering `src/**/*.test.ts` — colocated next to the code they test (e.g. `src/utils/i18n.test.ts`, `src/stores/locale.test.ts`). `src/test-setup.ts` shims `localStorage` with an in-memory implementation, since Node's own experimental Web Storage API throws without `--localstorage-file` and can otherwise shadow jsdom's working one. `.github/workflows/test.yml` runs `yarn proto:generate` then `yarn typecheck` and `yarn test` on pull requests and pushes to `next`/`main`.
+Tests use **vitest** (`jsdom` environment, config lives in the `test` block of `vite.config.ts`), covering `src/**/*.test.ts` — colocated next to the code they test (e.g. `src/utils/i18n.test.ts`, `src/stores/locale.test.ts`). `src/test-setup.ts` shims `localStorage` with an in-memory implementation, since Node's own experimental Web Storage API throws without `--localstorage-file` and can otherwise shadow jsdom's working one. `.github/workflows/test.yml` runs `pnpm proto:generate` then `pnpm typecheck` and `pnpm test` on pull requests and pushes to `next`/`main`.
 
 ### Styles (CSS Modules, no framework)
 
@@ -151,6 +151,6 @@ The admin panel is Admin-only (it guards on `useProfileStore`) and covers game s
 
 ## Deployment
 
-Deploys are manual via GitHub Actions (`workflow_dispatch` on `.github/workflows/commit.yml`), choosing a `next` or `prod` Cloudflare Pages target. The workflow checks out submodules, runs `buf generate`, builds with `yarn build`, and deploys `dist/` with `wrangler`. `VITE_BACKEND` comes from the workflow's `backend` input (defaulting to `https://api.pixelbattle.fun`), so a tester build can be pointed at a staging API — local `.env` values do not apply to deployed builds. It is baked into the bundle at build time, which makes it a property of the build rather than of the Pages project it lands on. Whichever backend it names must carry a `FRONTEND_URL` equal to the origin the build is served from: the backend permits exactly one CORS origin and rejects a WebSocket upgrade from any other.
+Deploys are manual via GitHub Actions (`workflow_dispatch` on `.github/workflows/commit.yml`), choosing a `next` or `prod` Cloudflare Pages target. The workflow checks out submodules, runs `buf generate`, builds with `pnpm build`, and deploys `dist/` with `wrangler`. `VITE_BACKEND` comes from the workflow's `backend` input (defaulting to `https://api.pixelbattle.fun`), so a tester build can be pointed at a staging API — local `.env` values do not apply to deployed builds. It is baked into the bundle at build time, which makes it a property of the build rather than of the Pages project it lands on. Whichever backend it names must carry a `FRONTEND_URL` equal to the origin the build is served from: the backend permits exactly one CORS origin and rejects a WebSocket upgrade from any other.
 
 Separately, `.github/workflows/test.yml` runs the vitest suite (see Testing above) on every PR and push to `next`/`main` — it is CI verification, not a deploy.
