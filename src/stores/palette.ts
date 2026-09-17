@@ -24,9 +24,12 @@ export const usePaletteStore = create<PaletteState>()(
             colors: config.defaults.colors.palette.colors,
             selected: config.defaults.colors.palette.selected,
             isDefaultColors() {
+                const defaults = config.defaults.colors.palette.colors;
+                const colors = get().colors;
+
                 return (
-                    get().colors.length ===
-                    config.defaults.colors.palette.colors.length
+                    colors.length === defaults.length &&
+                    colors.every((c, i) => c.equals(defaults[i]))
                 );
             },
             isDefaultColor: (color: AppColor) => {

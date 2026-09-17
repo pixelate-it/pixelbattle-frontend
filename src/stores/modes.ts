@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { AppFetch } from "@classes/AppFetch";
 import type { GameModeConfig, ModeLiveState, ModeManifest } from "@interfaces";
+import { dedupeInflight } from "@utils";
 
 export interface ModesStore {
     /**
@@ -82,7 +83,7 @@ export interface ModesStore {
 /* One request for the whole page, however many components ask at once. Kept
  * outside the store because a promise is not state - it is not rendered, and
  * writing it in would wake every subscriber twice for nothing. */
-let manifestRequest: Promise<ModeManifest[]> | null = null;
+const manifestsInflight = dedupeInflight<ModeManifest[]>();
 
 /**
  * What the season's game modes are doing.
@@ -147,20 +148,20 @@ export const useModesStore = create<ModesStore>((set, get) => ({
         const { manifests } = get();
         if (manifests.length) return Promise.resolve(manifests);
 
-        manifestRequest ??= AppFetch.modeManifests()
-            .then((fetched) => {
-                set({ manifests: fetched });
-                return fetched;
-            })
-            .catch(() => {
-                /* Cleared so the next caller retries: a mode with no manifest
-                 * renders as a bare id, and one failed request should not
-                 * leave it that way for the life of the page. */
-                manifestRequest = null;
-                return [];
-            });
-
-        return manifestRequest;
+        return manifestsInflight(() =>
+            AppFetch.modeManifests()
+                .then((fetched) => {
+                    set({ manifests: fetched });
+                    return fetched;
+                })
+                .catch(() => {
+                    /* A mode with no manifest renders as a bare id, and one
+                     * failed request should not leave it that way for the
+                     * life of the page - `manifests` stays empty, so the next
+                     * caller retries. */
+                    return [];
+                }),
+        );
     },
 
     manifest: (id) => get().manifests.find((entry) => entry.id === id),

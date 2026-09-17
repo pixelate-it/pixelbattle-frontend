@@ -39,7 +39,7 @@ export const useProfileStore = create<ProfileState>()((set, get) => ({
     },
     isStaff: () => {
         const role = get().user?.role ?? UserRole.User;
-        return role >= UserRole.Moderator;
+        return role >= UserRole.Academy;
     },
     isModerator: () => {
         const role = get().user?.role ?? UserRole.User;

@@ -3,6 +3,7 @@ export * from "./dateTimeInput";
 export * from "./gameStatus";
 export * from "./history";
 export * from "./i18n";
+export * from "./inflight";
 export * from "./keyboard";
 export * from "./modeState";
 export * from "./nearestColor";

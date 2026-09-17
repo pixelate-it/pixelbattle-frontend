@@ -199,7 +199,7 @@ export const useOverlayStore = create<OverlayState>()(
             setOpacity: (opacity: number) => {
                 const state = get();
                 state.overlays[state.current].opacity = opacity;
-                set({ overlays: state.overlays });
+                set({ overlays: [...state.overlays] });
             },
             setPosition: (position: Point) => {
                 const state = get();
@@ -207,7 +207,7 @@ export const useOverlayStore = create<OverlayState>()(
                     position.x,
                     position.y,
                 );
-                set({ overlays: state.overlays });
+                set({ overlays: [...state.overlays] });
             },
             restoreOldPosition: () => {
                 const state = get();
@@ -218,7 +218,7 @@ export const useOverlayStore = create<OverlayState>()(
                     state.oldPosition.x,
                     state.oldPosition.y,
                 );
-                set({ overlays: state.overlays });
+                set({ overlays: [...state.overlays] });
             },
             /* Guarded because `current` is -1 whenever there is no stencil, and
              * the buttons that call this outlive the overlay they belong to by

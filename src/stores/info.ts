@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { AppFetch } from "@classes/AppFetch";
 import { GameStatus, type GameInfo } from "@interfaces";
+import { dedupeInflight } from "@utils";
 import { useModesStore } from "./modes";
 
 export interface InfoStore {
@@ -51,7 +52,7 @@ const settled = new Promise<void>((resolve) => (settle = resolve));
  * admin-panel `fetchInfo(true)`, say) would otherwise fire independent
  * requests, and whichever response lands second wins regardless of which was
  * actually sent first. */
-let inflight: Promise<GameInfo> | null = null;
+const fetchInfoInflight = dedupeInflight<GameInfo>();
 
 export const useInfoStore = create<InfoStore>((set, get) => ({
     info: null,
@@ -72,14 +73,7 @@ export const useInfoStore = create<InfoStore>((set, get) => ({
             return Promise.resolve(info);
         }
 
-        if (inflight) return inflight;
-
-        const run = doFetchInfo(set).finally(() => {
-            if (inflight === run) inflight = null;
-        });
-
-        inflight = run;
-        return run;
+        return fetchInfoInflight(() => doFetchInfo(set));
     },
     // `status` is authoritative; `ended` is the legacy mirror the API still
     // sends, so both are kept in step wherever the game's state changes.

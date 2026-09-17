@@ -5,6 +5,7 @@ import { AppFetch } from "@classes/AppFetch";
 import { AppImage } from "@classes/AppImage";
 import { PlaceContainer } from "@place-internal";
 import { bus } from "@utils/events";
+import { dedupeInflight } from "@utils";
 import { config } from "@config";
 import { useTimeTravelStore } from "./timetravel";
 
@@ -33,7 +34,7 @@ export interface PlaceState {
 // image is still null for both, they'd otherwise race to decode the same
 // snapshot twice. Track the in-flight call so a second caller awaits it
 // instead of starting a redundant fetch.
-let inflight: Promise<boolean> | null = null;
+const fetchImageInflight = dedupeInflight<boolean>();
 
 /**
  * How hard a reload tries before giving up, and how long it waits between.
@@ -54,18 +55,7 @@ export const usePlaceStore = create<PlaceState>((set, get) => ({
     container: null,
     isLoading: true,
     error: null,
-    fetchImage: () => {
-        if (inflight) return inflight;
-
-        // Cleared by identity: a call that has already been replaced must not
-        // null out its successor's slot on the way past.
-        const run = doFetchImage(set, get).finally(() => {
-            if (inflight === run) inflight = null;
-        });
-
-        inflight = run;
-        return run;
-    },
+    fetchImage: () => fetchImageInflight(() => doFetchImage(set, get)),
     setContainer: (container) => set({ container }),
 }));
 
