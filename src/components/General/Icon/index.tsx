@@ -8,6 +8,7 @@ export interface IconProps {
         | "discord"
         | "flag"
         | "gear"
+        | "grid"
         | "heat"
         | "github"
         | "google"

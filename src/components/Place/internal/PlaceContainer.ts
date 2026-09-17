@@ -31,6 +31,7 @@ import { PlaceView } from "./PlaceView";
 import { PlaceSnapshot } from "./PlaceSnapshot/index";
 import { PlaceOverlays } from "./PlaceOverlays";
 import { PlaceHeatmap } from "./PlaceHeatmap";
+import { PlaceGrid } from "./PlaceGrid";
 import { PlaceFrame } from "./PlaceFrame";
 import { PlaceNotice } from "./PlaceNotice";
 import { config } from "@config";
@@ -48,6 +49,7 @@ export class PlaceContainer extends Container {
     private place: PlaceView;
     private overlay: PlaceOverlays;
     private heatmap = new PlaceHeatmap(config.time.update.heatmap);
+    private grid: PlaceGrid;
     private frame = new PlaceFrame();
     private notice: PlaceNotice;
     public snapshot: PlaceSnapshot;
@@ -74,6 +76,7 @@ export class PlaceContainer extends Container {
         this.place = new PlaceView(canvasRef);
         this.snapshot = new PlaceSnapshot(viewport);
         this.overlay = new PlaceOverlays(viewport);
+        this.grid = new PlaceGrid(viewport);
         this.notice = new PlaceNotice(viewport);
         this.longPressPicker = new PlaceLongPress(viewport, this, (point) =>
             applyColorPick(this.pointer, pickColorAt(point)),
@@ -244,6 +247,10 @@ export class PlaceContainer extends Container {
         /* Above the canvas but below the stencils and the pointer - it is a
          * reading of the canvas, not something you draw against. */
         this.addChild(this.heatmap);
+        /* Above the heatmap so the grid still reads over it, below the
+         * stencils for the same reason as heatmap/frame - a reading of the
+         * canvas, not something drawn against. */
+        this.addChild(this.grid);
         /* Above the canvas and below the stencils: it is a boundary drawn
          * around the artwork, not something anybody draws against. */
         this.addChild(this.frame);
@@ -267,6 +274,7 @@ export class PlaceContainer extends Container {
 
         this.notice.destroy();
         this.frame.destroy();
+        this.grid.destroy();
         this.longPressPicker.destroy();
         this.pixelInfoTracker.destroy();
 

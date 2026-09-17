@@ -4,6 +4,7 @@ import { Button, Checkbox, Icon, WindowBox } from "@components";
 import { useTranslation } from "@hooks";
 import {
     clearHistoryUrl,
+    useGridStore,
     useHeatmapStore,
     useInfoStore,
     usePickerStore,
@@ -54,6 +55,7 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
     const { t, locale } = useTranslation();
     const info = useInfoStore((state) => state.info);
     const heatmap = useHeatmapStore();
+    const grid = useGridStore();
     const picker = usePickerStore();
     const { user } = useProfileStore();
 
@@ -236,6 +238,17 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
                     <span className={styles.toggle}>
                         <Icon icon="lock" />
                         {t("common.lock_canvas_position")}
+                    </span>
+                </Checkbox>
+
+                <Checkbox
+                    name="utility-grid"
+                    syncValue={grid.visible}
+                    onChange={() => grid.toggle()}
+                >
+                    <span className={styles.toggle}>
+                        <Icon icon="grid" />
+                        {t("utilities.grid")}
                     </span>
                 </Checkbox>
 
