@@ -17,100 +17,47 @@ export default defineConfig(({ mode }) => {
     return {
         plugins: [
             alias({
-                entries: [
-                    { find: "react", replacement: "preact/compat" },
-                    { find: "react-dom", replacement: "preact/compat" },
-                    {
-                        find: "@proto",
-                        replacement: resolve(import.meta.dirname, "./src/proto")
-                    },
-                    {
-                        find: "@shared",
-                        replacement: resolve(import.meta.dirname, "./shared")
-                    },
-                    {
-                        find: "@protocol",
-                        replacement: resolve(import.meta.dirname, "./proto")
-                    },
-                    {
-                        find: "@locales",
-                        replacement: resolve(import.meta.dirname, "./i18n/i18n")
-                    },
-
-                    {
-                        find: "@config",
-                        replacement: resolve(
-                            import.meta.dirname,
-                            "./src/config.ts"
-                        )
-                    },
-                    {
-                        find: "@classes",
-                        replacement: resolve(
-                            import.meta.dirname,
-                            "./src/classes"
-                        )
-                    },
-                    {
-                        find: "@components",
-                        replacement: resolve(
-                            import.meta.dirname,
-                            "./src/components"
-                        )
-                    },
-                    {
-                        find: "@hooks",
-                        replacement: resolve(import.meta.dirname, "./src/hooks")
-                    },
-                    {
-                        find: "@interfaces",
-                        replacement: resolve(
-                            import.meta.dirname,
-                            "./src/interfaces"
-                        )
-                    },
-                    {
-                        find: "@migrations",
-                        replacement: resolve(
-                            import.meta.dirname,
-                            "./src/migrations"
-                        )
-                    },
-                    {
-                        find: "@pages",
-                        replacement: resolve(import.meta.dirname, "./src/pages")
-                    },
-                    {
-                        find: "@stores",
-                        replacement: resolve(
-                            import.meta.dirname,
-                            "./src/stores"
-                        )
-                    },
-                    {
-                        find: "@utils",
-                        replacement: resolve(import.meta.dirname, "./src/utils")
-                    },
-
-                    {
-                        find: "@place-internal",
-                        replacement: resolve(
-                            import.meta.dirname,
-                            "./src/components/Place/internal"
-                        )
-                    }
-                ]
+                entries: {
+                    react: "preact/compat",
+                    "react-dom": "preact/compat",
+                    "@proto": resolve(import.meta.dirname, "./src/proto"),
+                    "@shared": resolve(import.meta.dirname, "./shared"),
+                    "@protocol": resolve(import.meta.dirname, "./proto"),
+                    "@locales": resolve(import.meta.dirname, "./i18n/i18n"),
+                    "@config": resolve(import.meta.dirname, "./src/config.ts"),
+                    "@classes": resolve(import.meta.dirname, "./src/classes"),
+                    "@components": resolve(
+                        import.meta.dirname,
+                        "./src/components",
+                    ),
+                    "@hooks": resolve(import.meta.dirname, "./src/hooks"),
+                    "@interfaces": resolve(
+                        import.meta.dirname,
+                        "./src/interfaces",
+                    ),
+                    "@migrations": resolve(
+                        import.meta.dirname,
+                        "./src/migrations",
+                    ),
+                    "@pages": resolve(import.meta.dirname, "./src/pages"),
+                    "@stores": resolve(import.meta.dirname, "./src/stores"),
+                    "@utils": resolve(import.meta.dirname, "./src/utils"),
+                    "@place-internal": resolve(
+                        import.meta.dirname,
+                        "./src/components/Place/internal",
+                    ),
+                },
             }),
             preact({ devToolsEnabled: true, devtoolsInProd: false }),
-            preload(env.VITE_BACKEND)
+            preload(env.VITE_BACKEND),
         ],
         build: {
             rollupOptions: {
                 input: {
                     main: resolve(import.meta.dirname, "index.html"),
-                    404: resolve(import.meta.dirname, "404.html")
+                    404: resolve(import.meta.dirname, "404.html"),
                 },
-                external: ["preact-render-to-string"]
+                external: ["preact-render-to-string"],
                 // output: {
                 //     manualChunks(id) {
                 //         if (/node_modules\/.*preact.*/.test(id)) {
@@ -126,16 +73,16 @@ export default defineConfig(({ mode }) => {
             chunkSizeWarningLimit: 1024,
             modulePreload: true,
             cssCodeSplit: true,
-            cssMinify: "lightningcss"
+            cssMinify: "lightningcss",
         },
         css: {
             transformer: "lightningcss",
             lightningcss: {
                 targets: browserslistToTargets(browserslist(">= 0.25%")),
                 drafts: {
-                    customMedia: true
-                }
-            }
+                    customMedia: true,
+                },
+            },
         },
         test: {
             environment: "jsdom",
@@ -168,6 +115,16 @@ export default defineConfig(({ mode }) => {
              * config file. Not worth it for a suite this size - see
              * fix/test-warnings for both attempts, if this is ever worth
              * revisiting. */
+            // Both rejected above, so the hints that suggest them (one
+            // fires as "Environment", the other as "Isolate") have nothing
+            // left to say - silenced rather than reappearing on every run
+            // to point at a tradeoff already made.
+            experimental: {
+                diagnostics: {
+                    environment: false,
+                    isolate: false,
+                },
+            },
             include: ["src/**/*.test.ts"],
             setupFiles: ["./src/test-setup.ts"],
             // The react -> preact/compat aliases above come from
@@ -177,20 +134,20 @@ export default defineConfig(({ mode }) => {
             // reaches the ColorPicker fails to load at all.
             alias: {
                 react: "preact/compat",
-                "react-dom": "preact/compat"
+                "react-dom": "preact/compat",
             },
             // no .env file in CI - config.ts needs some parseable URL
             env: {
-                VITE_BACKEND: env.VITE_BACKEND || "http://localhost:8081"
+                VITE_BACKEND: env.VITE_BACKEND || "http://localhost:8081",
             },
             server: {
                 deps: {
                     // react-colorful is here so the alias above reaches it:
                     // an externalized dep is resolved by Node, which knows
                     // nothing about vite's aliases.
-                    inline: ["zustand", "react-colorful"]
-                }
-            }
-        }
+                    inline: ["zustand", "react-colorful"],
+                },
+            },
+        },
     };
 });
