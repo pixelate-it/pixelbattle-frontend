@@ -26,6 +26,21 @@ export interface CoordinatesState {
     fetchInfo: () => Promise<void>;
 }
 
+/**
+ * Whether the pointer has moved on since this lookup was sent.
+ *
+ * Nothing cancels a request in flight - `fetchInfoDebounced.cancel()` only
+ * stops one that has not been made yet - so a response can arrive after the
+ * pointer left the canvas entirely, or after it settled on a different pixel
+ * and that pixel's own answer already landed. Writing it anyway put the
+ * readout back on screen against `(-1, -1)`, which `Coordinates` renders as a
+ * live coordinate because `info` being non-null is what it reads as "hovering
+ * something".
+ */
+function isStale(get: () => CoordinatesState, sentFor: Point) {
+    return !get().coordinates.equals(sentFor);
+}
+
 export const useCoordinatesStore = create<CoordinatesState>((set, get) => ({
     coordinates: new Point(-1, -1),
     info: null,
@@ -46,9 +61,15 @@ export const useCoordinatesStore = create<CoordinatesState>((set, get) => ({
                     canvasCorner(useInfoStore.getState().info?.canvas),
                 ),
             );
+
+            if (isStale(get, coordinates)) return;
+
             set({ info: pixelInfo });
         } catch (error) {
             console.error("Failed to fetch pixel info:", error);
+
+            if (isStale(get, coordinates)) return;
+
             set({ info: null });
         }
     },
