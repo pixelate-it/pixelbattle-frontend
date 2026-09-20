@@ -7,10 +7,11 @@ import {
     FederatedPointerEvent,
     type DestroyOptions,
     type PointData,
-    type Size
+    type Size,
 } from "pixi.js";
 import { Boundary, PlaceSnapshot } from ".";
 import { startDragGesture, endDragGesture } from "../viewportLock";
+import { bus } from "@utils/events";
 import { config } from "@config";
 import { clamp } from "es-toolkit";
 
@@ -100,10 +101,44 @@ export class Snapshot extends Sprite {
         this.unsubscribe = useSnapshotStore.subscribe(update);
         update(useSnapshotStore.getState());
 
+        bus.on("place:shift", this.onShift);
+
         this.onRender = () => {
             if (this.parent) (this.parent! as PlaceSnapshot).followCorners();
         };
     }
+
+    /**
+     * Follows the canvas moving around the artwork.
+     *
+     * The selection is held in render coordinates and converted through the
+     * corner only when it is exported (`toFile`/`toAvatar`/`toFill`), so an
+     * expansion that shifts the corner leaves it naming a different piece of
+     * the canvas than the one it was drawn over. On screen it detaches from
+     * the artwork, because `PlaceApp.onShift` moves the camera to keep that
+     * artwork still; on export it crops - or, through `toFill`, *paints* - the
+     * wrong rectangle. A render position stays on its artwork by taking the
+     * same delta the camera does.
+     */
+    private readonly onShift = ({ x, y }: { x: number; y: number }) => {
+        const snapshot = useSnapshotStore.getState();
+
+        if (snapshot.currentStep === "disabled") return;
+
+        if (snapshot.currentStep === "first_capture") {
+            /* The sprite reads this one back out of the store, so moving the
+             * store is the whole of it. */
+            const { pos } = snapshot.firstCapturing;
+            snapshot.setCapturingPos(new Point(pos.x + x, pos.y + y));
+
+            return;
+        }
+
+        /* Capturing and saving both: the sprite is what holds the selection
+         * once it has been dragged out, and the store is its mirror. */
+        this.position.set(this.x + x, this.y + y);
+        snapshot.setSelectionPos(new Point(this.x, this.y));
+    };
 
     /**
      * The store outlives the canvas, so a subscription left behind holds this
@@ -111,8 +146,23 @@ export class Snapshot extends Sprite {
      * goes on writing to a destroyed one on every snapshot state change.
      */
     public override destroy(options?: DestroyOptions) {
+        bus.off("place:shift", this.onShift);
+
         this.unsubscribe?.();
         this.unsubscribe = null;
+
+        /* A selection torn down mid-drag takes the canvas' drag plugin with
+         * it: no pointerup/pointerupoutside/pointercancel reaches a display
+         * object that is already gone, so onDragEnd never runs and nothing
+         * releases the hold. `dragGestures` is module state that outlives the
+         * viewport, so the next canvas built reads it as a gesture still in
+         * progress and comes up unable to pan, with the lock button off and
+         * nothing on screen to explain it. PlaceOverlay releases its own hold
+         * on destroy for the same reason. */
+        if (this.dragging) {
+            this.dragging = false;
+            endDragGesture(this.viewport);
+        }
 
         super.destroy(options);
     }
@@ -153,7 +203,7 @@ export class Snapshot extends Sprite {
     private moveFirstCapture(
         ev: FederatedPointerEvent,
         position: Point,
-        size: Size
+        size: Size,
     ): [Point, Size] {
         const parentPos = ev.getLocalPosition(this.parent!);
 
@@ -230,7 +280,7 @@ export class Snapshot extends Sprite {
              * got. */
             const [position, size] = this.moveFirstCapture(ev, new Point(), {
                 width: 0,
-                height: 0
+                height: 0,
             });
 
             /* A tap, not a drag: neither side came out big enough to be a
@@ -288,7 +338,7 @@ export class Snapshot extends Sprite {
                 const [pos, size] = this.moveFirstCapture(
                     ev,
                     firstCapturing.pos,
-                    firstCapturing.size
+                    firstCapturing.size,
                 );
 
                 setCapturingPos(pos);
@@ -378,12 +428,12 @@ export class Snapshot extends Sprite {
             const newX = clamp(
                 Math.round(parentPos.x - this.dragOffset.x),
                 0,
-                size.x - this.width
+                size.x - this.width,
             );
             const newY = clamp(
                 Math.round(parentPos.y - this.dragOffset.y),
                 0,
-                size.y - this.height
+                size.y - this.height,
             );
 
             this.position.set(newX, newY);

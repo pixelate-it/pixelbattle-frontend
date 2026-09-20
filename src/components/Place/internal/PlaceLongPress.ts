@@ -4,8 +4,9 @@ import {
     usePickerStore,
     usePlaceStore,
     useSettingsStore,
-    useSnapshotStore
+    useSnapshotStore,
 } from "@stores";
+import { bus } from "@utils/events";
 import { isOutsideCanvas } from "./canvasBounds";
 import { PlaceOverlay } from "./PlaceOverlay";
 
@@ -18,14 +19,35 @@ export class PlaceLongPress {
     constructor(
         private viewport: Viewport,
         private target: Container,
-        private onTrigger: (point: Point) => void
+        private onTrigger: (point: Point) => void,
     ) {
         this.viewport.on("pointerdown", this.onStart, this);
         this.viewport.on("pointermove", this.onMove, this);
         this.viewport.on("pointerup", this.onEnd, this);
         this.viewport.on("pointerupoutside", this.onEnd, this);
         this.viewport.on("pointercancel", this.onEnd, this);
+        bus.on("place:shift", this.onShift);
     }
+
+    /**
+     * Keeps the held point on the artwork it was pressed on.
+     *
+     * The point is captured once, in render coordinates, and read again when
+     * the timer fires - but an expansion landing inside the hold moves the
+     * canvas around the artwork, and `PlaceApp.onShift` moves the camera to
+     * match, so the finger stays over the same art while the render coordinate
+     * under it changes. Left alone, the eyedropper picked whatever had slid
+     * into the old coordinate. The same delta the camera takes is the one that
+     * puts the point back under the finger.
+     *
+     * `origin` needs nothing: it is a screen position, and the camera moving
+     * with the artwork is what keeps that true.
+     */
+    private readonly onShift = ({ x, y }: { x: number; y: number }) => {
+        if (this.timerId === -1) return;
+
+        this.point.set(this.point.x + x, this.point.y + y);
+    };
 
     public get triggered() {
         return this._triggered;
@@ -117,6 +139,7 @@ export class PlaceLongPress {
     public destroy() {
         this.cancel();
 
+        bus.off("place:shift", this.onShift);
         this.viewport.off("pointerdown", this.onStart, this);
         this.viewport.off("pointermove", this.onMove, this);
         this.viewport.off("pointerup", this.onEnd, this);
