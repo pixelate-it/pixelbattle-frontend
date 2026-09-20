@@ -36,7 +36,18 @@ function navigate(url: string) {
     dispatchEvent(new PopStateEvent("popstate"));
 }
 
+/* Which pick is the current one.
+ *
+ * Every tap starts its own independent lookup, and the panel that opens is
+ * whichever one answers last - not whichever one was asked last. Two quick
+ * taps with the responses arriving out of order opened the *first* pixel's
+ * profile over the second's, and `navigate` replaces rather than pushes once a
+ * modal entry is on top, so nothing was left to go back to either. */
+let pickSeq = 0;
+
 bus.on("ui:profile_pick", async (point) => {
+    const seq = ++pickSeq;
+
     try {
         /* `point` is where the click landed in the *rendered image*, not the
          * pixel's own coordinate `getPixel` needs - the two only coincide
@@ -52,6 +63,9 @@ bus.on("ui:profile_pick", async (point) => {
                 canvasCorner(useInfoStore.getState().info?.canvas),
             ),
         );
+
+        // Overtaken by a later tap while this one was in flight.
+        if (seq !== pickSeq) return;
 
         /* A game mode painted this one, which the server says outright - not
          * inferred from a missing author, since that covers a deleted
@@ -86,6 +100,10 @@ bus.on("ui:profile_pick", async (point) => {
 
         navigate(`/users/${pixel.author.id}`);
     } catch {
+        // Same again: a stale failure must not raise a toast over a pick that
+        // is still on its way, or has already landed.
+        if (seq !== pickSeq) return;
+
         /* mitt does not await (or catch) what a listener returns, so a
          * rejection here - a network failure before any response arrived, an
          * API error AppFetch.processError already raised its own notice for -

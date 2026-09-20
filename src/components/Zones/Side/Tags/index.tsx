@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { useLocation } from "preact-iso/router";
 import { debounce } from "es-toolkit";
 import { TextField, WindowBox } from "@components";
@@ -31,17 +31,31 @@ export function Tags({ opened, onToggle }: TagsProps) {
     const [results, setResults] = useState<Tag[] | null>(null);
     const [searching, setSearching] = useState(false);
 
+    /* The term the request in flight was sent for - `debounce().cancel()` only
+     * drops a call that has not fired yet, so without this a slower earlier
+     * search lands last and leaves the list showing tags for a term the user
+     * has already moved past. The same holds when the term stops being legal
+     * and the branch below answers it locally. */
+    const issuedFor = useRef<string | null>(null);
+
     const runSearch = useMemo(
         () =>
             debounce(async (term: string) => {
+                issuedFor.current = term;
                 setSearching(true);
 
                 try {
-                    setResults(await AppFetch.searchTags(term));
+                    const found = await AppFetch.searchTags(term);
+
+                    if (issuedFor.current !== term) return;
+
+                    setResults(found);
                 } catch {
+                    if (issuedFor.current !== term) return;
+
                     setResults([]);
                 } finally {
-                    setSearching(false);
+                    if (issuedFor.current === term) setSearching(false);
                 }
             }, 300),
         [],
@@ -53,6 +67,7 @@ export function Tags({ opened, onToggle }: TagsProps) {
          * user would get an error toast per keystroke. */
         if (!isValidTagName(query)) {
             runSearch.cancel();
+            issuedFor.current = null;
             setSearching(false);
             // null means "not searching", so the standings come back.
             setResults(query.length ? [] : null);
@@ -150,7 +165,9 @@ export function Tags({ opened, onToggle }: TagsProps) {
             ) : !standings ? (
                 <p className={styles.empty}>{t("common.loading")}</p>
             ) : rows.length === 0 ? (
-                <p className={styles.empty}>{t("tags.nobody_has_claimed_any_pixels_yet")}</p>
+                <p className={styles.empty}>
+                    {t("tags.nobody_has_claimed_any_pixels_yet")}
+                </p>
             ) : (
                 <ol className={styles.list}>
                     {rows.map((tag, index) => {
