@@ -254,6 +254,29 @@ export const useOverlayStore = create<OverlayState>()(
             name: "overlays",
             version: OVERLAY_STORE_VERSION,
             /**
+             * Keeps what the page already has when the stored copy finally
+             * arrives.
+             *
+             * Hydration is not instant here: `getItem` opens idb and decodes a
+             * blob per stencil, and a version 1 payload additionally waits on
+             * `/game` inside `migrate`. The paste listener is global and live
+             * from mount (`useUploadImage`), so a stencil can be added inside
+             * that window - and zustand's default merge is
+             * `{ ...current, ...persisted }`, which puts the stored `overlays`
+             * straight over it. The stencil vanished from the panel, and since
+             * a non-migrating hydrate writes nothing back, the next unrelated
+             * overlay action re-serialized the reverted list and took it out of
+             * idb as well.
+             *
+             * Deciding on `overlays.length` rather than a `hasHydrated` gate
+             * keeps the stored copy authoritative for the ordinary load, where
+             * the page has nothing of its own to lose.
+             */
+            merge: (persisted, current) =>
+                current.overlays.length
+                    ? current
+                    : { ...current, ...(persisted as Partial<OverlayState>) },
+            /**
              * Reads a version 1 payload, whose positions are local.
              *
              * The origin those positions were saved against is not recorded
