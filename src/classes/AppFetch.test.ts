@@ -299,3 +299,148 @@ describe("AppFetch.refreshToken", () => {
         expect(refreshCalls).toBe(2);
     });
 });
+
+/**
+ * `POST /auth/refresh` answers with the new access token's `expiresAt`. The
+ * cookie is `httpOnly`, so this is the only way the page can know when the
+ * credential it is holding dies - and knowing it is what lets a refresh happen
+ * before something breaks rather than after a 401 says it already did.
+ */
+describe("AppFetch access token expiry", () => {
+    const TTL = 15 * 60 * 1000;
+
+    let fetchMock: ReturnType<typeof vi.fn>;
+
+    /** A refresh that answers the way the current backend does. */
+    function respondWithExpiry(ttl = TTL) {
+        fetchMock.mockImplementation(async () => ({
+            status: 200,
+            ok: true,
+            text: async () => JSON.stringify({ expiresAt: Date.now() + ttl }),
+        }));
+    }
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+
+        fetchMock = vi.fn();
+        vi.stubGlobal("fetch", fetchMock);
+    });
+
+    afterEach(() => {
+        // The self-refresh outlives the call that armed it, and a timer left
+        // running fires against the next test's mock.
+        AppFetch.forgetExpiry();
+
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+    });
+
+    it("skips a reconnect's refresh while the token still has life left", async () => {
+        respondWithExpiry();
+        await AppFetch.refreshToken();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+
+        /* Well past `refreshMinInterval`, so the time-based rule would have
+         * spent a request here - on a token good for another ten minutes. */
+        vi.advanceTimersByTime(5 * 60 * 1000);
+        await AppFetch.ensureFreshToken(60_000);
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("refreshes on reconnect once the token is inside the margin", async () => {
+        respondWithExpiry();
+        await AppFetch.refreshToken();
+
+        // Thirty seconds left: less than the minute of margin.
+        vi.advanceTimersByTime(TTL - 30_000);
+        await AppFetch.ensureFreshToken(60_000);
+
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("refreshes by itself before the token expires", async () => {
+        respondWithExpiry();
+        await AppFetch.refreshToken();
+
+        // Nothing else asks for anything: no reconnect, no 401, no click.
+        await vi.advanceTimersByTimeAsync(TTL - 60_000);
+
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+
+        // And the refresh it just made arms the one after it.
+        await vi.advanceTimersByTimeAsync(TTL - 60_000);
+
+        expect(fetchMock).toHaveBeenCalledTimes(3);
+    });
+
+    /* A backend that has not deployed the `{ expiresAt }` body yet answers the
+     * route with 204 and nothing in it. */
+    it("falls back to the time-based rule when the response carries no expiry", async () => {
+        fetchMock.mockImplementation(async () => ({
+            status: 204,
+            ok: true,
+            text: async () => "",
+        }));
+
+        await AppFetch.refreshToken();
+
+        // Nothing armed, and no expiry to suppress a reconnect's refresh.
+        await vi.advanceTimersByTimeAsync(TTL);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+
+        await AppFetch.ensureFreshToken(60_000);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    /* A clock that disagrees by more than a day, not a token that lives for a
+     * week: believing it would mean never refreshing again. */
+    it("disbelieves an implausible expiry rather than scheduling against it", async () => {
+        respondWithExpiry(30 * 24 * 60 * 60 * 1000);
+        await AppFetch.refreshToken();
+
+        await vi.advanceTimersByTimeAsync(TTL);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+
+        // Back to "did one succeed recently?", which by now one did not.
+        await AppFetch.ensureFreshToken(60_000);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    /* Timers are throttled in a background tab and do not run at all in a
+     * frozen one, so the wake-up is where the token is found already dead. */
+    it("refreshes on wake when the token expired while the tab was away", async () => {
+        respondWithExpiry();
+        await AppFetch.refreshToken();
+
+        /* The clock moves and the timers do not - which is the whole of what
+         * a frozen tab is, and why the refresh armed above never ran. */
+        vi.setSystemTime(Date.now() + TTL + 60_000);
+
+        AppFetch.onWake();
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("drops the armed refresh when the session is actually refused", async () => {
+        const { useProfileStore } = await import("@stores");
+        useProfileStore.setState({ user: { id: "42" } as never });
+
+        respondWithExpiry();
+        await AppFetch.refreshToken();
+
+        fetchMock.mockImplementation(async () => ({
+            status: 401,
+            ok: false,
+            text: async () => "",
+        }));
+
+        await expect(AppFetch.refreshToken()).rejects.toBeTruthy();
+
+        // Nothing left asking on behalf of a session that is over.
+        await vi.advanceTimersByTimeAsync(TTL * 2);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+});

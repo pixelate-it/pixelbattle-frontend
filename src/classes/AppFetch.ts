@@ -468,6 +468,24 @@ export class AppFetch {
     /** When the last refresh actually succeeded, for `refreshTokenUnlessRecent`. */
     private static lastRefreshAt = 0;
 
+    /**
+     * When the access token this page holds expires, or 0 when that is not
+     * known - before the first refresh of a session, after one was refused,
+     * and against a backend old enough to still answer the route with 204.
+     *
+     * The server's own clock, stored as it was sent. Correcting it for skew
+     * would need the response's `Date` header, which is not CORS-safelisted
+     * and this origin therefore cannot read; `config.auth.refreshMargin`
+     * covers a plausible disagreement and `config.auth.maxTokenTtl` throws out
+     * an implausible one. Everything that reads this treats it as a hint that
+     * can be wrong - it only ever moves a refresh earlier or suppresses one
+     * the 401 path would still catch.
+     */
+    private static expiresAt = 0;
+
+    /** The armed self-refresh, or null when none is. */
+    private static refreshTimer: ReturnType<typeof setTimeout> | null = null;
+
     public static refreshToken(): Promise<void> {
         if (AppFetch.refreshInFlight) return AppFetch.refreshInFlight;
 
@@ -500,6 +518,159 @@ export class AppFetch {
         return AppFetch.refreshToken();
     }
 
+    /**
+     * Refreshes unless the token is known to have life left in it.
+     *
+     * What `refreshTokenUnlessRecent` approximates, once the server has told
+     * us the answer. "Refreshed within the last minute" was a guess standing
+     * in for "still valid", and it is wrong in both directions: a token
+     * refreshed fifty seconds ago is good for another fourteen minutes and did
+     * not need this request, while one refreshed fifty seconds ago by a page
+     * whose clock or session moved underneath it may already be dead.
+     *
+     * The expiry only ever *suppresses* a refresh here. When it says one is
+     * due, the time-based floor still applies - the reconnect loop runs this
+     * before every attempt, and a refresh that keeps failing must not spend
+     * the route's per-IP budget once per attempt. A successful one moves the
+     * expiry and the first branch takes over anyway.
+     */
+    public static ensureFreshToken(maxAgeMs: number): Promise<void> {
+        if (
+            AppFetch.expiresAt &&
+            Date.now() < AppFetch.expiresAt - config.auth.refreshMargin
+        )
+            return Promise.resolve();
+
+        return AppFetch.refreshTokenUnlessRecent(maxAgeMs);
+    }
+
+    /**
+     * Drops the known expiry and the refresh armed against it.
+     *
+     * Public because a logout is not the only thing that ends a session - the
+     * tests reach for it too, since the timer below outlives the call that
+     * armed it.
+     */
+    public static forgetExpiry() {
+        AppFetch.expiresAt = 0;
+
+        if (AppFetch.refreshTimer) clearTimeout(AppFetch.refreshTimer);
+        AppFetch.refreshTimer = null;
+    }
+
+    /**
+     * Takes the new token's expiry off a successful refresh, if it carries
+     * one, and arms the next refresh against it.
+     *
+     * Read through `text()` rather than `json()` because that is what the rest
+     * of this class does and because there may be no body at all: the route
+     * answered 204 until the backend started sending `{ expiresAt }`, and this
+     * build has to keep working against one that has not. Anything unreadable,
+     * absent or implausible leaves the expiry unknown, which is the state the
+     * page was in before the field existed.
+     */
+    private static async readExpiry(response: Response) {
+        let expiresAt: unknown;
+
+        try {
+            ({ expiresAt } = JSON.parse(await response.text()) as {
+                expiresAt?: unknown;
+            });
+        } catch {
+            // No body, or somebody else's - an older backend, a proxy.
+        }
+
+        if (typeof expiresAt !== "number" || !Number.isFinite(expiresAt))
+            return AppFetch.forgetExpiry();
+
+        /* Already past, or further out than any access token of this server's
+         * is: a clock that disagrees by more than this is worth disbelieving,
+         * since scheduling against it means either a refresh every few seconds
+         * or none for a day. */
+        const ttl = expiresAt - Date.now();
+        if (ttl <= 0 || ttl > config.auth.maxTokenTtl)
+            return AppFetch.forgetExpiry();
+
+        AppFetch.expiresAt = expiresAt;
+        AppFetch.scheduleRefresh();
+    }
+
+    /**
+     * Arms the refresh that keeps the token alive while the tab sits open.
+     *
+     * The whole point of knowing the expiry: the page stops waiting to be
+     * refused. It matters most for the WebSocket, whose identity is fixed at
+     * the upgrade - a reconnect that opens with a cookie that expired while
+     * the tab was idle refuses every placement until something closes it
+     * again, which is the condition `AppWebSocket.reauthorize()` exists to
+     * recover from and this is meant to stop happening in the first place.
+     *
+     * A timer, not a guarantee. A frozen or throttled tab may not run this
+     * anywhere near on time, which is what `onWake` is for, and every path
+     * that refreshes on demand is still in place behind it.
+     */
+    private static scheduleRefresh() {
+        AppFetch.armRefresh(
+            AppFetch.expiresAt - config.auth.refreshMargin - Date.now(),
+        );
+    }
+
+    private static armRefresh(delay: number) {
+        if (AppFetch.refreshTimer) clearTimeout(AppFetch.refreshTimer);
+
+        AppFetch.refreshTimer = setTimeout(
+            () => {
+                AppFetch.refreshTimer = null;
+
+                AppFetch.refreshToken().catch(() => {
+                    /* A 401 has already cleared the expiry in
+                     * `doRefreshToken`, so what is left here is a refusal
+                     * that said nothing about the session - a 429, a gateway.
+                     * Worth one more try while there is still a token to
+                     * pre-empt the death of, and nothing once there is not:
+                     * from then on the 401 path is the recovery, as it was
+                     * before any of this. */
+                    if (Date.now() >= AppFetch.expiresAt)
+                        return AppFetch.forgetExpiry();
+
+                    AppFetch.armRefresh(config.auth.refreshRetryDelay);
+                });
+            },
+            Math.max(delay, config.auth.minRefreshDelay),
+        );
+    }
+
+    /**
+     * Re-examines the token when the tab comes back to the foreground.
+     *
+     * A backgrounded tab's timers are throttled and a frozen one's do not run
+     * at all, so the refresh armed above is exactly the thing that does not
+     * happen across the wake-up it was most needed for. iOS is the extreme
+     * case and the one this was reported from: the tab comes back, the socket
+     * reconnects, and the refresh that reconnect races is the first time
+     * anything looks at the token.
+     *
+     * Deliberately ahead of that race rather than inside it - the refresh is
+     * deduped by `refreshInFlight`, so the reconnect that arrives a moment
+     * later joins this one instead of starting a second.
+     *
+     * Public only because the listener that calls it is registered at module
+     * scope, below: this class is entirely static and has no constructor to
+     * hang a listener on.
+     */
+    public static onWake() {
+        if (!AppFetch.expiresAt) return;
+
+        if (Date.now() >= AppFetch.expiresAt - config.auth.refreshMargin) {
+            AppFetch.refreshToken().catch(() => {});
+            return;
+        }
+
+        // Not due yet, but the timer that was going to do it may have been
+        // pushed anywhere by the freeze. Put it back where it belongs.
+        AppFetch.scheduleRefresh();
+    }
+
     private static async doRefreshToken(): Promise<void> {
         const response = await AppFetch.baseFetch({
             url: "/auth/refresh",
@@ -509,6 +680,8 @@ export class AppFetch {
 
         if (response.ok) {
             AppFetch.lastRefreshAt = Date.now();
+            await AppFetch.readExpiry(response);
+
             return;
         }
 
@@ -528,14 +701,26 @@ export class AppFetch {
             const { useProfileStore } = await import("@stores");
             useProfileStore.setState({ user: null });
 
+            /* Whatever this page believed about the token's life, the server
+             * has just refused the credential behind it. Leaving the timer
+             * armed would keep asking on behalf of a session that is over. */
+            AppFetch.forgetExpiry();
+
             throw new Error("Session expired");
         }
 
         throw new Error(`Refresh failed: ${response.status}`);
     }
 
-    public static logout(): Promise<unknown> {
-        return AppFetch.post("/auth/logout", {}, true);
+    public static async logout(): Promise<unknown> {
+        try {
+            return await AppFetch.post("/auth/logout", {}, true);
+        } finally {
+            // Even when the request itself failed: the page is done with this
+            // session either way, and a self-refresh outliving it is noise
+            // aimed at a cookie the user asked to be rid of.
+            AppFetch.forgetExpiry();
+        }
     }
 
     private static delete = <T extends object>(url: string) =>
@@ -727,3 +912,16 @@ export class AppFetch {
 }
 
 window.AppFetch = AppFetch;
+
+/* Registered here rather than inside the class because `AppFetch` is entirely
+ * static and has no moment of construction to hang it on. `AppWebSocket` keeps
+ * its own listener for the same event: the two answer different questions -
+ * whether the connection is worth another attempt, and whether the credential
+ * it would attempt with is still alive - and the socket's returns early while
+ * the connection still looks healthy, which is precisely the case where a
+ * token quietly expired underneath it. */
+if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") AppFetch.onWake();
+    });
+}

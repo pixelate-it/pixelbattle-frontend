@@ -885,15 +885,14 @@ export class AppWebSocket {
                  * it. A stale token only costs an unauthenticated socket, so
                  * connecting anyway beats not connecting.
                  *
-                 * Skipped when one succeeded a moment ago: this runs before
-                 * every attempt, so an outage that drops the socket over and
-                 * over spent a request per attempt on a token good for
-                 * fifteen minutes - and the route's per-IP budget is shared
-                 * by every device in the household. */
+                 * Skipped when the token is known to have life left in it,
+                 * and failing that when one succeeded a moment ago: this runs
+                 * before every attempt, so an outage that drops the socket
+                 * over and over spent a request per attempt on a token good
+                 * for fifteen minutes - and the route's per-IP budget is
+                 * shared by every device in the household. */
                 await Promise.race([
-                    AppFetch.refreshTokenUnlessRecent(
-                        config.ws.refreshMinInterval,
-                    ),
+                    AppFetch.ensureFreshToken(config.ws.refreshMinInterval),
                     new Promise((resolve) =>
                         setTimeout(resolve, config.ws.refreshTimeout),
                     ),

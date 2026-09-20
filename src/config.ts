@@ -107,6 +107,41 @@ export const config = {
          * another reconnect. */
         reauthCooldown: 30000,
     },
+    auth: {
+        /* How long before an access token dies the page refreshes it by
+         * itself, and the floor under the timer that does it.
+         *
+         * `POST /auth/refresh` answers with the new token's `expiresAt`, which
+         * is the only way this page can know it: the cookie is `httpOnly`, so
+         * until the server said so the client learnt an expiry the one way
+         * left to it - by being refused, refreshing, and retrying. Knowing it
+         * turns that into a single request made before anything breaks, on
+         * exactly the path that behaves worst: a socket's identity is fixed at
+         * the upgrade, so a reconnect that opens with an expired cookie refuses
+         * every placement for the rest of that connection's life (see
+         * AppWebSocket's reauthorize()).
+         *
+         * A minute of margin, because the margin has to cover the request
+         * itself, a slow network, and however far this machine's clock sits
+         * from the server's - the expiry arrives on the server's clock and
+         * there is no header this origin is allowed to read to correct for it.
+         * It is a margin, not a guarantee: the 401-refresh-retry path stays
+         * exactly where it was, as the backstop for a clock too wrong for any
+         * margin to save. */
+        refreshMargin: 60000,
+        minRefreshDelay: 5000,
+        /* How long the self-refresh waits after one that failed for a reason
+         * that says nothing about the session - a 429, a gateway that blinked.
+         * Bounded by the token's own expiry: once it is past, there is nothing
+         * left to pre-empt and the 401 path takes it from there. */
+        refreshRetryDelay: 30000,
+        /* The longest life this client will believe an `expiresAt` implies.
+         * Anything longer is a clock disagreeing, not a long-lived token, and
+         * scheduling against it would mean never refreshing at all; the expiry
+         * is dropped instead and the old time-since-last-refresh rule stands
+         * in, which is what an older backend gets anyway. */
+        maxTokenTtl: 86400000,
+    },
     cooldown: {
         buffer: 50,
     },
