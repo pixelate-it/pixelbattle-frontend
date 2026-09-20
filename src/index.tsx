@@ -19,6 +19,16 @@ export function App() {
             if (cancelled) return;
 
             cleanup = await bootstrap();
+
+            /* The unmount can land while `bootstrap()` is still fetching, and
+             * the cleanup below has then already run against a variable that
+             * was undefined - so the socket it was meant to close is opened
+             * afterwards and never closed. Nothing is going to call it a
+             * second time for this mount; do it here. */
+            if (cancelled) {
+                cleanup();
+                cleanup = undefined;
+            }
         })();
 
         return () => {
