@@ -960,6 +960,37 @@ describe("AppWebSocket", () => {
         expect(FakeWebSocket.instances).toHaveLength(countBefore);
     });
 
+    /* The same window, from the other side: `this.retry` is null for the whole
+     * of the refresh race, so both the wake-up's own "already scheduled" check
+     * and reconnect()'s used to read it as nothing being in flight and arm a
+     * second attempt behind the first. Two callbacks then came out of the one
+     * refresh and called connect() one after the other, and the first socket -
+     * no longer `this.connection`, never closed, since a WebSocket does not
+     * close because a reference was dropped - stayed open alongside it for the
+     * backend to pick between. */
+    it("does not open a second connection when the tab wakes mid-refresh", async () => {
+        const ws = new AppWebSocket();
+        await connectAndSolve(ws);
+
+        let releaseRefresh: () => void = () => {};
+        vi.mocked(AppFetch.refreshToken).mockReturnValueOnce(
+            new Promise((resolve) => (releaseRefresh = resolve)),
+        );
+
+        latestSocket().close(SocketCloseCode.CLIENT_ACK_TIMEOUT);
+        await vi.advanceTimersByTimeAsync(config.ws.reconnect);
+
+        // The retry's timer has fired and is now awaiting the refresh race.
+        wakeTab(ws);
+        await vi.advanceTimersByTimeAsync(0);
+
+        releaseRefresh();
+        await vi.runOnlyPendingTimersAsync();
+
+        // The one the retry opened, and no second one behind it.
+        expect(FakeWebSocket.instances).toHaveLength(2);
+    });
+
     /* connect() clears the flag close() sets, so a fresh bootstrap() after a
      * cleanup() (the HMR/StrictMode-remount guard) still opens a socket. */
     it("connects normally again after close(), rather than staying destroyed forever", async () => {
