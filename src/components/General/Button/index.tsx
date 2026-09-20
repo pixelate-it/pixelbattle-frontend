@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useRef } from "preact/hooks";
+import { useEffect, useRef } from "preact/hooks";
 import { config } from "@config";
 import styles from "./index.module.css";
 
@@ -34,7 +34,7 @@ export function Button(props: ButtonProps) {
         styles.button,
         styles[props.type ?? "primary"],
         props.disabled ? styles.disabled : null,
-        props.full ? styles.full : null
+        props.full ? styles.full : null,
     ].join(" ");
 
     if ("href" in props) {
@@ -85,6 +85,14 @@ function ActionButtonElement({
      * by a scroll, never releases on it - and a timer left running would fire
      * the destructive half of the button long after the finger had gone. */
     const stop = () => clearTimeout(timer.current);
+
+    /* And on unmount, since none of those three events fire when the button is
+     * removed from the DOM rather than released - a mode change taking the
+     * palette's delete button away mid-press, say. `onLongPress` is the
+     * destructive half of every button that has one (remove every stencil,
+     * reset the palette), so a timer outliving its button fires it with
+     * nothing left on screen to explain what happened. */
+    useEffect(() => stop, []);
 
     return (
         <button

@@ -1,6 +1,7 @@
 import { AppColor } from "@classes/AppColor";
 import type { SettingsState } from "@stores";
 import { KeyEventType } from "@utils";
+import { isTouchDevice } from "@utils/isTouchDevice";
 import { UserRole } from "@interfaces";
 
 export const config = {
@@ -239,10 +240,15 @@ export const config = {
         amount: 100,
     },
     snapshot: {
-        // Canvas pixels: how big the corner markers are drawn. Bigger under a
-        // finger, which is why this cannot also be the selection's minimum
-        // size - see minSize.
-        cornerSize: window.innerWidth <= 768 ? 3 : 1,
+        /* Canvas pixels: how big the corner markers are drawn. Bigger under a
+         * finger, which is why this cannot also be the selection's minimum
+         * size - see minSize.
+         *
+         * Asked of the input, not of the viewport: how fat a grab handle needs
+         * to be is a question about fingertips, and a width breakpoint answers
+         * a different one. A tablet in landscape is past 768px and still has
+         * nothing but fingers, so it drew the thin mouse-sized marker. */
+        cornerSize: isTouchDevice() ? 3 : 1,
         /* Canvas pixels: the smallest side a selection may have, whichever way
          * it was made - dragged out, or resized by an edge.
          *

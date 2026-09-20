@@ -46,6 +46,13 @@ export const ColorDelete = () => {
         setDisabled(true);
     }
 
+    /* This button is only rendered while the season runs no palette of its own
+     * (`!seasonColors`), so a mode switched on over the socket can take it away
+     * mid-press - and none of onClickEnd/onClickCancel fire for a button that
+     * is removed rather than released, leaving the timer to reset the player's
+     * palette after the button is gone. */
+    useEffect(() => () => clearTimeout(touchTimerRef.current), []);
+
     useEffect(() => {
         document.addEventListener("keydown", onKeyEvent);
         document.addEventListener("keyup", onKeyEvent);
