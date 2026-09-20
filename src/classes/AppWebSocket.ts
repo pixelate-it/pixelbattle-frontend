@@ -133,6 +133,22 @@ export class AppWebSocket {
      * bootstrap's own HMR guard - asked for the connection to be gone.
      */
     private destroyed = false;
+    /**
+     * Whether an attempt is past its delay and already on its way to
+     * `connect()`, which `this.retry` deliberately cannot say.
+     *
+     * reconnect()'s callback nulls `this.retry` as its first line and then
+     * awaits the token refresh - up to `refreshTimeout` of real suspension
+     * whenever the token actually needs refreshing, which is exactly the
+     * moment `online` fires. Both guards that exist to stop a second attempt
+     * (`wake()`'s and `reconnect()`'s own) read that null as "nothing
+     * scheduled" and arm another one, so two callbacks come out of the same
+     * refresh and call `connect()` one after the other. The first socket is
+     * then unreachable through `this.connection` and nothing ever closes it -
+     * a WebSocket does not close because a reference was dropped - leaving two
+     * live connections under one session for the backend to pick between.
+     */
+    private connecting = false;
 
     constructor() {
         /* A socket that dropped while the tab was in the background - or
@@ -149,6 +165,11 @@ export class AppWebSocket {
 
     private wake = () => {
         if (!this.connection || !this.closed) return;
+        // An attempt that has already started is not worth pre-empting: it is
+        // no longer waiting on a delay chosen for conditions that have since
+        // changed, it is waiting on the refresh, and re-arming behind it is
+        // what opens the second socket.
+        if (this.connecting) return;
         if (this.declined !== null && NO_RETRY_ON_WAKE.has(this.declined))
             return;
         // Serving a lockout: the retry that ends it is already scheduled for
@@ -228,7 +249,20 @@ export class AppWebSocket {
                     ...ConnectionNotificationMap[ErrorCode.USER_NOT_FOUND],
                     type: "error",
                 });
+
+                return;
             }
+
+            /* The session is still believed alive, so this refusal said
+             * nothing about it - a 429, a gateway, a blip. Nothing has been
+             * recovered and the socket still carries the stale identity, so
+             * the attempt must not count: latched, `canReauthorize()` is false
+             * for the rest of this connection's life, and since ping/pong does
+             * not depend on the identity, nothing closes the socket either -
+             * every placement is refused until an unrelated reconnect happens
+             * to come along. `lastReauth`/`reauthCooldown` still bounds how
+             * often the next attempt may be made. */
+            this.reauthorized = false;
 
             return;
         }
@@ -241,9 +275,21 @@ export class AppWebSocket {
 
     public connect() {
         this.destroyed = false;
+        this.connecting = false;
         this.isSolved = false;
         this.reauthorized = false;
         this.rtt.reset();
+        /* Nothing outstanding can be answered by the socket about to be
+         * opened: an ack is correlated per connection, and `_nextId` restarts
+         * at 1 here, so a leftover entry would also be overwritten in the map
+         * by the first placement of the new connection - losing its timeout,
+         * which then fires against a healthy socket and closes it.
+         *
+         * They are usually cleared by onClose already. What reaches here are
+         * the ones whose close took the superseded branch: a socket left
+         * CLOSING long enough (the server owes a close frame) for a wake-up to
+         * reconnect past it. */
+        this.rejectAllPending();
         /* Timers belong to the connection that armed them. Left running, the
          * previous socket's ping loop and pong deadline both fire against
          * `this.connection` - which by then is this new socket - and the
@@ -337,8 +383,10 @@ export class AppWebSocket {
     }
 
     private setupEventListeners() {
+        const socket = this.connection;
+
         this.connection.binaryType = "arraybuffer";
-        this.connection.onopen = this.onOpen.bind(this);
+        this.connection.onopen = () => this.onOpen(socket);
         this.connection.onmessage = this.onMessage.bind(this);
         this.connection.onclose = this.onClose.bind(this);
         this.connection.onerror = this.onError.bind(this);
@@ -363,6 +411,14 @@ export class AppWebSocket {
         }
 
         const reqId = this.nextId;
+        /* The socket this placement goes out on, never its successor - the
+         * same capture the pong deadline makes, and for the same reason. A
+         * close that lands while `this.connection` has already moved on (a
+         * socket left CLOSING long enough for a wake-up to reconnect past it)
+         * takes onClose's superseded branch, which does not reject this entry,
+         * so the timeout below outlives the connection it belongs to. Closing
+         * `this.connection` from here then kills a healthy replacement. */
+        const socket = this.connection;
 
         return new Promise<void>((resolve, reject) => {
             const timeout = setTimeout(() => {
@@ -375,7 +431,7 @@ export class AppWebSocket {
                 // above. This triggers a reconnect (onClose), which also
                 // cleans up any other requests left stranded on this dead
                 // connection via rejectAllPending.
-                this.connection.close(SocketCloseCode.CLIENT_ACK_TIMEOUT);
+                socket.close(SocketCloseCode.CLIENT_ACK_TIMEOUT);
             }, config.ws.ackTimeout);
 
             this.pending.set(reqId, { resolve, reject, timeout });
@@ -650,7 +706,18 @@ export class AppWebSocket {
      * imports. Deferred to when the socket actually opens, well after the
      * initial module graph has settled either way.
      */
-    private async onOpen() {
+    private async onOpen(socket: WebSocket) {
+        /* The same check onMessage/onClose/onError make, and the one handler
+         * that was missing it. An orphaned socket that opens after being
+         * superseded would otherwise report the app as connected off a
+         * connection nothing else is using, and spend a snapshot fetch on it.
+         *
+         * Taken from the binding rather than from `event.target`, because
+         * `open` is the one event this class has no other use for - there is
+         * nothing to read off it, and a handler that needs no event should not
+         * be the reason one has to exist. */
+        if (socket !== this.connection) return;
+
         bus.emit("socket:status", WebSocketStatus.ACTIVE);
         const { usePlaceStore } = await import("@stores/place");
         usePlaceStore.getState().fetchImage();
@@ -816,6 +883,10 @@ export class AppWebSocket {
         this.clearTimers();
         if (this.retry) clearTimeout(this.retry);
         this.retry = null;
+        /* An attempt mid-refresh is already guarded by `destroyed`, which it
+         * re-checks before connecting - this only stops the flag outliving the
+         * teardown and blocking the next reconnect() after a fresh connect(). */
+        this.connecting = false;
         this.rejectAllPending();
         /* Nothing this socket still has queued may run: a frame delivered after
          * the close - the handshake challenge in particular - would otherwise
@@ -839,6 +910,9 @@ export class AppWebSocket {
         // of the two as a duplicate session - which this client treats as
         // final.
         if (this.retry) return;
+        // And one that has stopped waiting but not yet connected - see
+        // `connecting`, which covers the window `retry` cannot.
+        if (this.connecting) return;
 
         this.declined = null;
         this._nextId = 1;
@@ -877,6 +951,7 @@ export class AppWebSocket {
 
         this.retry = setTimeout(async () => {
             this.retry = null;
+            this.connecting = true;
 
             try {
                 /* Bounded: this runs before every attempt, and a request that
@@ -904,7 +979,10 @@ export class AppWebSocket {
              * is nothing left to cancel except this check. Connecting anyway
              * would open a socket with none of the wake/online listeners
              * close() just removed, right after being told to shut down. */
-            if (this.destroyed) return;
+            if (this.destroyed) {
+                this.connecting = false;
+                return;
+            }
 
             this.connect();
         }, delay);
