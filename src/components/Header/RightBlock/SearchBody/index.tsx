@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { useLocation } from "preact-iso/router";
 import { debounce } from "es-toolkit";
 import { TextField } from "@components";
@@ -17,35 +17,59 @@ export function SearchBody() {
 
     const openProfile = (id: string) => navigate(`/users/${id}`);
 
+    /* What the request still in flight was sent for.
+     *
+     * `debounce().cancel()` only drops a call that has not fired yet, so the
+     * effect's cleanup does nothing about one already awaiting a response. Two
+     * searches in quick succession could land out of order and leave the list
+     * showing answers for a term the user had moved past - and the plainer
+     * case needs no reordering at all: deleting back down to one character
+     * clears the list, and the earlier response then fills it in again for a
+     * query that is no longer being made. */
+    const issuedFor = useRef<string | null>(null);
+
     const runSearch = useMemo(
         () =>
             debounce(async (query: string, isId: boolean) => {
+                issuedFor.current = query;
                 setLoading(true);
+
                 try {
                     const data = isId
                         ? await AppFetch.userProfile(query).then((p) => [p])
                         : await AppFetch.search(query);
 
+                    if (issuedFor.current !== query) return;
+
                     setResults(data);
                 } catch {
+                    if (issuedFor.current !== query) return;
+
                     setResults([]);
                 } finally {
-                    setLoading(false);
+                    if (issuedFor.current === query) setLoading(false);
                 }
             }, 300),
-        []
+        [],
     );
+
+    // Nothing in flight is wanted any more - see `issuedFor`.
+    const clear = () => {
+        issuedFor.current = null;
+        setResults([]);
+        setLoading(false);
+    };
 
     useEffect(() => {
         if (query.length < 2) {
-            setResults([]);
+            clear();
             return;
         }
 
         const isId = /^\d+$/.test(query) && query.length >= 17;
 
         if (!isId && !USERNAME_PATTERN.test(query)) {
-            setResults([]);
+            clear();
             return;
         }
 
@@ -67,9 +91,13 @@ export function SearchBody() {
                 field that never answers, which reads as a broken search
                 rather than as a rule. */}
             {query.length < 2 && (
-                <div className={styles.hint}>{t("search.at_least_2_characters")}</div>
+                <div className={styles.hint}>
+                    {t("search.at_least_2_characters")}
+                </div>
             )}
-            {loading && <div className={styles.hint}>{t("common.searching")}</div>}
+            {loading && (
+                <div className={styles.hint}>{t("common.searching")}</div>
+            )}
             {!loading && query.length >= 2 && results.length === 0 && (
                 <div className={styles.hint}>{t("search.no_one_found")}</div>
             )}
