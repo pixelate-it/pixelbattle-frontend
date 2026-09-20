@@ -27,7 +27,7 @@
         "idb-keyval": "^6.3.0",
         "mitt": "^3.0.1",
         "pixi-viewport": "^6.0.3",
-        "pixi.js": "^8.20.1",
+        "pixi.js": "^8.21.0",
         "preact": "^10.29.8",
         "preact-iso": "^2.12.2",
         "react-colorful": "^5.8.1",
@@ -37,15 +37,15 @@
         "@bufbuild/protoc-gen-es": "^2.15.0",
         "@preact/preset-vite": "^2.10.6",
         "@rollup/plugin-alias": "^6.0.0",
-        "@types/node": "26.5.1",
-        "browserslist": "^4.28.9",
+        "@types/node": "26.6.1",
+        "browserslist": "^4.29.0",
         "buf": "^0.1.1",
-        "jsdom": "^30.0.1",
+        "jsdom": "^30.1.0",
         "lightningcss": "^1.33.0",
-        "prettier": "^3.9.6",
+        "prettier": "^3.9.7",
         "typescript": "^7.0.2",
         "vite": "^8.3.0",
-        "vitest": "^5.0.0"
+        "vitest": "^5.0.1"
     },
     "resolutions": {
         "vite": "^8.3.0"
