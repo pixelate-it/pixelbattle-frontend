@@ -313,7 +313,14 @@ export function ProfileView({ profile }: ProfileViewProps) {
                             user.role > resolvedProfile.role && (
                                 <Button
                                     onClick={() => {
-                                        AppFetch.unbanUser(resolvedProfile.id);
+                                        /* A refusal - BanChanged when a newer
+                                         * ban replaced this one mid-request -
+                                         * is already a toast from AppFetch;
+                                         * caught so it is not also an
+                                         * unhandled rejection. */
+                                        AppFetch.unbanUser(
+                                            resolvedProfile.id,
+                                        ).catch(() => {});
                                         close();
                                     }}
                                     type="primary"

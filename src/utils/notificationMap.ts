@@ -204,6 +204,13 @@ export const ServerNotificationMap: NotificationMap = {
         title: "notifications.joining_mode_changed_s",
         message: "notifications.reload_the_page_and_try_again",
     },
+    /* DELETE /bans refuses with this when the ban the moderator meant to lift
+     * was replaced by a newer one while the request was in flight - somebody
+     * else banned the player again. Reloading shows the ban that stands. */
+    BanChanged: {
+        title: "notifications.ban_changed_s",
+        message: "notifications.reload_the_page_and_try_again",
+    },
     TagRequestResolved: {
         title: "notifications.request_already_handled_s",
         message: "notifications.someone_got_there_first",
