@@ -19,7 +19,12 @@ export interface TimeTravelState {
     /** The moment currently on screen. */
     at: number;
     isLoading: boolean;
-    error: string | null;
+    /**
+     * Why the last seek did not render, or null. `rate_limited` is the
+     * server's render budget (see `RATE_LIMIT_RETRY_MAX_MS`), worth telling
+     * apart because it clears on its own and the seek is retried.
+     */
+    error: "failed" | "rate_limited" | null;
 
     open: (from: number, to: number) => void;
     seek: (at: number) => void;
@@ -58,6 +63,25 @@ let generation = 0;
  * freshly opened cursor is expected to succeed rather than racing again.
  */
 const REPLAY_INVALIDATED_RETRY_DELAY_MS = 250;
+
+/**
+ * The longest a seek refused with `RateLimit` waits before its one retry.
+ *
+ * The backend budgets history renders by the time they take - per address,
+ * and over everybody - because an uncached moment is a replay of the season
+ * on the thread the game runs on. It answers 429 with `details.after` ("12
+ * seconds"), which this honours up to here; past it the scrubber would sit
+ * silent for so long that the player's next move is the better retry.
+ */
+const RATE_LIMIT_RETRY_MAX_MS = 30_000;
+
+/** `details.after` from a RateLimit refusal, in ms, or null if unreadable. */
+function retryAfterMs(error: Partial<ErrorResponse>): number | null {
+    const after = error.details?.after;
+    const seconds = typeof after === "string" ? parseInt(after) : NaN;
+
+    return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : null;
+}
 
 /**
  * Puts the moment on the URL beside the camera's `x`/`y`/`zoom`, so a view of
@@ -205,7 +229,25 @@ const loadMoment = throttle((at: number) => {
                 return attempt(true);
             }
 
-            setState({ isLoading: false, error: "Failed to load that moment" });
+            /* The render budget, not a failure of the moment: said as such,
+             * and the same moment tried once more when the server says the
+             * budget will have room. A newer seek in the meantime supersedes
+             * it through `generation`, same as any other. */
+            if ((error as Partial<ErrorResponse>)?.code === "RateLimit") {
+                setState({ isLoading: false, error: "rate_limited" });
+
+                const wait = retryAfterMs(error as Partial<ErrorResponse>);
+                if (retried || wait === null || wait > RATE_LIMIT_RETRY_MAX_MS)
+                    return;
+
+                await new Promise((resolve) => setTimeout(resolve, wait));
+                if (ticket !== generation || !getState().active) return;
+
+                setState({ isLoading: true });
+                return attempt(true);
+            }
+
+            setState({ isLoading: false, error: "failed" });
         }
     };
 

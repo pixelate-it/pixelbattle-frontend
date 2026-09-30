@@ -383,7 +383,14 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
 
                         {travel.error && (
                             <p className={styles.error}>
-                                {t("utilities.couldnt_load")}
+                                {/* The server's render budget clears on its
+                                    own and the seek is retried, so it is
+                                    not "couldn't load". */}
+                                {travel.error === "rate_limited"
+                                    ? t(
+                                          "notifications.too_many_requests_please_wait_a_moment",
+                                      )
+                                    : t("utilities.couldnt_load")}
                             </p>
                         )}
 
