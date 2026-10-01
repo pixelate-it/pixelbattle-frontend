@@ -81,6 +81,12 @@ async function doFetchImage(
         for (let attempt = 1; attempt <= RELOAD_ATTEMPTS; attempt++) {
             if (useTimeTravelStore.getState().active) return false;
 
+            /* Live pixels keep landing in this image for as long as the
+             * request is out, and the snapshot it brings back predates them -
+             * update() replays what was recorded here on top of it. */
+            const journaled = get().image ?? image;
+            journaled.beginJournal();
+
             try {
                 const next = await AppFetch.pixels();
 
@@ -114,6 +120,9 @@ async function doFetchImage(
                 console.error("Failed to reload place image:", error);
 
                 if (attempt < RELOAD_ATTEMPTS) await delay(RELOAD_RETRY_MS);
+            } finally {
+                // A no-op after update(), which consumes the journal itself.
+                journaled.endJournal();
             }
         }
 

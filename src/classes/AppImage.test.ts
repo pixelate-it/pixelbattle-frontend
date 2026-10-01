@@ -239,6 +239,46 @@ describe("AppImage", () => {
         expect(image.bytes).toBe(bytes);
     });
 
+    it("update() replays what was written since beginJournal() on top of the snapshot", () => {
+        const image = AppImage.fromImage(fakeImageSource(4, 1));
+        const red = new AppColor("#ff0000");
+        const blue = new AppColor("#0000ff");
+
+        // Before the reload started: the snapshot already has (or lacks) it.
+        image.setPixel(new Point(0, 0), red);
+
+        image.beginJournal();
+        const reused = new Point(1, 0);
+        image.setPixelPending(reused, red);
+        reused.set(3, 0); // a caller reusing its Point must not move the replay
+        image.setPixel(new Point(1, 0), blue); // later write to the same pixel wins
+        image.fillRect(new Point(2, 0), new Point(2, 0), red);
+
+        image.update(fakeImageSource(4, 1));
+
+        expect(image.getPixel(new Point(0, 0)).alpha).toBe(0);
+        expect(image.getPixel(new Point(1, 0)).toNumber()).toBe(
+            blue.toNumber(),
+        );
+        expect(image.getPixel(new Point(2, 0)).toNumber()).toBe(red.toNumber());
+        expect(image.getPixel(new Point(3, 0)).alpha).toBe(0);
+
+        // Consumed: the next update() starts from a clean slate.
+        image.update(fakeImageSource(4, 1));
+        expect(image.getPixel(new Point(1, 0)).alpha).toBe(0);
+    });
+
+    it("endJournal() drops the record, for a reload that never updated", () => {
+        const image = AppImage.fromImage(fakeImageSource(2, 1));
+
+        image.beginJournal();
+        image.setPixel(new Point(0, 0), new AppColor("#ff0000"));
+        image.endJournal();
+        image.update(fakeImageSource(2, 1));
+
+        expect(image.getPixel(new Point(0, 0)).alpha).toBe(0);
+    });
+
     it("update() announces a repaint", () => {
         const image = AppImage.fromImage(fakeImageSource(2, 2));
         const handler = watch(image);

@@ -47,6 +47,20 @@ export class AppImage extends EventTarget {
     /** Whether anything has been written since the last repaint announcement. */
     private dirty = false;
 
+    /**
+     * Writes made since beginJournal(), replayed by the next update().
+     *
+     * A reload fetches a snapshot over the network while the socket keeps
+     * writing live pixels into this buffer, and the snapshot was rendered
+     * before whatever arrived during the trip - so update() overwriting the
+     * buffer wholesale silently reverted every one of them, the player's own
+     * fresh placement included, until something touched that pixel again.
+     * Replaying them in order on top is safe even for writes the snapshot
+     * already holds: the socket delivers in order, so the last write to a
+     * pixel is the newest anyone has told us about.
+     */
+    private journal: (() => void)[] | null = null;
+
     private exportCanvas: HTMLCanvasElement | null = null;
     private exportContext: CanvasRenderingContext2D | null = null;
     /** Whether `exportCanvas` still reflects `buffer`. */
@@ -145,12 +159,26 @@ export class AppImage extends EventTarget {
         );
     }
 
+    /** Starts recording writes for the next update() to replay. */
+    public beginJournal(): void {
+        this.journal = [];
+    }
+
+    /** Stops recording, for a reload that ended without an update(). */
+    public endJournal(): void {
+        this.journal = null;
+    }
+
     public update(image: HTMLImageElement): AppImage {
         /* Copied into the existing array rather than swapped for a new one:
          * `bytes` aliases it and the texture source holds the same reference,
          * so a reassignment here would leave the GPU uploading from the buffer
          * nothing writes to any more. */
         this.buffer.set(AppImage.decode(image, this.size, this.isAlpha));
+
+        const journal = this.journal;
+        this.journal = null;
+        if (journal) for (const write of journal) write();
 
         this.touch();
         this.announce();
@@ -313,8 +341,14 @@ export class AppImage extends EventTarget {
         this.touch();
     }
 
+    /** Records a write for replay, while a reload is in flight. */
+    private record(write: () => void): void {
+        this.journal?.push(write);
+    }
+
     public setPixel(point: Point, color: AppColor): void {
         this.writePixel(point, color);
+        this.recordPixel(point, color);
         // Announces anything written via setPixelPending() and not yet flushed
         // along with it - they share the one dirty flag.
         this.commit();
@@ -325,6 +359,15 @@ export class AppImage extends EventTarget {
     // pair it with flushPending() to coalesce many writes into one upload.
     public setPixelPending(point: Point, color: AppColor): void {
         this.writePixel(point, color);
+        this.recordPixel(point, color);
+    }
+
+    private recordPixel(point: Point, color: AppColor): void {
+        if (!this.journal) return;
+
+        // Copied: a caller is free to reuse its Point after the call.
+        const at = new Point(point.x, point.y);
+        this.record(() => this.writePixel(at, color));
     }
 
     public flushPending(): void {
@@ -342,6 +385,21 @@ export class AppImage extends EventTarget {
         )
             return;
 
+        this.writeRect(start, end, color);
+
+        if (this.journal) {
+            const from = new Point(start.x, start.y);
+            const to = new Point(end.x, end.y);
+            this.record(() => this.writeRect(from, to, color));
+        }
+
+        // One announcement for the whole region instead of routing through
+        // setPixel per cell, which would re-upload the texture once per pixel.
+        this.touch();
+        this.commit();
+    }
+
+    private writeRect(start: Point, end: Point, color: AppColor): void {
         const data = this.buffer;
         const [r, g, b] = color.toUint8RgbArray();
         const a = color.alpha * 255;
@@ -361,10 +419,5 @@ export class AppImage extends EventTarget {
                 data[index + 3] = a;
             }
         }
-
-        // One announcement for the whole region instead of routing through
-        // setPixel per cell, which would re-upload the texture once per pixel.
-        this.touch();
-        this.commit();
     }
 }

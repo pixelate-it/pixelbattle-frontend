@@ -38,6 +38,8 @@ function displayed() {
     return {
         size: { x: 10, y: 10 },
         update: vi.fn().mockReturnThis(),
+        beginJournal: vi.fn(),
+        endJournal: vi.fn(),
     } as never;
 }
 
