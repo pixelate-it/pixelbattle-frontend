@@ -38,7 +38,6 @@ export interface InfoStore {
     isRunning: () => boolean;
     endGame: () => void;
     startGame: () => void;
-    setInfo: (info: GameInfo | null) => void;
     clear: () => void;
 }
 
@@ -59,9 +58,9 @@ export const useInfoStore = create<InfoStore>((set, get) => ({
     isLoading: false,
     error: null,
     whenSettled: () => {
-        /* Already known by another route - the socket's GameState arrives
-         * through setInfo and does not go through fetchInfo at all. Without
-         * this a caller could wait on a fetch nobody is going to make. */
+        /* Already known by another route - written straight into the store
+         * (setState) rather than through fetchInfo. Without this a caller
+         * could wait on a fetch nobody is going to make. */
         if (get().info) settle();
 
         return settled;
@@ -111,12 +110,6 @@ export const useInfoStore = create<InfoStore>((set, get) => ({
                 status: GameStatus.Running,
             },
         });
-    },
-    setInfo: (info: GameInfo | null) => {
-        set({ info });
-
-        // Whatever route it came by, the window is known now.
-        if (info) settle();
     },
     clear: () => {
         set({

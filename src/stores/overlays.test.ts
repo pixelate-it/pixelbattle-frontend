@@ -224,6 +224,8 @@ describe("overlay persistence", () => {
         vi.resetModules();
         const { useOverlayStore: freshOverlays } = await import("./overlays");
         const { useInfoStore: freshInfo } = await import("./info");
+        // The same fresh module graph the store just imported.
+        const { AppFetch: freshFetch } = await import("@classes/AppFetch");
 
         seed(1, [stored("a.png", 10, 20)]);
 
@@ -233,16 +235,17 @@ describe("overlay persistence", () => {
         // Promise.allSettled over each stencil's async fromJSON) has
         // definitely resolved and handed off to migrate - a couple of
         // microtask ticks was not: it let a synchronous, un-fixed migrate
-        // run and read the corner before this test ever got to setInfo(),
+        // run and read the corner before this test ever got to fetchInfo(),
         // passing by accident regardless of the fix.
         for (let i = 0; i < 5; i++) {
             await new Promise((resolve) => setTimeout(resolve, 0));
         }
 
         // The origin arrives late, the way bootstrap()'s fetchInfo() does.
-        freshInfo
-            .getState()
-            .setInfo({ canvas: { minX: -5, minY: -7 } } as never);
+        vi.spyOn(freshFetch, "info").mockResolvedValue({
+            canvas: { minX: -5, minY: -7 },
+        } as never);
+        await freshInfo.getState().fetchInfo();
 
         await rehydrate;
 

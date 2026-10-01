@@ -51,10 +51,10 @@ describe("useInfoStore.whenSettled", () => {
         ).resolves.toBeUndefined();
     });
 
-    /* The socket's GameState arrives through setInfo and never touches
-     * fetchInfo, so a caller could otherwise wait on a request nobody makes. */
+    /* Written straight into the store, never touching fetchInfo, so a caller
+     * could otherwise wait on a request nobody makes. */
     it("resolves when the window arrives by another route", async () => {
-        useInfoStore.getState().setInfo(info());
+        useInfoStore.setState({ info: info() });
 
         await expect(
             useInfoStore.getState().whenSettled(),
