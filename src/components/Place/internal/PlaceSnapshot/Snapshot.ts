@@ -125,6 +125,14 @@ export class Snapshot extends Sprite {
 
         if (snapshot.currentStep === "disabled") return;
 
+        /* The anchors a drag in progress measures from. They are render
+         * positions like the rest, and the pointer they are compared with
+         * moves with the camera - left behind, a resize or a first capture
+         * under way when the shift landed grew or shrank by the shift, and
+         * the rectangle committed on release was not the one on screen. */
+        this.startPos.set(this.startPos.x + x, this.startPos.y + y);
+        this.startPosCM.set(this.startPosCM.x + x, this.startPosCM.y + y);
+
         if (snapshot.currentStep === "first_capture") {
             /* The sprite reads this one back out of the store, so moving the
              * store is the whole of it. */
