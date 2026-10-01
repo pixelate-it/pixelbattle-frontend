@@ -1,7 +1,8 @@
+/* Fills the row like the opacity field under it. A max-width here left the
+   pair stopping short of the edge whenever the panel was wider than that. */
 .coordinates {
     display: flex;
     gap: 12px;
-    max-width: 400px;
 }
 
 .groups {
@@ -24,10 +25,13 @@
     color: var(--grey-text);
 }
 
+/* A floor for the panel, now that the stencil's name no longer sizes it
+   (see .imageName): enough for a name to read before it is cut off. */
 .wrapper {
     display: flex;
     flex-direction: column;
     gap: 12px;
+    min-width: 280px;
 }
 
 .image {
@@ -52,13 +56,23 @@
     }
 }
 
+/* Truncated rather than allowed to size the row: a long file name (every
+   snapshot export has one) otherwise widened the whole panel to fit it. The
+   panel sizes itself to its content, and `width: 0` is what takes the name
+   out of that measurement - min-width and ellipsis alone only clip it after
+   the panel has already grown to fit it. flex-grow then fills the row. */
 .imageName {
     background-color: var(--window-background-2);
     padding: 8px 16px;
     border-radius: 5px;
-    display: grid;
-    place-items: center start;
     flex-grow: 1;
+    width: 0;
+    min-width: 0;
+    align-self: center;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .removeIcon {

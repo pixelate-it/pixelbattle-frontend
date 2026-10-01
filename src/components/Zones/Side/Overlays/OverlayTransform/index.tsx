@@ -51,8 +51,8 @@ export const OverlayTransform = () => {
     return (
         <div class={styles.wrapper}>
             <div class={styles.image}>
-                <p class={styles.imageName}>
-                    {overlays.overlays[overlays.current].imageName}
+                <p class={styles.imageName} title={overlay.imageName}>
+                    {overlay.imageName}
                 </p>
                 <Button onClick={addImage} type="primary">
                     <Icon icon="open-folder" />
