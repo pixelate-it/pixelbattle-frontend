@@ -176,7 +176,26 @@ describe("placePixel", () => {
         expect(useCooldownStore.getState().until).toBe(0);
     });
 
-    it("reverts the optimistic draw but leaves the local cooldown alone on a server-issued rejection (already synced elsewhere)", async () => {
+    it("reverts the draw and clears the cooldown when the server refuses for another reason", async () => {
+        // GAME_NOT_RUNNING: nothing was placed, so nothing should be owed.
+        vi.spyOn(appWebSocket, "putPixel").mockRejectedValue({
+            code: 300,
+            details: {},
+        });
+
+        const view = fakeView();
+        const point = new Point(1, 1);
+
+        placePixel(view, point);
+        useCooldownStore.setState({ reqId: 1, until: Date.now() + 1000 });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(view.revertSquare).toHaveBeenCalledWith(point, EXISTING_COLOR);
+        expect(useCooldownStore.getState().reqId).toBe(0);
+        expect(useCooldownStore.getState().until).toBe(0);
+    });
+
+    it("reverts the optimistic draw but leaves the local cooldown alone on a cooldown refusal (already synced elsewhere)", async () => {
         // A decoded proto Error, not a JS Error - mirrors what
         // AppWebSocket.settlePending rejects with for a real server error.
         vi.spyOn(appWebSocket, "putPixel").mockRejectedValue({

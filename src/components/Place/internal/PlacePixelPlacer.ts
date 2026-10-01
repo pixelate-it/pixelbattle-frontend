@@ -11,6 +11,7 @@ import {
 import { canvasCorner, fromRender } from "@utils";
 import type { PlaceView } from "./PlaceView";
 import { isOutsideCanvas } from "./canvasBounds";
+import { ErrorCode } from "@proto";
 
 export type Reason =
     | "Cooldown"
@@ -98,16 +99,33 @@ export function placePixel(view: PlaceView, point: Point): Reason | undefined {
         .catch((err) => {
             view.revertSquare(point, color);
 
-            // A plain Error means the send never got a real answer from the
-            // server at all (ack timeout / connection dropped) - there's no
-            // authoritative cooldown to respect, so don't leave a cooldown
-            // running for a placement that never happened. A server-issued
-            // rejection (e.g. a genuine cooldown error) is a decoded proto
-            // Error object, not a JS Error, and already gets its real
-            // `until` applied via AppWebSocket's onMessage handler - don't
-            // clobber that here.
-            if (err instanceof Error) {
+            /* The cooldown this placement started is only worth keeping when
+             * the server answered with a cooldown of its own: a cooldown
+             * refusal carries the real `until`, which AppWebSocket's
+             * onMessage has already applied, and clobbering it here would let
+             * the player hammer a server that just said wait.
+             *
+             * Anything else is a placement that did not happen - no answer at
+             * all (a plain Error: ack timeout, dropped connection, socket not
+             * ready), or a refusal for another reason (season not running, a
+             * color outside the palette, signed out). This used to keep the
+             * cooldown for every server refusal, so a pixel the server
+             * rejected still cost the player a full cooldown. */
+            if (!isCooldownRefusal(err)) {
                 useCooldownStore.getState().cancel();
             }
         });
+}
+
+/** Whether a rejected placement was refused for being on cooldown. */
+function isCooldownRefusal(err: unknown): boolean {
+    if (err instanceof Error || typeof err !== "object" || err === null)
+        return false;
+
+    const { code, details } = err as {
+        code?: number;
+        details?: { case?: string };
+    };
+
+    return code === ErrorCode.USER_COOLDOWN || details?.case === "cooldown";
 }
