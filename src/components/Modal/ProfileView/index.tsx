@@ -38,20 +38,34 @@ export function ProfileView({ profile }: ProfileViewProps) {
     useDocumentTitle(resolvedProfile?.username ?? null);
 
     useEffect(() => {
-        if (profile instanceof Promise) {
-            setLoading(true);
+        if (!(profile instanceof Promise)) return;
 
-            profile
-                .then((res) => {
-                    setResolvedProfile(res);
-                })
-                // A rejected fetch (the id was never valid, or the request
-                // failed outright) reads the same as one that resolved to
-                // null - "failed to load" - rather than an unhandled
-                // rejection nobody sees on top of a modal stuck loading.
-                .catch(() => setResolvedProfile(null))
-                .finally(() => setLoading(false));
-        }
+        /* Navigating from one profile to another reuses this instance - Home
+         * closes and reopens the modal in the same render - so the previous
+         * profile's request is still out when this one starts. Whichever
+         * resolved last used to win, which showed one player under another's
+         * URL and pointed Ban, the role editor and rename at the wrong one. */
+        let live = true;
+        setLoading(true);
+
+        profile
+            .then((res) => {
+                if (live) setResolvedProfile(res);
+            })
+            // A rejected fetch (the id was never valid, or the request
+            // failed outright) reads the same as one that resolved to
+            // null - "failed to load" - rather than an unhandled
+            // rejection nobody sees on top of a modal stuck loading.
+            .catch(() => {
+                if (live) setResolvedProfile(null);
+            })
+            .finally(() => {
+                if (live) setLoading(false);
+            });
+
+        return () => {
+            live = false;
+        };
     }, [profile]);
 
     /* GET /bans/:id refuses anyone but the banned player themselves or an

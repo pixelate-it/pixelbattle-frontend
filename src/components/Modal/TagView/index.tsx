@@ -38,13 +38,27 @@ export function TagView({ tag }: TagViewProps) {
     useEffect(() => {
         if (!(tag instanceof Promise)) return;
 
+        /* Same instance across a tag-to-tag navigation, so the previous
+         * tag's request can still resolve after this one - see ProfileView. */
+        let live = true;
         setLoading(true);
-        tag.then(setResolved)
+        setDisbanded(false);
+
+        tag.then((res) => {
+            if (live) setResolved(res);
+        })
             .catch((error: ErrorResponse) => {
+                if (!live) return;
                 setResolved(null);
                 setDisbanded(error?.code === "TagDisbanded");
             })
-            .finally(() => setLoading(false));
+            .finally(() => {
+                if (live) setLoading(false);
+            });
+
+        return () => {
+            live = false;
+        };
     }, [tag]);
 
     /** Re-reads the tag after a mutation so counts and mode stay honest. */
