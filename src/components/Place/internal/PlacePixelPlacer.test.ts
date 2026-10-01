@@ -58,7 +58,7 @@ describe("placePixel", () => {
 
     beforeEach(() => {
         readyToPlace();
-        vi.spyOn(appWebSocket, "closed", "get").mockReturnValue(false);
+        vi.spyOn(appWebSocket, "ready", "get").mockReturnValue(true);
         vi.spyOn(appWebSocket, "putPixel").mockResolvedValue(undefined);
     });
 
@@ -103,8 +103,8 @@ describe("placePixel", () => {
         expect(placePixel(fakeView(), new Point(0, 0))).toBe("Banned");
     });
 
-    it("rejects with NoConnection when the socket is closed", () => {
-        vi.spyOn(appWebSocket, "closed", "get").mockReturnValue(true);
+    it("rejects with NoConnection when the socket is not ready", () => {
+        vi.spyOn(appWebSocket, "ready", "get").mockReturnValue(false);
 
         expect(placePixel(fakeView(), new Point(0, 0))).toBe("NoConnection");
     });

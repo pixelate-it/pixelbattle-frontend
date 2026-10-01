@@ -402,12 +402,15 @@ export class AppWebSocket {
         point: { x: number; y: number },
         color: AppColor,
     ): Promise<void> {
-        // Not ready to send at all (closed, or PoW not solved yet) - nothing
-        // will ever come back to correlate an ack against, so resolve as a
-        // no-op rather than leaving the caller waiting on a promise that can
-        // never settle.
-        if (this.connection.readyState !== WebSocket.OPEN || !this.isSolved) {
-            return Promise.resolve();
+        /* Not ready to send at all (closed, or PoW not solved yet) - nothing
+         * will ever come back to correlate an ack against. Rejected rather
+         * than resolved: the caller has already drawn the pixel and started
+         * the cooldown, and resolving read as a placement that went through,
+         * so neither was ever undone for a pixel the server never saw. A plain
+         * Error, so the caller treats it as "no answer" and cancels the
+         * cooldown rather than waiting for a server-issued one. */
+        if (!this.ready) {
+            return Promise.reject(new Error("Socket not ready"));
         }
 
         const reqId = this.nextId;
@@ -869,6 +872,19 @@ export class AppWebSocket {
         return (
             this.connection.readyState === WebSocket.CLOSED ||
             this.connection.readyState === WebSocket.CLOSING
+        );
+    }
+
+    /**
+     * Open *and* past the proof-of-work handshake - the only state a
+     * placement can actually be sent in. `closed` alone is false for the
+     * whole of the handshake, which can take a while at a high difficulty.
+     */
+    get ready() {
+        return (
+            !!this.connection &&
+            this.connection.readyState === WebSocket.OPEN &&
+            this.isSolved
         );
     }
 

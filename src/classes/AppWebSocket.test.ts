@@ -813,12 +813,21 @@ describe("AppWebSocket", () => {
         ws.connect();
         const socket = latestSocket();
 
-        await ws.putPixel({ x: 5, y: 1 }, new AppColor("#ff0000"));
+        // Rejected, not resolved: the caller undoes its optimistic draw and
+        // cooldown on a rejection, and nothing was sent to keep them for.
+        await expect(
+            ws.putPixel({ x: 5, y: 1 }, new AppColor("#ff0000")),
+        ).rejects.toBeInstanceOf(Error);
         expect(socket.sent).toHaveLength(0);
+        expect(ws.ready).toBe(false);
 
         socket.open();
-        await ws.putPixel({ x: 5, y: 1 }, new AppColor("#ff0000"));
+        await expect(
+            ws.putPixel({ x: 5, y: 1 }, new AppColor("#ff0000")),
+        ).rejects.toBeInstanceOf(Error);
         expect(socket.sent).toHaveLength(0); // open but PoW not solved yet
+        expect(ws.closed).toBe(false);
+        expect(ws.ready).toBe(false);
 
         vi.mocked(solvePoW).mockResolvedValueOnce("deadbeef");
         socket.receive(JSON.stringify({ challenge: "abc", difficulty: 4 }));

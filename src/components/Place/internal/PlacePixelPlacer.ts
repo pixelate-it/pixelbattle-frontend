@@ -70,7 +70,10 @@ export function placePixel(view: PlaceView, point: Point): Reason | undefined {
         return "Banned";
     }
 
-    if (appWebSocket.closed) {
+    // Not `closed`: a socket still solving its handshake is open but sends
+    // nothing, and a placement there was drawn and charged a cooldown
+    // without ever reaching the server.
+    if (!appWebSocket.ready) {
         return "NoConnection";
     }
 
