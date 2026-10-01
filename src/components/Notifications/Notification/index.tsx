@@ -8,6 +8,12 @@ import styles from "./index.module.css";
 const EXIT_ANIMATION_MS = 200;
 
 /**
+ * The least a resumed countdown is left with, so a card whose time ran down
+ * while it was being read does not vanish the instant the pointer leaves it.
+ */
+const MIN_RESUME_MS = 1000;
+
+/**
  * Resolves the `{{placeholders}}` that are themselves translation keys.
  *
  * Here rather than where the notification was raised, so a value follows the
@@ -53,18 +59,34 @@ export const Notification = ({
     const dismissRef = useRef(dismiss);
     dismissRef.current = dismiss;
 
+    /* What is left of the countdown. A pause stops the clock rather than
+     * resetting it: restarting from the full duration on every resume meant
+     * brushing over a card again and again kept it up indefinitely. */
+    const remainingRef = useRef(notification.duration);
+
+    useEffect(() => {
+        remainingRef.current = notification.duration;
+    }, [notification.duration]);
+
     useEffect(() => {
         // duration <= 0 means "stays until dismissed". Pausing while the user
         // is reading (hover on desktop, press-and-hold on touch) stops a long
         // message vanishing mid-sentence.
         if (notification.duration <= 0 || paused) return;
 
+        const startedAt = Date.now();
         const timer = setTimeout(
             () => dismissRef.current(),
-            notification.duration,
+            remainingRef.current,
         );
 
-        return () => clearTimeout(timer);
+        return () => {
+            clearTimeout(timer);
+            remainingRef.current = Math.max(
+                remainingRef.current - (Date.now() - startedAt),
+                Math.min(MIN_RESUME_MS, notification.duration),
+            );
+        };
     }, [notification.duration, paused]);
 
     return (
