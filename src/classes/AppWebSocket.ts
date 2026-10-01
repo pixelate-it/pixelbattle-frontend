@@ -157,10 +157,25 @@ export class AppWebSocket {
          * network that isn't there yet and then sit dead until a reload. Both
          * of these say "conditions just changed", so treat them as a free
          * attempt rather than waiting out the current delay. */
-        if (typeof window !== "undefined") {
-            window.addEventListener("online", this.wake);
-            document.addEventListener("visibilitychange", this.onVisible);
-        }
+        this.listenForWake();
+    }
+
+    /** Whether the wake-up listeners are currently attached. */
+    private wakeListening = false;
+
+    /**
+     * Idempotent, and called from connect() as well as the constructor:
+     * close() takes the listeners down, and an instance that is connected
+     * again afterwards (bootstrap's cleanup on a remount, then bootstrap
+     * again) otherwise went on without them - so a close that leaves recovery
+     * to the wake-ups (1008, AWAY) left the socket dead until a reload.
+     */
+    private listenForWake() {
+        if (this.wakeListening || typeof window === "undefined") return;
+
+        window.addEventListener("online", this.wake);
+        document.addEventListener("visibilitychange", this.onVisible);
+        this.wakeListening = true;
     }
 
     private wake = () => {
@@ -296,6 +311,7 @@ export class AppWebSocket {
          * deadline closes it a few seconds in, which reads exactly like the
          * server dropping every reconnect. */
         this.clearTimers();
+        this.listenForWake();
 
         bus.emit("socket:status", WebSocketStatus.CONNECTING);
         this.createWebSocket();
@@ -895,6 +911,7 @@ export class AppWebSocket {
             window.removeEventListener("online", this.wake);
             document.removeEventListener("visibilitychange", this.onVisible);
         }
+        this.wakeListening = false;
 
         this.clearTimers();
         if (this.retry) clearTimeout(this.retry);

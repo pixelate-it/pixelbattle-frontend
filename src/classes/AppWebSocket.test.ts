@@ -1013,6 +1013,31 @@ describe("AppWebSocket", () => {
         expect(latestSocket().readyState).not.toBe(FakeWebSocket.CLOSED);
     });
 
+    it("still wakes up after a close() and connect() on the same instance", async () => {
+        const ws = new AppWebSocket();
+        await connectAndSolve(ws);
+        ws.close();
+
+        /* close() takes the wake-up listeners down; this is bootstrap's
+         * cleanup on a remount followed by bootstrap again. A dispatched event
+         * rather than wakeTab(), since the listener being attached at all is
+         * what is under test. */
+        await connectAndSolve(ws);
+        latestSocket().close(1008);
+        await vi.advanceTimersByTimeAsync(config.ws.reconnectMaxDelay);
+
+        /* Read off this instance: every other one built in this file is
+         * still subscribed too, so a growing instance count proves nothing. */
+        const connection = () =>
+            (ws as unknown as { connection: unknown }).connection;
+        const before = connection();
+
+        document.dispatchEvent(new Event("visibilitychange"));
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(connection()).not.toBe(before);
+    });
+
     /* `connection` is only assigned inside connect(), and `<Place>` mounts
      * from its own effect racing bootstrap() - a tap on the canvas before
      * connect() has ever run reached this getter with nothing to read. */
