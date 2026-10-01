@@ -20,7 +20,7 @@ import {
     type ScheduledGame,
 } from "@interfaces";
 import { useTranslation } from "@hooks";
-import { accentColor, dateLocale } from "@utils";
+import { accentColor, dateLocale, draftValue } from "@utils";
 import styles from "./index.module.css";
 
 /* datetime-local speaks local wall-clock time with no zone, so the epoch ms
@@ -43,6 +43,22 @@ function fromLocalInput(value: string): number {
     if (!Number.isFinite(ms)) throw new Error(`invalid date: ${value}`);
 
     return ms;
+}
+
+/** The bounds the canvas fields advertise; the form posts nothing outside them. */
+const MAX_CANVAS_SIDE = 4096;
+const MIN_CANVAS_SIDE = 8;
+const MIN_COOLDOWN_MS = 100;
+const MAX_COOLDOWN_MS = 60_000;
+
+/**
+ * A whole number within bounds, or null. These fields are plain strings and
+ * `Number()` read too much as an answer: a cleared box posted 0, a stray
+ * letter posted NaN - which `JSON.stringify` sends as null - and nothing kept
+ * a value under the max the field advertises.
+ */
+function wholeIn(value: string, min: number, max: number): number | null {
+    return draftValue(value, { min, max, integer: true });
 }
 
 function useStatusLabels(): Record<GameStatus, string> {
@@ -188,11 +204,25 @@ export default function Admin() {
         }
     };
 
+    const notifyInvalidFields = () =>
+        notify({
+            type: "error",
+            title: t("notifications.check_the_fields"),
+            message: t("notifications.check_what_youre_sending"),
+        });
+
     const saveSettings = () =>
         run("settings", async () => {
+            const cooldownMs = wholeIn(
+                cooldown,
+                MIN_COOLDOWN_MS,
+                MAX_COOLDOWN_MS,
+            );
+            if (cooldownMs === null) return notifyInvalidFields();
+
             const updated = await AppFetch.patchGame({
                 name: name.trim(),
-                cooldown: Number(cooldown),
+                cooldown: cooldownMs,
             });
 
             useInfoStore.setState((prev) =>
@@ -216,9 +246,12 @@ export default function Admin() {
 
     const expand = () =>
         run("expand", async () => {
+            if (expandWidth === null || expandHeight === null)
+                return notifyInvalidFields();
+
             const updated = await AppFetch.expandCanvas({
-                width: Number(width),
-                height: Number(height),
+                width: expandWidth,
+                height: expandHeight,
                 anchor,
             });
 
@@ -278,15 +311,48 @@ export default function Admin() {
                 return;
             }
 
+            const seasonCooldown = wholeIn(
+                draftCooldown,
+                MIN_COOLDOWN_MS,
+                MAX_COOLDOWN_MS,
+            );
+            const seasonWidth = wholeIn(
+                draftWidth,
+                MIN_CANVAS_SIDE,
+                MAX_CANVAS_SIDE,
+            );
+            const seasonHeight = wholeIn(
+                draftHeight,
+                MIN_CANVAS_SIDE,
+                MAX_CANVAS_SIDE,
+            );
+            /* Omitted when blank, so the backend's own default of zero is
+             * what a season gets rather than a zero this form invented. */
+            const minX =
+                draftMinX.trim() === ""
+                    ? undefined
+                    : wholeIn(draftMinX, -MAX_CANVAS_SIDE, MAX_CANVAS_SIDE);
+            const minY =
+                draftMinY.trim() === ""
+                    ? undefined
+                    : wholeIn(draftMinY, -MAX_CANVAS_SIDE, MAX_CANVAS_SIDE);
+
+            if (
+                seasonCooldown === null ||
+                seasonWidth === null ||
+                seasonHeight === null ||
+                minX === null ||
+                minY === null
+            )
+                return notifyInvalidFields();
+
             await AppFetch.scheduleGame({
                 name: draftName.trim() || undefined,
-                cooldown: Number(draftCooldown),
-                width: Number(draftWidth),
-                height: Number(draftHeight),
-                /* Omitted when blank, so the backend's own default of zero is
-                 * what a season gets rather than a zero this form invented. */
-                minX: draftMinX === "" ? undefined : Number(draftMinX),
-                minY: draftMinY === "" ? undefined : Number(draftMinY),
+                cooldown: seasonCooldown,
+                width: seasonWidth,
+                height: seasonHeight,
+                minX,
+                minY,
                 startsAt,
                 endsAt,
                 modes: buildModes(manifests, draftModes, draftModeFields),
@@ -466,10 +532,18 @@ export default function Admin() {
 
     const currentWidth = info?.canvas.width ?? 0;
     const currentHeight = info?.canvas.height ?? 0;
-    const growsOnly =
-        Number(width) >= currentWidth && Number(height) >= currentHeight;
+    const expandWidth = wholeIn(width, currentWidth, MAX_CANVAS_SIDE);
+    const expandHeight = wholeIn(height, currentHeight, MAX_CANVAS_SIDE);
+    /* Within bounds on both sides, not just "no smaller": a blank or
+     * unparseable box used to compare as 0 or NaN, and nothing stopped one
+     * past the maximum the field advertises. */
+    const growsOnly = expandWidth !== null && expandHeight !== null;
+    // What the "must be larger" warning is about - not a box left blank.
+    const shrinks =
+        Number(width) < currentWidth || Number(height) < currentHeight;
     const grows =
-        Number(width) > currentWidth || Number(height) > currentHeight;
+        growsOnly &&
+        (expandWidth > currentWidth || expandHeight > currentHeight);
 
     return (
         <div className={styles.page}>
@@ -542,8 +616,8 @@ export default function Admin() {
                                     placeholder="500"
                                     value={cooldown}
                                     onInput={setCooldown}
-                                    min={100}
-                                    max={60000}
+                                    min={MIN_COOLDOWN_MS}
+                                    max={MAX_COOLDOWN_MS}
                                 />
                             </label>
                         </div>
@@ -962,7 +1036,7 @@ export default function Admin() {
                             value={width}
                             onInput={setWidth}
                             min={currentWidth}
-                            max={4096}
+                            max={MAX_CANVAS_SIDE}
                         />
                     </label>
                     <label className={styles.field}>
@@ -973,7 +1047,7 @@ export default function Admin() {
                             value={height}
                             onInput={setHeight}
                             min={currentHeight}
-                            max={4096}
+                            max={MAX_CANVAS_SIDE}
                         />
                     </label>
                     <label className={styles.field}>
@@ -1004,7 +1078,7 @@ export default function Admin() {
                     </label>
                 </div>
 
-                {!growsOnly && (
+                {shrinks && (
                     <p className={styles.error}>
                         {t("notifications.the_new_size_must_be_larger_than_the_current_one")}
                     </p>
@@ -1081,8 +1155,8 @@ export default function Admin() {
                             placeholder="500"
                             value={draftCooldown}
                             onInput={setDraftCooldown}
-                            min={100}
-                            max={60000}
+                            min={MIN_COOLDOWN_MS}
+                            max={MAX_COOLDOWN_MS}
                         />
                     </label>
                     <label className={styles.field}>
@@ -1092,8 +1166,8 @@ export default function Admin() {
                             placeholder="100"
                             value={draftWidth}
                             onInput={setDraftWidth}
-                            min={8}
-                            max={4096}
+                            min={MIN_CANVAS_SIDE}
+                            max={MAX_CANVAS_SIDE}
                         />
                     </label>
                     <label className={styles.field}>
@@ -1103,8 +1177,8 @@ export default function Admin() {
                             placeholder="100"
                             value={draftHeight}
                             onInput={setDraftHeight}
-                            min={8}
-                            max={4096}
+                            min={MIN_CANVAS_SIDE}
+                            max={MAX_CANVAS_SIDE}
                         />
                     </label>
                     {/* The canvas' top-left corner. Left blank the season
@@ -1119,8 +1193,8 @@ export default function Admin() {
                             placeholder="0"
                             value={draftMinX}
                             onInput={setDraftMinX}
-                            min={-4096}
-                            max={4096}
+                            min={-MAX_CANVAS_SIDE}
+                            max={MAX_CANVAS_SIDE}
                         />
                     </label>
                     <label className={styles.field}>
@@ -1130,8 +1204,8 @@ export default function Admin() {
                             placeholder="0"
                             value={draftMinY}
                             onInput={setDraftMinY}
-                            min={-4096}
-                            max={4096}
+                            min={-MAX_CANVAS_SIDE}
+                            max={MAX_CANVAS_SIDE}
                         />
                     </label>
                     <label className={styles.field}>
