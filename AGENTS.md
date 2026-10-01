@@ -30,10 +30,11 @@ There is no lint script configured in `package.json`. Formatting is enforced via
 
 ## Git submodules
 
-Two directories are git submodules — do not hand-edit generated/vendored content in them without understanding the upstream repo:
+Three directories are git submodules — do not hand-edit generated/vendored content in them without understanding the upstream repo:
 
-- `proto/` → `pixelate-it/pixelbattle-protobuf` — source `.proto` files, consumed by `buf generate` (config in `buf.yaml` / `buf.gen.yaml`) to produce `src/proto/**`.
+- `proto/` → `pixelate-it/pixelbattle-protocol` — source `.proto` files, consumed by `buf generate` (config in `buf.yaml` / `buf.gen.yaml`) to produce `src/proto/**`.
 - `shared/` → `pixelate-it/pixelbattle-shared` — shared TS code, imported via the `@shared` alias. Holds `Snowflake` and `BadgesGenerator` (the user-badge bitfield, moved out of the backend so both sides encode/decode it with the same source).
+- `i18n/` → `pixelate-it/pixelbattle-i18n` — the translation catalogs (`i18n/i18n/*.json`), imported via the `@locales` alias. See Internationalization below; a new key is a commit there plus a submodule bump here.
 
 If these directories appear empty, they likely need `git submodule update --init --recursive`.
 
@@ -41,7 +42,7 @@ If these directories appear empty, they likely need `git submodule update --init
 
 ### Path aliases
 
-The codebase uses `@`-prefixed import aliases (defined in both `vite.config.ts` via `@rollup/plugin-alias` and `tsconfig.app.json` — keep both in sync when adding one): `@proto`, `@shared`, `@config`, `@classes`, `@components`, `@hooks`, `@interfaces`, `@pages`, `@stores`, `@utils`, `@utils/*`, `@place-internal`. Always import through these rather than relative paths across top-level directories.
+The codebase uses `@`-prefixed import aliases (defined in both `vite.config.ts` via `@rollup/plugin-alias` and `tsconfig.app.json` — keep both in sync when adding one): `@proto`, `@shared`, `@config`, `@classes`, `@components`, `@hooks`, `@interfaces`, `@pages`, `@stores`, `@utils`, `@utils/*`, `@place-internal`, `@locales`. Always import through these rather than relative paths across top-level directories.
 
 Note: `react` and `react-dom` are aliased to `preact/compat` — this is a Preact app, not React, even though component code looks like React/JSX (`jsxImportSource: preact`).
 
@@ -111,16 +112,16 @@ Both the title and the message are always visible. The message used to be `max-h
 
 The stack carries `--notifications-z` (1000), **above the modal's 999**, and is `position: relative` on desktop purely so that z-index applies. It sat below the modal at first, on the reasoning that a modal should always win — but most of what raises a toast is an action taken inside one, and a refusal to "Join" rendered behind the tag window is a refusal nobody reads.
 
-Copy for a failed API call comes from `ServerNotificationMap` (`src/utils/notificationMap.ts`), keyed by the backend's error code — its class name minus the `Error` suffix. **A code with no entry falls back to "Неизвестная ошибка" over the API's raw English sentence**, which is how a player came to be told "Avatar region too small" under "Unknown error". Adding a backend error means adding it here, and `notificationMap.test.ts` further requires an English entry in `src/locales/en.json` for every string in these maps.
+Copy for a failed API call comes from `ServerNotificationMap` (`src/utils/notificationMap.ts`), keyed by the backend's error code — its class name minus the `Error` suffix. **A code with no entry falls back to "Неизвестная ошибка" over the API's raw English sentence**, which is how a player came to be told "Avatar region too small" under "Unknown error". Adding a backend error means adding it here, and `notificationMap.test.ts` further requires every key in these maps to exist in the English catalog (`@locales/en.json`).
 
 ### Internationalization (i18n)
 
-The app is written in Russian; English is a generated translation layer, not a second source of truth:
+Every user-facing string, Russian included, lives in the **`i18n/` submodule** (`pixelate-it/pixelbattle-i18n`) as a JSON catalog per locale under `i18n/i18n/` (`ru.json`, `en.json`, `bz.json`, …), reached through the `@locales` alias (`vite.config.ts` + `tsconfig.app.json`). Code never holds the text itself: it passes a **dot-namespaced key** to `t()` — `t("admin.invalid_date")`, `t("notifications.check_the_fields")` — and the catalogs nest by namespace (`{ "admin": { "invalid_date": "…" } }`). Each catalog also carries a `$meta` block (`language_name`, `bcp47`, `maintainers`, and on `ru.json` the `aliases` list), which is not a namespace and is skipped by key lookups.
 
-- `src/utils/i18n.ts` — `detectLocale()` picks the initial locale from `navigator.languages`, defaulting speakers of Russian-sphere languages (`ru`, `be`, `uk`) to `"ru"` and everyone else to `"en"`.
-- `src/stores/locale.ts` (`useLocaleStore`, `@stores`) — holds `{ locale, dict }`, persisted (locale only) via zustand's `persist` middleware to `localStorage`. Non-`ru` locales are code-split JSON dictionaries under `src/locales/*.json` (e.g. `en.json`), lazily `import()`-ed only when selected. Also exports `t(key, vars?)`: for `ru` (or before the dict has loaded) it returns `key` unchanged; otherwise it looks up `dict[key] ?? key` and interpolates `{{var}}` placeholders from `vars`. Call sites always pass the Russian source string as the key.
-- `src/hooks/useTranslation.ts` (`@hooks`) — the component-facing API: subscribes to `locale`/`dict` (so components re-render on change) and returns `{ t, locale, setLocale }`. Prefer this hook over importing `t`/`useLocaleStore` directly in components so re-renders stay wired up.
-- Adding UI text: write the Russian string inline as the `t()` key, then add its English translation to `src/locales/en.json`. Adding a new locale means adding it to `SUPPORTED_LOCALES` in `src/utils/i18n.ts`, a JSON dictionary under `src/locales/`, and a loader entry in `src/stores/locale.ts`.
+- `src/utils/i18n.ts` — locale discovery and lookup helpers. `catalogLoaders` comes from `import.meta.glob("@locales/*.json")`, so **every JSON file in the submodule is a supported locale with no code change**, each code-split and loaded only when selected. `SUPPORTED_LOCALES` is derived from it (source locale `ru` first, the rest alphabetical — the order of the settings cycle). `resolveKey()` walks a dotted key through the nested catalog; `flattenKeys()` lists a catalog's keys (used by tests). `detectLocale()` takes the first `navigator.languages` entry that has a catalog, maps the Russian-sphere languages in `RUSSIAN_SPHERE` (`ru`, `be`, `uk`) to `ru` when they have none of their own, and otherwise falls back to `en`. `RUSSIAN_SPHERE` is a copy of `ru.json`'s `$meta.aliases`, kept in sync by `i18n.test.ts` — a static import of `ru.json` would inline the whole catalog into the eager chunk. `registerBcp47()` records each loaded catalog's `$meta.bcp47` for `dateLocale()`.
+- `src/stores/locale.ts` (`useLocaleStore`, `@stores`) — holds `{ locale, catalog }`, persisting only `locale` to `localStorage` (key `locale`). `setLocale()` loads the catalog with retries; a slower load for a locale since replaced is discarded, and a load that fails for good falls back to a catalog actually in hand (the previous one, any loaded one, or `ru`) rather than leaving `t()` serving raw keys. It also exports `t(key, vars?)`: `resolveKey(catalog, key) ?? key`, then `{{var}}` interpolation. **Every locale, `ru` included, goes through the catalog** — before a catalog loads, or for a missing key, `t()` returns the dotted key itself.
+- `src/hooks/useTranslation.ts` (`@hooks`) — the component-facing API: subscribes to `locale`/`catalog` (so components re-render on change) and returns `{ t, locale, setLocale }`. Prefer this hook over importing `t`/`useLocaleStore` directly in components so re-renders stay wired up.
+- Adding UI text: pick a key under the right namespace, add it to the catalogs in the `i18n` repo, and bump the submodule here; then call `t("namespace.key")`. **English (`en.json`) is the i18n repo's canonical key set** — its `check-locales.ts` (`pnpm test` there) fails any catalog whose keys differ from it, so a new key goes into every catalog in the same change. On this side, `notificationMap.test.ts` checks the notification keys against `en.json`. Before adding a key, look for an existing one: notification titles and messages are reused heavily across the app. Adding a locale is just a new JSON file in the i18n repo (with `$meta.maintainers`, `[]` if nobody claims it).
 
 ### Testing
 
