@@ -297,6 +297,17 @@ export const ConnectionNotificationMap: NotificationMap = {
         title: "notifications.authorization_required_s",
         message: "notifications.you_are_not_signed_in_with_discord",
     },
+    /* The server refusing on the season's state while this page still
+     * believes it is running - the end broadcast not arrived yet, or the
+     * canvas not accepting writes for a reason of the server's own (its
+     * recording sealed, say). Without an entry it fell through to "couldn't
+     * place the pixel, try again", and trying again is the one thing that
+     * cannot help. */
+    [ErrorCode.GAME_NOT_RUNNING]: {
+        title: "notifications.the_canvas_isnt_accepting_pixels_s",
+        message:
+            "notifications.the_season_isnt_running_right_now_try_again_later",
+    },
     /* A season running the palette mode. The refusal carries the allowed set
      * and the client resyncs from it, so by the time this is read the bar
      * already shows the right colors - the toast is only there to say that
