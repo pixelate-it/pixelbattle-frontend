@@ -2,7 +2,8 @@ import { useEffect, useState } from "preact/hooks";
 import { Button, Icon, TextField } from "@components";
 import { useInfoStore, useOverlayStore } from "@stores";
 import { useTranslation } from "@hooks";
-import { canvasCorner } from "@utils";
+import { canvasCorner, draftValue, settleDraft } from "@utils";
+import type { NumericBounds } from "@utils";
 import { useUploadImage } from "../useUploadImage";
 import styles from "./index.module.css";
 
@@ -32,17 +33,19 @@ export const OverlayTransform = () => {
         setNextActive(overlays.current + 1 < overlays.overlays.length);
     }, [overlays.current, overlays.overlays.length]);
 
-    function changeCoords(type: "x" | "y", value: string) {
-        const newPosition = overlays.overlays[overlays.current].position;
+    const overlay = overlays.overlays[overlays.current];
 
-        if (value === "") return;
-        newPosition[type] = parseInt(value);
+    function changeCoords(type: "x" | "y", value: number) {
+        const { position } = overlays.overlays[overlays.current];
 
-        overlays.setPosition(newPosition);
-    }
-
-    function changeOpacity(opacity: string) {
-        overlays.setOpacity(parseInt(opacity));
+        overlays.setPosition(
+            position
+                .clone()
+                .set(
+                    type === "x" ? value : position.x,
+                    type === "y" ? value : position.y,
+                ),
+        );
     }
 
     return (
@@ -99,50 +102,109 @@ export const OverlayTransform = () => {
                 <div class={styles.group}>
                     <p class={styles.groupTitle}>{t("overlays.coordinates")}</p>
                     <div class={styles.coordinates}>
-                        <TextField
+                        <NumberField
+                            key={`x-${overlays.current}`}
                             min={corner.x}
                             max={
                                 info.info
                                     ? corner.x + info.info.canvas.width
                                     : undefined
                             }
-                            type="number"
                             placeholder={t("overlays.x_coordinate")}
-                            defaultValue={overlays.overlays[
-                                overlays.current
-                            ].position.x.toString()}
-                            onInput={(input) => changeCoords("x", input)}
+                            value={overlay.position.x}
+                            onCommit={(value) => changeCoords("x", value)}
                         />
-                        <TextField
+                        <NumberField
+                            key={`y-${overlays.current}`}
                             min={corner.y}
                             max={
                                 info.info
                                     ? corner.y + info.info.canvas.height
                                     : undefined
                             }
-                            type="number"
                             placeholder={t("overlays.y_coordinate")}
-                            defaultValue={overlays.overlays[
-                                overlays.current
-                            ].position.y.toString()}
-                            onInput={(input) => changeCoords("y", input)}
+                            value={overlay.position.y}
+                            onCommit={(value) => changeCoords("y", value)}
                         />
                     </div>
                 </div>
                 <div class={styles.group}>
                     <p class={styles.groupTitle}>{t("overlays.opacity")}</p>
-                    <TextField
+                    <NumberField
+                        key={`opacity-${overlays.current}`}
                         min={0}
                         max={100}
-                        type="number"
+                        bounded
                         placeholder={t("overlays.opacity")}
-                        defaultValue={overlays.overlays[
-                            overlays.current
-                        ].opacity.toString()}
-                        onInput={changeOpacity}
+                        value={overlay.opacity}
+                        onCommit={overlays.setOpacity}
                     />
                 </div>
             </div>
         </div>
     );
 };
+
+interface NumberFieldProps {
+    value: number;
+    onCommit: (value: number) => void;
+    placeholder: string;
+    min?: number;
+    max?: number;
+    /**
+     * Whether min/max are enforced, or only offered to the spinner. A stencil
+     * may legitimately hang off the canvas edge, so its coordinates are not;
+     * an opacity outside 0-100 means nothing, so it is.
+     */
+    bounded?: boolean;
+}
+
+/**
+ * A whole-number field showing the store's value until it is typed into.
+ *
+ * These used to be `defaultValue` fields, and a browser stops honouring a
+ * new `defaultValue` once an input has been typed into - so after one edit,
+ * switching stencils left the box showing the previous stencil's number, and
+ * the next keystroke wrote that number onto the new one. A cleared opacity
+ * box also went into the store as `parseInt("")`, NaN, and was persisted.
+ * Keyed by stencil at the call site, so a switch also drops any half-typed
+ * draft.
+ */
+function NumberField({
+    value,
+    onCommit,
+    placeholder,
+    min,
+    max,
+    bounded = false,
+}: NumberFieldProps) {
+    // null while not being edited: render the store, so a drag on the canvas
+    // shows up here too.
+    const [draft, setDraft] = useState<string | null>(null);
+    const bounds: NumericBounds = bounded
+        ? { min, max, integer: true }
+        : { integer: true };
+
+    return (
+        <TextField
+            min={min}
+            max={max}
+            step={1}
+            type="number"
+            placeholder={placeholder}
+            value={draft ?? String(value)}
+            onInput={(input) => {
+                setDraft(input);
+
+                const valid = draftValue(input, bounds);
+                if (valid !== null) onCommit(valid);
+            }}
+            onBlur={(input) => {
+                const settled = settleDraft(input, value, bounds);
+
+                if (settled !== value) onCommit(settled);
+                setDraft(null);
+            }}
+        />
+    );
+}

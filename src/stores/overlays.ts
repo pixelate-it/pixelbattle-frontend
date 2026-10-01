@@ -197,8 +197,14 @@ export const useOverlayStore = create<OverlayState>()(
                 });
             },
             setOpacity: (opacity: number) => {
+                // Persisted, so a NaN here would outlive the reload too.
+                if (!Number.isFinite(opacity)) return;
+
                 const state = get();
-                state.overlays[state.current].opacity = opacity;
+                state.overlays[state.current].opacity = Math.min(
+                    Math.max(Math.round(opacity), 0),
+                    100,
+                );
                 set({ overlays: [...state.overlays] });
             },
             setPosition: (position: Point) => {
