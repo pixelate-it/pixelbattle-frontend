@@ -28,6 +28,9 @@ export interface ProfileState {
     logout: () => Promise<unknown>;
 }
 
+/** Bumped per fetch() (and by logout()); a response for an older one is dropped. */
+let profileFetchSeq = 0;
+
 export const useProfileStore = create<ProfileState>()((set, get) => ({
     user: null,
     isInitialized: false,
@@ -46,13 +49,20 @@ export const useProfileStore = create<ProfileState>()((set, get) => ({
         return role >= UserRole.Moderator;
     },
     fetch: async () => {
-        //const { profile } = get();
-        //if (!profile) return;
+        /* Latest request wins, not latest response. A refresh after a tag
+         * mutation can overtake the bootstrap fetch still in flight, and the
+         * older body landing second put back `tag: null` over the tag the
+         * player had just made. Not dedupeInflight: a refresh asked for
+         * because something changed must not be answered by a request sent
+         * before it did. */
+        const seq = ++profileFetchSeq;
 
         try {
             const user = await AppFetch.profile();
+            if (seq !== profileFetchSeq) return;
             set({ user, isInitialized: true });
         } catch (error: ErrorResponse | unknown) {
+            if (seq !== profileFetchSeq) return;
             set({ isInitialized: true });
         }
     },
@@ -62,6 +72,8 @@ export const useProfileStore = create<ProfileState>()((set, get) => ({
         try {
             await AppFetch.logout();
         } finally {
+            // A profile fetch still out would otherwise sign the user back in.
+            profileFetchSeq++;
             set({ user: null });
         }
     },

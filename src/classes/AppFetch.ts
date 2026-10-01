@@ -486,6 +486,14 @@ export class AppFetch {
     /** The armed self-refresh, or null when none is. */
     private static refreshTimer: ReturnType<typeof setTimeout> | null = null;
 
+    /**
+     * Bumped by every forgetExpiry(). A refresh already on the wire when the
+     * session ended - a logout racing the self-refresh timer - would
+     * otherwise land afterwards and arm the timer again for a session that
+     * is over.
+     */
+    private static expiryEpoch = 0;
+
     public static refreshToken(): Promise<void> {
         if (AppFetch.refreshInFlight) return AppFetch.refreshInFlight;
 
@@ -553,6 +561,7 @@ export class AppFetch {
      */
     public static forgetExpiry() {
         AppFetch.expiresAt = 0;
+        AppFetch.expiryEpoch++;
 
         if (AppFetch.refreshTimer) clearTimeout(AppFetch.refreshTimer);
         AppFetch.refreshTimer = null;
@@ -672,6 +681,7 @@ export class AppFetch {
     }
 
     private static async doRefreshToken(): Promise<void> {
+        const epoch = AppFetch.expiryEpoch;
         const response = await AppFetch.baseFetch({
             url: "/auth/refresh",
             method: "POST",
@@ -679,6 +689,9 @@ export class AppFetch {
         });
 
         if (response.ok) {
+            // The session ended while this was out; its expiry is not ours.
+            if (epoch !== AppFetch.expiryEpoch) return;
+
             AppFetch.lastRefreshAt = Date.now();
             await AppFetch.readExpiry(response);
 
