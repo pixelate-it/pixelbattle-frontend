@@ -73,6 +73,28 @@ describe("usePaletteStore", () => {
         ).toBe(false);
     });
 
+    it("removeColor leaves the selection alone when another swatch goes", () => {
+        const { colors } = usePaletteStore.getState();
+        usePaletteStore.getState().setCurrentColor(colors[1]);
+
+        usePaletteStore.getState().removeColor(colors[0]);
+
+        expect(usePaletteStore.getState().selected.equals(colors[1])).toBe(
+            true,
+        );
+    });
+
+    it("removeColor moves the selection off a removed selected swatch", () => {
+        const { colors } = usePaletteStore.getState();
+        usePaletteStore.getState().setCurrentColor(colors[0]);
+
+        usePaletteStore.getState().removeColor(colors[0]);
+
+        const after = usePaletteStore.getState();
+        expect(after.selected.equals(colors[0])).toBe(false);
+        expect(after.selected.equals(after.colors.at(-1)!)).toBe(true);
+    });
+
     it("reset restores the default palette", () => {
         usePaletteStore.getState().addAndSelect(new AppColor("#123456"));
         usePaletteStore.getState().reset();

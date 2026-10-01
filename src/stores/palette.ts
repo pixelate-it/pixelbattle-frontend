@@ -65,7 +65,11 @@ export const usePaletteStore = create<PaletteState>()(
                     const filteredColors = state.colors.filter(
                         (c) => !c.equals(color),
                     );
-                    const newSelected = filteredColors.at(-1) || state.selected;
+                    // Only a removed selection needs replacing; removing
+                    // some other swatch leaves the player's choice alone.
+                    const newSelected = state.selected.equals(color)
+                        ? (filteredColors.at(-1) ?? state.selected)
+                        : state.selected;
 
                     return {
                         colors: filteredColors,
