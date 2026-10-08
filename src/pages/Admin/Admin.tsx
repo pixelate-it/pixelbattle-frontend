@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { Button, Notifications, TextField } from "@components";
+import { Button, Checkbox, Notifications, TextField } from "@components";
 import {
     buildModes,
     ModeFields,
@@ -50,6 +50,8 @@ const MAX_CANVAS_SIDE = 4096;
 const MIN_CANVAS_SIDE = 8;
 const MIN_COOLDOWN_MS = 100;
 const MAX_COOLDOWN_MS = 60_000;
+/** How far in the past a start may be - the backend's `routes/past.ts`. */
+const PAST_START_SLACK_MS = 60_000;
 
 /**
  * A whole number within bounds, or null. These fields are plain strings and
@@ -95,6 +97,18 @@ export default function Admin() {
     /* How long to run the modes being switched on, in hours. Blank leaves them
        on indefinitely - see AppFetch.enableMode. */
     const [trialHours, setTrialHours] = useState("");
+    /* Lets a mode change resize the live canvas. Off by default, as the server
+       has it: a mode that would cut the canvas the moment it starts is
+       refused unless this is said in so many words. */
+    const [allowResize, setAllowResize] = useState(false);
+    /* Read once per action and cleared, so ticking it covers the action it
+     * was ticked for. Left standing, a later switch-on or settings save of
+     * an off-ladder mode went through with "resize": true as well, cutting
+     * the art with nobody having agreed to that one. */
+    const takeResizeConsent = () => {
+        setAllowResize(false);
+        return allowResize;
+    };
     /* The running mode whose settings are open for editing, and the text in
        its boxes. One at a time: two half-edited forms is two ways to lose an
        edit by clicking the wrong Save. */
@@ -311,6 +325,21 @@ export default function Admin() {
                 return;
             }
 
+            /* The server refuses a start more than a minute gone - a due game
+             * is started by the next tick and ends the running season. Said
+             * here, by name: the default is an hour after the page opened, so
+             * a page left open that long submits a date that looks fine and
+             * got back only "check the dates". */
+            if (startsAt < Date.now() - PAST_START_SLACK_MS) {
+                notify({
+                    type: "error",
+                    title: t("admin.invalid_date"),
+                    message: t("admin.the_start_is_already_in_the_past"),
+                });
+
+                return;
+            }
+
             const seasonCooldown = wholeIn(
                 draftCooldown,
                 MIN_COOLDOWN_MS,
@@ -399,7 +428,9 @@ export default function Admin() {
 
             notify({
                 type: "success",
-                title: reverted ? t("modes.mode_reverted") : t("admin.mode_stopped"),
+                title: reverted
+                    ? t("modes.mode_reverted")
+                    : t("admin.mode_stopped"),
                 message: reverted
                     ? t("modes.pixels_put_back") + reverted
                     : released
@@ -419,7 +450,12 @@ export default function Admin() {
      */
     const startMode = (id: string, config?: Record<string, unknown>) =>
         run(`mode:${id}`, async () => {
-            const updated = await AppFetch.enableMode(id, config);
+            const updated = await AppFetch.enableMode(
+                id,
+                config,
+                undefined,
+                takeResizeConsent(),
+            );
 
             useInfoStore.setState((prev) =>
                 prev.info
@@ -458,6 +494,7 @@ export default function Admin() {
                 id,
                 config,
                 left && left > 0 ? left : undefined,
+                takeResizeConsent(),
             );
 
             useInfoStore.setState((prev) =>
@@ -489,18 +526,40 @@ export default function Admin() {
                     ? Math.round(hours * 3_600_000)
                     : undefined;
 
-            for (const mode of requested) {
-                const updated = await AppFetch.enableMode(
-                    mode.id,
-                    mode.config,
-                    trialMs,
-                );
+            // One consent for the batch, which is one action.
+            const resize = takeResizeConsent();
+            const applied: string[] = [];
 
-                useInfoStore.setState((prev) =>
-                    prev.info
-                        ? { info: { ...prev.info, modes: updated.modes ?? [] } }
-                        : prev,
+            try {
+                for (const mode of requested) {
+                    const updated = await AppFetch.enableMode(
+                        mode.id,
+                        mode.config,
+                        trialMs,
+                        resize,
+                    );
+                    applied.push(mode.id);
+
+                    useInfoStore.setState((prev) =>
+                        prev.info
+                            ? {
+                                  info: {
+                                      ...prev.info,
+                                      modes: updated.modes ?? [],
+                                  },
+                              }
+                            : prev,
+                    );
+                }
+            } catch (err) {
+                /* The ones before the failure are on. Left in the picker they
+                 * read as still to do, and a second click sent them again -
+                 * re-handing a running mode the canvas and, for a trial,
+                 * restarting its clock. */
+                setLiveModes((prev) =>
+                    prev.filter((id) => !applied.includes(id)),
                 );
+                throw err;
             }
 
             setLiveModes([]);
@@ -511,15 +570,23 @@ export default function Admin() {
                 type: "success",
                 title: t("admin.modes_switched_on"),
                 message: trialMs
-                    ? t("admin.they_switch_themselves_off_in_hours_h", { hours })
+                    ? t("admin.they_switch_themselves_off_in_hours_h", {
+                          hours,
+                      })
                     : t("admin.they_pick_the_canvas_up_as_it_stands"),
             });
         });
 
     const cancelGame = (game: ScheduledGame) =>
         run(`cancel:${game.id}`, async () => {
-            await AppFetch.cancelGame(game.id);
-            loadSchedule();
+            /* Reloaded either way. A refusal (409) usually means the game
+             * moved on - it is starting, or already has - and the row as
+             * listed is then exactly what is out of date. */
+            try {
+                await AppFetch.cancelGame(game.id);
+            } finally {
+                loadSchedule();
+            }
         });
 
     const formatDate = (ms: number) =>
@@ -563,48 +630,687 @@ export default function Admin() {
             </header>
 
             {isAdmin && (
-            <>
-            <section className={styles.card}>
-                <h2 className={styles.subtitle}>{t("admin.current_game")}</h2>
+                <>
+                    <section className={styles.card}>
+                        <h2 className={styles.subtitle}>
+                            {t("admin.current_game")}
+                        </h2>
 
-                {info ? (
-                    <>
-                        <dl className={styles.facts}>
-                            <div className={styles.fact}>
-                                <dt>{t("admin.status")}</dt>
-                                <dd>{statusLabels[info.status]}</dd>
-                            </div>
-                            <div className={styles.fact}>
-                                <dt>{t("admin.canvas")}</dt>
-                                <dd>
-                                    {info.canvas.width}x{info.canvas.height}
-                                </dd>
-                            </div>
-                            <div className={styles.fact}>
-                                <dt>{t("common.online")}</dt>
-                                <dd>{info.online}</dd>
-                            </div>
-                            <div className={styles.fact}>
-                                <dt>{t("admin.starts")}</dt>
-                                <dd>{formatDate(info.startsAt)}</dd>
-                            </div>
-                            <div className={styles.fact}>
-                                <dt>{t("admin.ends")}</dt>
-                                <dd>
-                                    {info.endsAt
-                                        ? formatDate(info.endsAt)
-                                        : t("admin.not_set")}
-                                </dd>
-                            </div>
-                        </dl>
+                        {info ? (
+                            <>
+                                <dl className={styles.facts}>
+                                    <div className={styles.fact}>
+                                        <dt>{t("admin.status")}</dt>
+                                        <dd>{statusLabels[info.status]}</dd>
+                                    </div>
+                                    <div className={styles.fact}>
+                                        <dt>{t("admin.canvas")}</dt>
+                                        <dd>
+                                            {info.canvas.width}x
+                                            {info.canvas.height}
+                                        </dd>
+                                    </div>
+                                    <div className={styles.fact}>
+                                        <dt>{t("common.online")}</dt>
+                                        <dd>{info.online}</dd>
+                                    </div>
+                                    <div className={styles.fact}>
+                                        <dt>{t("admin.starts")}</dt>
+                                        <dd>{formatDate(info.startsAt)}</dd>
+                                    </div>
+                                    <div className={styles.fact}>
+                                        <dt>{t("admin.ends")}</dt>
+                                        <dd>
+                                            {info.endsAt
+                                                ? formatDate(info.endsAt)
+                                                : t("admin.not_set")}
+                                        </dd>
+                                    </div>
+                                </dl>
+
+                                <div className={styles.fields}>
+                                    <label className={styles.field}>
+                                        <span>{t("common.name")}</span>
+                                        <TextField
+                                            placeholder={t("common.name")}
+                                            value={name}
+                                            onInput={setName}
+                                            min={1}
+                                            max={32}
+                                        />
+                                    </label>
+                                    <label className={styles.field}>
+                                        <span>{t("admin.cooldown_ms")}</span>
+                                        <TextField
+                                            type="number"
+                                            placeholder="500"
+                                            value={cooldown}
+                                            onInput={setCooldown}
+                                            min={MIN_COOLDOWN_MS}
+                                            max={MAX_COOLDOWN_MS}
+                                        />
+                                    </label>
+                                </div>
+
+                                <div className={styles.actions}>
+                                    <Button
+                                        onClick={saveSettings}
+                                        disabled={pending !== null}
+                                    >
+                                        {pending === "settings"
+                                            ? t("admin.saving")
+                                            : t("common.save")}
+                                    </Button>
+                                    {info.status === GameStatus.Running && (
+                                        <Button
+                                            type="danger"
+                                            onClick={endNow}
+                                            disabled={pending !== null}
+                                        >
+                                            {t("admin.end_the_game")}
+                                        </Button>
+                                    )}
+                                </div>
+
+                                {info.status === GameStatus.Running && (
+                                    <>
+                                        <h3 className={styles.subtitle}>
+                                            {t("modes.season_modes")}
+                                        </h3>
+                                        <p className={styles.muted}>
+                                            {t(
+                                                "admin.freeze_is_a_pause_the_pixels_stay_the_modes_own_so",
+                                            )}
+                                        </p>
+
+                                        {/* Applies to switching on, saving settings
+                                    and adding modes alike - all three go
+                                    through the one endpoint that checks it. */}
+                                        <Checkbox
+                                            name="modes-allow-resize"
+                                            syncValue={allowResize}
+                                            onChange={setAllowResize}
+                                        >
+                                            {t(
+                                                "admin.allow_modes_to_resize_the_canvas",
+                                            )}
+                                        </Checkbox>
+
+                                        {!info.modes?.length && (
+                                            <p className={styles.muted}>
+                                                {t(
+                                                    "admin.this_season_is_running_without_modes",
+                                                )}
+                                            </p>
+                                        )}
+
+                                        <ul className={styles.list}>
+                                            {(info.modes ?? []).map((mode) => {
+                                                const manifest = manifests.find(
+                                                    (entry) =>
+                                                        entry.id === mode.id,
+                                                );
+                                                const stopped =
+                                                    !!mode.disabledAt;
+
+                                                return (
+                                                    <li
+                                                        key={mode.id}
+                                                        className={styles.item}
+                                                    >
+                                                        <div
+                                                            className={
+                                                                styles.itemInfo
+                                                            }
+                                                        >
+                                                            <strong
+                                                                style={{
+                                                                    color:
+                                                                        accentColor(
+                                                                            manifest?.accent,
+                                                                        ) ??
+                                                                        undefined,
+                                                                }}
+                                                            >
+                                                                {manifest
+                                                                    ? t(
+                                                                          manifest.name,
+                                                                      )
+                                                                    : mode.id}
+                                                            </strong>
+                                                            <span
+                                                                className={
+                                                                    styles.muted
+                                                                }
+                                                            >
+                                                                {stopped
+                                                                    ? t(
+                                                                          "admin.stopped",
+                                                                      )
+                                                                    : t(
+                                                                          "admin.running_2",
+                                                                      )}
+                                                                {/* A trial switches
+                                                            itself off, so the
+                                                            deadline is the
+                                                            only place it is
+                                                            written down. */}
+                                                                {!stopped &&
+                                                                    mode.trialUntil &&
+                                                                    ` · ${t("common.until")} ${new Date(
+                                                                        mode.trialUntil,
+                                                                    ).toLocaleString(
+                                                                        dateLocaleStr,
+                                                                    )}`}
+                                                            </span>
+                                                        </div>
+
+                                                        {stopped &&
+                                                            info.status ===
+                                                                GameStatus.Running && (
+                                                                <div
+                                                                    className={
+                                                                        styles.actions
+                                                                    }
+                                                                >
+                                                                    <Button
+                                                                        onClick={() =>
+                                                                            startMode(
+                                                                                mode.id,
+                                                                            )
+                                                                        }
+                                                                        disabled={
+                                                                            pending !==
+                                                                            null
+                                                                        }
+                                                                    >
+                                                                        {t(
+                                                                            "admin.switch_on",
+                                                                        )}
+                                                                    </Button>
+                                                                </div>
+                                                            )}
+
+                                                        {!stopped &&
+                                                            info.status ===
+                                                                GameStatus.Running && (
+                                                                <div
+                                                                    className={
+                                                                        styles.actions
+                                                                    }
+                                                                >
+                                                                    <Button
+                                                                        onClick={() =>
+                                                                            stopMode(
+                                                                                mode.id,
+                                                                                "release",
+                                                                            )
+                                                                        }
+                                                                        disabled={
+                                                                            pending !==
+                                                                            null
+                                                                        }
+                                                                    >
+                                                                        {t(
+                                                                            "admin.release",
+                                                                        )}
+                                                                    </Button>
+                                                                    <Button
+                                                                        type="danger"
+                                                                        onClick={() =>
+                                                                            stopMode(
+                                                                                mode.id,
+                                                                                "freeze",
+                                                                            )
+                                                                        }
+                                                                        disabled={
+                                                                            pending !==
+                                                                            null
+                                                                        }
+                                                                    >
+                                                                        {t(
+                                                                            "admin.freeze",
+                                                                        )}
+                                                                    </Button>
+                                                                    {/* The only way
+                                                                back for art a
+                                                                mode painted
+                                                                over, and it
+                                                                only reaches as
+                                                                far as
+                                                                ROLLBACK_MAX_HOURS. */}
+                                                                    <Button
+                                                                        type="danger"
+                                                                        onClick={() =>
+                                                                            stopMode(
+                                                                                mode.id,
+                                                                                "revert",
+                                                                            )
+                                                                        }
+                                                                        disabled={
+                                                                            pending !==
+                                                                            null
+                                                                        }
+                                                                    >
+                                                                        {t(
+                                                                            "admin.revert",
+                                                                        )}
+                                                                    </Button>
+                                                                    {manifest && (
+                                                                        <Button
+                                                                            onClick={() => {
+                                                                                /* Seeded from what the
+                                                                           season is actually
+                                                                           running under - an
+                                                                           editor that opens
+                                                                           blank saves as
+                                                                           "reset everything". */
+                                                                                const open =
+                                                                                    editing ===
+                                                                                    mode.id;
+
+                                                                                setEditing(
+                                                                                    open
+                                                                                        ? null
+                                                                                        : mode.id,
+                                                                                );
+                                                                                if (
+                                                                                    !open
+                                                                                )
+                                                                                    setEditDraft(
+                                                                                        seedDraft(
+                                                                                            manifest,
+                                                                                            mode.config,
+                                                                                        ),
+                                                                                    );
+                                                                            }}
+                                                                            disabled={
+                                                                                pending !==
+                                                                                null
+                                                                            }
+                                                                        >
+                                                                            {editing ===
+                                                                            mode.id
+                                                                                ? t(
+                                                                                      "common.cancel",
+                                                                                  )
+                                                                                : t(
+                                                                                      "admin.configure",
+                                                                                  )}
+                                                                        </Button>
+                                                                    )}
+                                                                </div>
+                                                            )}
+
+                                                        {manifest &&
+                                                            editing ===
+                                                                mode.id && (
+                                                                <div
+                                                                    className={
+                                                                        styles.itemEditor
+                                                                    }
+                                                                >
+                                                                    <p
+                                                                        className={
+                                                                            styles.muted
+                                                                        }
+                                                                    >
+                                                                        {t(
+                                                                            "admin.the_mode_picks_the_canvas_up_as_it_stands_now_unde",
+                                                                        )}
+                                                                    </p>
+                                                                    <ModeFields
+                                                                        manifest={
+                                                                            manifest
+                                                                        }
+                                                                        draft={
+                                                                            editDraft
+                                                                        }
+                                                                        disabled={
+                                                                            pending !==
+                                                                            null
+                                                                        }
+                                                                        onField={(
+                                                                            field,
+                                                                            value,
+                                                                        ) =>
+                                                                            setEditDraft(
+                                                                                (
+                                                                                    prev,
+                                                                                ) => ({
+                                                                                    ...prev,
+                                                                                    [field]:
+                                                                                        value,
+                                                                                }),
+                                                                            )
+                                                                        }
+                                                                    />
+                                                                    <div
+                                                                        className={
+                                                                            styles.actions
+                                                                        }
+                                                                    >
+                                                                        <Button
+                                                                            onClick={() =>
+                                                                                saveMode(
+                                                                                    mode.id,
+                                                                                    buildModes(
+                                                                                        [
+                                                                                            manifest,
+                                                                                        ],
+                                                                                        [
+                                                                                            mode.id,
+                                                                                        ],
+                                                                                        {
+                                                                                            [mode.id]:
+                                                                                                editDraft,
+                                                                                        },
+                                                                                    )[0]!
+                                                                                        .config,
+                                                                                )
+                                                                            }
+                                                                            disabled={
+                                                                                pending !==
+                                                                                null
+                                                                            }
+                                                                        >
+                                                                            {pending ===
+                                                                            `mode:${mode.id}`
+                                                                                ? t(
+                                                                                      "admin.saving",
+                                                                                  )
+                                                                                : t(
+                                                                                      "admin.save_settings",
+                                                                                  )}
+                                                                        </Button>
+                                                                    </div>
+                                                                </div>
+                                                            )}
+                                                    </li>
+                                                );
+                                            })}
+                                        </ul>
+
+                                        {(() => {
+                                            const available = manifests.filter(
+                                                (manifest) =>
+                                                    !info.modes?.some(
+                                                        (mode) =>
+                                                            mode.id ===
+                                                            manifest.id,
+                                                    ),
+                                            );
+
+                                            if (!available.length) return null;
+
+                                            return (
+                                                <>
+                                                    <h3
+                                                        className={
+                                                            styles.subtitle
+                                                        }
+                                                    >
+                                                        {t(
+                                                            "admin.switch_a_mode_on",
+                                                        )}
+                                                    </h3>
+                                                    <p className={styles.muted}>
+                                                        {t(
+                                                            "admin.the_mode_picks_the_canvas_up_as_it_stands_exactly",
+                                                        )}
+                                                    </p>
+
+                                                    <ModePicker
+                                                        manifests={available}
+                                                        selected={liveModes}
+                                                        draft={liveModeFields}
+                                                        disabled={
+                                                            pending !== null
+                                                        }
+                                                        onToggle={(id, on) =>
+                                                            setLiveModes(
+                                                                (prev) =>
+                                                                    on
+                                                                        ? [
+                                                                              ...prev,
+                                                                              id,
+                                                                          ]
+                                                                        : prev.filter(
+                                                                              (
+                                                                                  entry,
+                                                                              ) =>
+                                                                                  entry !==
+                                                                                  id,
+                                                                          ),
+                                                            )
+                                                        }
+                                                        onField={(
+                                                            id,
+                                                            field,
+                                                            value,
+                                                        ) =>
+                                                            setLiveModeFields(
+                                                                (prev) => ({
+                                                                    ...prev,
+                                                                    [id]: {
+                                                                        ...prev[
+                                                                            id
+                                                                        ],
+                                                                        [field]:
+                                                                            value,
+                                                                    },
+                                                                }),
+                                                            )
+                                                        }
+                                                    />
+
+                                                    <div
+                                                        className={
+                                                            styles.fields
+                                                        }
+                                                    >
+                                                        <label
+                                                            className={
+                                                                styles.field
+                                                            }
+                                                        >
+                                                            <span>
+                                                                {t(
+                                                                    "admin.trial_window_hours_blank_indefinite",
+                                                                )}
+                                                            </span>
+                                                            <TextField
+                                                                type="number"
+                                                                placeholder="2"
+                                                                value={
+                                                                    trialHours
+                                                                }
+                                                                onInput={
+                                                                    setTrialHours
+                                                                }
+                                                                min={0.02}
+                                                                max={168}
+                                                            />
+                                                        </label>
+                                                    </div>
+
+                                                    <div
+                                                        className={
+                                                            styles.actions
+                                                        }
+                                                    >
+                                                        <Button
+                                                            onClick={addModes}
+                                                            disabled={
+                                                                pending !==
+                                                                    null ||
+                                                                !liveModes.length
+                                                            }
+                                                        >
+                                                            {pending ===
+                                                            "modes:add"
+                                                                ? t(
+                                                                      "admin.switching_on",
+                                                                  )
+                                                                : t(
+                                                                      "admin.switch_on_2",
+                                                                  )}
+                                                        </Button>
+                                                    </div>
+                                                </>
+                                            );
+                                        })()}
+                                    </>
+                                )}
+                            </>
+                        ) : (
+                            <p className={styles.muted}>
+                                {t("common.loading")}
+                            </p>
+                        )}
+                    </section>
+
+                    <section className={styles.card}>
+                        <h2 className={styles.subtitle}>
+                            {t("admin.canvas_expansion")}
+                        </h2>
+                        <p className={styles.muted}>
+                            {t(
+                                "admin.the_canvas_can_only_grow_existing_artwork_stays_wh",
+                            )}
+                        </p>
+
+                        <div className={styles.fields}>
+                            <label className={styles.field}>
+                                <span>{t("admin.width")}</span>
+                                <TextField
+                                    type="number"
+                                    placeholder="100"
+                                    value={width}
+                                    onInput={setWidth}
+                                    min={currentWidth}
+                                    max={MAX_CANVAS_SIDE}
+                                />
+                            </label>
+                            <label className={styles.field}>
+                                <span>{t("admin.height")}</span>
+                                <TextField
+                                    type="number"
+                                    placeholder="100"
+                                    value={height}
+                                    onInput={setHeight}
+                                    min={currentHeight}
+                                    max={MAX_CANVAS_SIDE}
+                                />
+                            </label>
+                            <label className={styles.field}>
+                                <span>{t("admin.anchor")}</span>
+                                <select
+                                    className={styles.select}
+                                    value={anchor}
+                                    onChange={(event) =>
+                                        setAnchor(
+                                            event.currentTarget
+                                                .value as CanvasAnchor,
+                                        )
+                                    }
+                                >
+                                    {CANVAS_ANCHORS.map((value) => (
+                                        <option key={value} value={value}>
+                                            {
+                                                {
+                                                    "top-left":
+                                                        t("admin.top_left"),
+                                                    "top-right":
+                                                        t("admin.top_right"),
+                                                    "bottom-left":
+                                                        t("admin.bottom_left"),
+                                                    "bottom-right":
+                                                        t("admin.bottom_right"),
+                                                    center: t("admin.centered"),
+                                                }[value]
+                                            }
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                        </div>
+
+                        {shrinks && (
+                            <p className={styles.error}>
+                                {t(
+                                    "notifications.the_new_size_must_be_larger_than_the_current_one",
+                                )}
+                            </p>
+                        )}
+
+                        <div className={styles.actions}>
+                            <Button
+                                onClick={expand}
+                                disabled={
+                                    pending !== null ||
+                                    !grows ||
+                                    !growsOnly ||
+                                    info?.status !== GameStatus.Running
+                                }
+                            >
+                                {pending === "expand"
+                                    ? t("admin.expanding")
+                                    : t("admin.expand")}
+                            </Button>
+                        </div>
+                    </section>
+
+                    <section className={styles.card}>
+                        <h2 className={styles.subtitle}>
+                            {t("admin.schedule")}
+                        </h2>
+
+                        {schedule === null ? (
+                            <p className={styles.muted}>
+                                {t("common.loading")}
+                            </p>
+                        ) : schedule.length === 0 ? (
+                            <p className={styles.muted}>
+                                {t("admin.no_scheduled_games")}
+                            </p>
+                        ) : (
+                            <ul className={styles.list}>
+                                {schedule.map((game) => (
+                                    <li key={game.id} className={styles.item}>
+                                        <div className={styles.itemInfo}>
+                                            <strong>{game.name}</strong>
+                                            <span className={styles.muted}>
+                                                {formatDate(game.startsAt)} ·{" "}
+                                                {game.canvas.width}x
+                                                {game.canvas.height} ·{" "}
+                                                {game.cooldown}
+                                                {t("common.ms")}
+                                            </span>
+                                        </div>
+                                        <Button
+                                            type="danger"
+                                            onClick={() => cancelGame(game)}
+                                            disabled={pending !== null}
+                                        >
+                                            {t("admin.cancel")}
+                                        </Button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+
+                        <h3 className={styles.subtitle}>
+                            {t("admin.new_game")}
+                        </h3>
 
                         <div className={styles.fields}>
                             <label className={styles.field}>
                                 <span>{t("common.name")}</span>
                                 <TextField
-                                    placeholder={t("common.name")}
-                                    value={name}
-                                    onInput={setName}
+                                    placeholder={t("admin.season_name")}
+                                    value={draftName}
+                                    onInput={setDraftName}
                                     min={1}
                                     max={32}
                                 />
@@ -614,659 +1320,122 @@ export default function Admin() {
                                 <TextField
                                     type="number"
                                     placeholder="500"
-                                    value={cooldown}
-                                    onInput={setCooldown}
+                                    value={draftCooldown}
+                                    onInput={setDraftCooldown}
                                     min={MIN_COOLDOWN_MS}
                                     max={MAX_COOLDOWN_MS}
                                 />
                             </label>
-                        </div>
-
-                        <div className={styles.actions}>
-                            <Button
-                                onClick={saveSettings}
-                                disabled={pending !== null}
-                            >
-                                {pending === "settings"
-                                    ? t("admin.saving")
-                                    : t("common.save")}
-                            </Button>
-                            {info.status === GameStatus.Running && (
-                                <Button
-                                    type="danger"
-                                    onClick={endNow}
-                                    disabled={pending !== null}
-                                >
-                                    {t("admin.end_the_game")}
-                                </Button>
-                            )}
-                        </div>
-
-                        {info.status === GameStatus.Running && (
-                            <>
-                                <h3 className={styles.subtitle}>
-                                    {t("modes.season_modes")}
-                                </h3>
-                                <p className={styles.muted}>
-                                    {t(
-                                        "admin.freeze_is_a_pause_the_pixels_stay_the_modes_own_so",
-                                    )}
-                                </p>
-
-                                {!info.modes?.length && (
-                                    <p className={styles.muted}>
-                                        {t("admin.this_season_is_running_without_modes")}
-                                    </p>
-                                )}
-
-                                <ul className={styles.list}>
-                                    {(info.modes ?? []).map((mode) => {
-                                        const manifest = manifests.find(
-                                            (entry) => entry.id === mode.id,
-                                        );
-                                        const stopped = !!mode.disabledAt;
-
-                                        return (
-                                            <li
-                                                key={mode.id}
-                                                className={styles.item}
-                                            >
-                                                <div
-                                                    className={styles.itemInfo}
-                                                >
-                                                    <strong
-                                                        style={{
-                                                            color:
-                                                                accentColor(
-                                                                    manifest?.accent,
-                                                                ) ?? undefined,
-                                                        }}
-                                                    >
-                                                        {manifest
-                                                            ? t(manifest.name)
-                                                            : mode.id}
-                                                    </strong>
-                                                    <span
-                                                        className={styles.muted}
-                                                    >
-                                                        {stopped
-                                                            ? t("admin.stopped")
-                                                            : t("admin.running_2")}
-                                                        {/* A trial switches
-                                                            itself off, so the
-                                                            deadline is the
-                                                            only place it is
-                                                            written down. */}
-                                                        {!stopped &&
-                                                            mode.trialUntil &&
-                                                            ` · ${t("common.until")} ${new Date(
-                                                                mode.trialUntil,
-                                                            ).toLocaleString(
-                                                                dateLocaleStr,
-                                                            )}`}
-                                                    </span>
-                                                </div>
-
-                                                {stopped &&
-                                                    info.status ===
-                                                        GameStatus.Running && (
-                                                        <div
-                                                            className={
-                                                                styles.actions
-                                                            }
-                                                        >
-                                                            <Button
-                                                                onClick={() =>
-                                                                    startMode(
-                                                                        mode.id,
-                                                                    )
-                                                                }
-                                                                disabled={
-                                                                    pending !==
-                                                                    null
-                                                                }
-                                                            >
-                                                                {t("admin.switch_on")}
-                                                            </Button>
-                                                        </div>
-                                                    )}
-
-                                                {!stopped &&
-                                                    info.status ===
-                                                        GameStatus.Running && (
-                                                        <div
-                                                            className={
-                                                                styles.actions
-                                                            }
-                                                        >
-                                                            <Button
-                                                                onClick={() =>
-                                                                    stopMode(
-                                                                        mode.id,
-                                                                        "release",
-                                                                    )
-                                                                }
-                                                                disabled={
-                                                                    pending !==
-                                                                    null
-                                                                }
-                                                            >
-                                                                {t("admin.release")}
-                                                            </Button>
-                                                            <Button
-                                                                type="danger"
-                                                                onClick={() =>
-                                                                    stopMode(
-                                                                        mode.id,
-                                                                        "freeze",
-                                                                    )
-                                                                }
-                                                                disabled={
-                                                                    pending !==
-                                                                    null
-                                                                }
-                                                            >
-                                                                {t(
-                                                                    "admin.freeze",
-                                                                )}
-                                                            </Button>
-                                                            {/* The only way
-                                                                back for art a
-                                                                mode painted
-                                                                over, and it
-                                                                only reaches as
-                                                                far as
-                                                                ROLLBACK_MAX_HOURS. */}
-                                                            <Button
-                                                                type="danger"
-                                                                onClick={() =>
-                                                                    stopMode(
-                                                                        mode.id,
-                                                                        "revert",
-                                                                    )
-                                                                }
-                                                                disabled={
-                                                                    pending !==
-                                                                    null
-                                                                }
-                                                            >
-                                                                {t("admin.revert")}
-                                                            </Button>
-                                                            {manifest && (
-                                                                <Button
-                                                                    onClick={() => {
-                                                                        /* Seeded from what the
-                                                                           season is actually
-                                                                           running under - an
-                                                                           editor that opens
-                                                                           blank saves as
-                                                                           "reset everything". */
-                                                                        const open =
-                                                                            editing ===
-                                                                            mode.id;
-
-                                                                        setEditing(
-                                                                            open
-                                                                                ? null
-                                                                                : mode.id,
-                                                                        );
-                                                                        if (
-                                                                            !open
-                                                                        )
-                                                                            setEditDraft(
-                                                                                seedDraft(
-                                                                                    manifest,
-                                                                                    mode.config,
-                                                                                ),
-                                                                            );
-                                                                    }}
-                                                                    disabled={
-                                                                        pending !==
-                                                                        null
-                                                                    }
-                                                                >
-                                                                    {editing ===
-                                                                    mode.id
-                                                                        ? t(
-                                                                              "common.cancel",
-                                                                          )
-                                                                        : t(
-                                                                              "admin.configure",
-                                                                          )}
-                                                                </Button>
-                                                            )}
-                                                        </div>
-                                                    )}
-
-                                                {manifest &&
-                                                    editing === mode.id && (
-                                                        <div
-                                                            className={
-                                                                styles.itemEditor
-                                                            }
-                                                        >
-                                                            <p
-                                                                className={
-                                                                    styles.muted
-                                                                }
-                                                            >
-                                                                {t(
-                                                                    "admin.the_mode_picks_the_canvas_up_as_it_stands_now_unde",
-                                                                )}
-                                                            </p>
-                                                            <ModeFields
-                                                                manifest={
-                                                                    manifest
-                                                                }
-                                                                draft={
-                                                                    editDraft
-                                                                }
-                                                                disabled={
-                                                                    pending !==
-                                                                    null
-                                                                }
-                                                                onField={(
-                                                                    field,
-                                                                    value,
-                                                                ) =>
-                                                                    setEditDraft(
-                                                                        (
-                                                                            prev,
-                                                                        ) => ({
-                                                                            ...prev,
-                                                                            [field]:
-                                                                                value,
-                                                                        }),
-                                                                    )
-                                                                }
-                                                            />
-                                                            <div
-                                                                className={
-                                                                    styles.actions
-                                                                }
-                                                            >
-                                                                <Button
-                                                                    onClick={() =>
-                                                                        saveMode(
-                                                                            mode.id,
-                                                                            buildModes(
-                                                                                [
-                                                                                    manifest,
-                                                                                ],
-                                                                                [
-                                                                                    mode.id,
-                                                                                ],
-                                                                                {
-                                                                                    [mode.id]:
-                                                                                        editDraft,
-                                                                                },
-                                                                            )[0]!
-                                                                                .config,
-                                                                        )
-                                                                    }
-                                                                    disabled={
-                                                                        pending !==
-                                                                        null
-                                                                    }
-                                                                >
-                                                                    {pending ===
-                                                                    `mode:${mode.id}`
-                                                                        ? t(
-                                                                              "admin.saving",
-                                                                          )
-                                                                        : t(
-                                                                              "admin.save_settings",
-                                                                          )}
-                                                                </Button>
-                                                            </div>
-                                                        </div>
-                                                    )}
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-
-                                {(() => {
-                                    const available = manifests.filter(
-                                        (manifest) =>
-                                            !info.modes?.some(
-                                                (mode) =>
-                                                    mode.id === manifest.id,
-                                            ),
-                                    );
-
-                                    if (!available.length) return null;
-
-                                    return (
-                                        <>
-                                            <h3 className={styles.subtitle}>
-                                                {t("admin.switch_a_mode_on")}
-                                            </h3>
-                                            <p className={styles.muted}>
-                                                {t(
-                                                    "admin.the_mode_picks_the_canvas_up_as_it_stands_exactly",
-                                                )}
-                                            </p>
-
-                                            <ModePicker
-                                                manifests={available}
-                                                selected={liveModes}
-                                                draft={liveModeFields}
-                                                disabled={pending !== null}
-                                                onToggle={(id, on) =>
-                                                    setLiveModes((prev) =>
-                                                        on
-                                                            ? [...prev, id]
-                                                            : prev.filter(
-                                                                  (entry) =>
-                                                                      entry !==
-                                                                      id,
-                                                              ),
-                                                    )
-                                                }
-                                                onField={(id, field, value) =>
-                                                    setLiveModeFields(
-                                                        (prev) => ({
-                                                            ...prev,
-                                                            [id]: {
-                                                                ...prev[id],
-                                                                [field]: value,
-                                                            },
-                                                        }),
-                                                    )
-                                                }
-                                            />
-
-                                            <div className={styles.fields}>
-                                                <label className={styles.field}>
-                                                    <span>
-                                                        {t(
-                                                            "admin.trial_window_hours_blank_indefinite",
-                                                        )}
-                                                    </span>
-                                                    <TextField
-                                                        type="number"
-                                                        placeholder="2"
-                                                        value={trialHours}
-                                                        onInput={setTrialHours}
-                                                        min={0.02}
-                                                        max={168}
-                                                    />
-                                                </label>
-                                            </div>
-
-                                            <div className={styles.actions}>
-                                                <Button
-                                                    onClick={addModes}
-                                                    disabled={
-                                                        pending !== null ||
-                                                        !liveModes.length
-                                                    }
-                                                >
-                                                    {pending === "modes:add"
-                                                        ? t("admin.switching_on")
-                                                        : t("admin.switch_on_2")}
-                                                </Button>
-                                            </div>
-                                        </>
-                                    );
-                                })()}
-                            </>
-                        )}
-                    </>
-                ) : (
-                    <p className={styles.muted}>{t("common.loading")}</p>
-                )}
-            </section>
-
-            <section className={styles.card}>
-                <h2 className={styles.subtitle}>{t("admin.canvas_expansion")}</h2>
-                <p className={styles.muted}>
-                    {t(
-                        "admin.the_canvas_can_only_grow_existing_artwork_stays_wh",
-                    )}
-                </p>
-
-                <div className={styles.fields}>
-                    <label className={styles.field}>
-                        <span>{t("admin.width")}</span>
-                        <TextField
-                            type="number"
-                            placeholder="100"
-                            value={width}
-                            onInput={setWidth}
-                            min={currentWidth}
-                            max={MAX_CANVAS_SIDE}
-                        />
-                    </label>
-                    <label className={styles.field}>
-                        <span>{t("admin.height")}</span>
-                        <TextField
-                            type="number"
-                            placeholder="100"
-                            value={height}
-                            onInput={setHeight}
-                            min={currentHeight}
-                            max={MAX_CANVAS_SIDE}
-                        />
-                    </label>
-                    <label className={styles.field}>
-                        <span>{t("admin.anchor")}</span>
-                        <select
-                            className={styles.select}
-                            value={anchor}
-                            onChange={(event) =>
-                                setAnchor(
-                                    event.currentTarget.value as CanvasAnchor,
-                                )
-                            }
-                        >
-                            {CANVAS_ANCHORS.map((value) => (
-                                <option key={value} value={value}>
-                                    {
-                                        {
-                                            "top-left": t("admin.top_left"),
-                                            "top-right": t("admin.top_right"),
-                                            "bottom-left": t("admin.bottom_left"),
-                                            "bottom-right": t("admin.bottom_right"),
-                                            center: t("admin.centered"),
-                                        }[value]
-                                    }
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                </div>
-
-                {shrinks && (
-                    <p className={styles.error}>
-                        {t("notifications.the_new_size_must_be_larger_than_the_current_one")}
-                    </p>
-                )}
-
-                <div className={styles.actions}>
-                    <Button
-                        onClick={expand}
-                        disabled={
-                            pending !== null ||
-                            !grows ||
-                            !growsOnly ||
-                            info?.status !== GameStatus.Running
-                        }
-                    >
-                        {pending === "expand"
-                            ? t("admin.expanding")
-                            : t("admin.expand")}
-                    </Button>
-                </div>
-            </section>
-
-            <section className={styles.card}>
-                <h2 className={styles.subtitle}>{t("admin.schedule")}</h2>
-
-                {schedule === null ? (
-                    <p className={styles.muted}>{t("common.loading")}</p>
-                ) : schedule.length === 0 ? (
-                    <p className={styles.muted}>
-                        {t("admin.no_scheduled_games")}
-                    </p>
-                ) : (
-                    <ul className={styles.list}>
-                        {schedule.map((game) => (
-                            <li key={game.id} className={styles.item}>
-                                <div className={styles.itemInfo}>
-                                    <strong>{game.name}</strong>
-                                    <span className={styles.muted}>
-                                        {formatDate(game.startsAt)} ·{" "}
-                                        {game.canvas.width}x{game.canvas.height}{" "}
-                                        · {game.cooldown}
-                                        {t("common.ms")}
-                                    </span>
-                                </div>
-                                <Button
-                                    type="danger"
-                                    onClick={() => cancelGame(game)}
-                                    disabled={pending !== null}
-                                >
-                                    {t("admin.cancel")}
-                                </Button>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-
-                <h3 className={styles.subtitle}>{t("admin.new_game")}</h3>
-
-                <div className={styles.fields}>
-                    <label className={styles.field}>
-                        <span>{t("common.name")}</span>
-                        <TextField
-                            placeholder={t("admin.season_name")}
-                            value={draftName}
-                            onInput={setDraftName}
-                            min={1}
-                            max={32}
-                        />
-                    </label>
-                    <label className={styles.field}>
-                        <span>{t("admin.cooldown_ms")}</span>
-                        <TextField
-                            type="number"
-                            placeholder="500"
-                            value={draftCooldown}
-                            onInput={setDraftCooldown}
-                            min={MIN_COOLDOWN_MS}
-                            max={MAX_COOLDOWN_MS}
-                        />
-                    </label>
-                    <label className={styles.field}>
-                        <span>{t("admin.width")}</span>
-                        <TextField
-                            type="number"
-                            placeholder="100"
-                            value={draftWidth}
-                            onInput={setDraftWidth}
-                            min={MIN_CANVAS_SIDE}
-                            max={MAX_CANVAS_SIDE}
-                        />
-                    </label>
-                    <label className={styles.field}>
-                        <span>{t("admin.height")}</span>
-                        <TextField
-                            type="number"
-                            placeholder="100"
-                            value={draftHeight}
-                            onInput={setDraftHeight}
-                            min={MIN_CANVAS_SIDE}
-                            max={MAX_CANVAS_SIDE}
-                        />
-                    </label>
-                    {/* The canvas' top-left corner. Left blank the season
+                            <label className={styles.field}>
+                                <span>{t("admin.width")}</span>
+                                <TextField
+                                    type="number"
+                                    placeholder="100"
+                                    value={draftWidth}
+                                    onInput={setDraftWidth}
+                                    min={MIN_CANVAS_SIDE}
+                                    max={MAX_CANVAS_SIDE}
+                                />
+                            </label>
+                            <label className={styles.field}>
+                                <span>{t("admin.height")}</span>
+                                <TextField
+                                    type="number"
+                                    placeholder="100"
+                                    value={draftHeight}
+                                    onInput={setDraftHeight}
+                                    min={MIN_CANVAS_SIDE}
+                                    max={MAX_CANVAS_SIDE}
+                                />
+                            </label>
+                            {/* The canvas' top-left corner. Left blank the season
                         starts on the origin, which is what every season does -
                         this is here so a test season can start somewhere else,
                         because "the corner is at zero" holding almost always
                         is exactly what let a corner bug hide on the client. */}
-                    <label className={styles.field}>
-                        <span>{t("admin.corner_x_optional")}</span>
-                        <TextField
-                            type="number"
-                            placeholder="0"
-                            value={draftMinX}
-                            onInput={setDraftMinX}
-                            min={-MAX_CANVAS_SIDE}
-                            max={MAX_CANVAS_SIDE}
-                        />
-                    </label>
-                    <label className={styles.field}>
-                        <span>{t("admin.corner_y_optional")}</span>
-                        <TextField
-                            type="number"
-                            placeholder="0"
-                            value={draftMinY}
-                            onInput={setDraftMinY}
-                            min={-MAX_CANVAS_SIDE}
-                            max={MAX_CANVAS_SIDE}
-                        />
-                    </label>
-                    <label className={styles.field}>
-                        <span>{t("admin.starts")}</span>
-                        <TextField
-                            type="datetime-local"
-                            placeholder=""
-                            value={draftStart}
-                            onInput={setDraftStart}
-                        />
-                    </label>
-                    <label className={styles.field}>
-                        <span>{t("admin.end_optional")}</span>
-                        <TextField
-                            type="datetime-local"
-                            placeholder=""
-                            value={draftEnd}
-                            onInput={setDraftEnd}
-                        />
-                    </label>
-                </div>
+                            <label className={styles.field}>
+                                <span>{t("admin.corner_x_optional")}</span>
+                                <TextField
+                                    type="number"
+                                    placeholder="0"
+                                    value={draftMinX}
+                                    onInput={setDraftMinX}
+                                    min={-MAX_CANVAS_SIDE}
+                                    max={MAX_CANVAS_SIDE}
+                                />
+                            </label>
+                            <label className={styles.field}>
+                                <span>{t("admin.corner_y_optional")}</span>
+                                <TextField
+                                    type="number"
+                                    placeholder="0"
+                                    value={draftMinY}
+                                    onInput={setDraftMinY}
+                                    min={-MAX_CANVAS_SIDE}
+                                    max={MAX_CANVAS_SIDE}
+                                />
+                            </label>
+                            <label className={styles.field}>
+                                <span>{t("admin.starts")}</span>
+                                <TextField
+                                    type="datetime-local"
+                                    placeholder=""
+                                    value={draftStart}
+                                    onInput={setDraftStart}
+                                />
+                            </label>
+                            <label className={styles.field}>
+                                <span>{t("admin.end_optional")}</span>
+                                <TextField
+                                    type="datetime-local"
+                                    placeholder=""
+                                    value={draftEnd}
+                                    onInput={setDraftEnd}
+                                />
+                            </label>
+                        </div>
 
-                <h3 className={styles.subtitle}>{t("admin.game_modes")}</h3>
-                <p className={styles.muted}>
-                    {t(
-                        "admin.for_the_new_season_a_running_game_can_have_one_swi",
-                    )}
-                </p>
+                        <h3 className={styles.subtitle}>
+                            {t("admin.game_modes")}
+                        </h3>
+                        <p className={styles.muted}>
+                            {t(
+                                "admin.for_the_new_season_a_running_game_can_have_one_swi",
+                            )}
+                        </p>
 
-                <ModePicker
-                    manifests={manifests}
-                    selected={draftModes}
-                    draft={draftModeFields}
-                    disabled={pending !== null}
-                    onToggle={(id, on) =>
-                        setDraftModes((prev) =>
-                            on
-                                ? [...prev, id]
-                                : prev.filter((entry) => entry !== id),
-                        )
-                    }
-                    onField={(id, field, value) =>
-                        setDraftModeFields((prev) => ({
-                            ...prev,
-                            [id]: { ...prev[id], [field]: value },
-                        }))
-                    }
-                />
+                        <ModePicker
+                            manifests={manifests}
+                            selected={draftModes}
+                            draft={draftModeFields}
+                            disabled={pending !== null}
+                            onToggle={(id, on) =>
+                                setDraftModes((prev) =>
+                                    on
+                                        ? [...prev, id]
+                                        : prev.filter((entry) => entry !== id),
+                                )
+                            }
+                            onField={(id, field, value) =>
+                                setDraftModeFields((prev) => ({
+                                    ...prev,
+                                    [id]: { ...prev[id], [field]: value },
+                                }))
+                            }
+                        />
 
-                <div className={styles.actions}>
-                    <Button
-                        onClick={createGame}
-                        disabled={pending !== null || !draftStart}
-                    >
-                        {pending === "create"
-                            ? t("admin.creating")
-                            : t("admin.schedule_2")}
-                    </Button>
-                </div>
-            </section>
-            </>
+                        <div className={styles.actions}>
+                            <Button
+                                onClick={createGame}
+                                disabled={pending !== null || !draftStart}
+                            >
+                                {pending === "create"
+                                    ? t("admin.creating")
+                                    : t("admin.schedule_2")}
+                            </Button>
+                        </div>
+                    </section>
+                </>
             )}
 
             <FlaggedPlayers />
