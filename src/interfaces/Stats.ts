@@ -1,5 +1,6 @@
 import type { UserRole } from "./Profile";
 import type { GameStatus } from "./Info";
+import type { Ban } from "./Ban";
 
 /**
  * Achievement identifiers, as the API sends them.
@@ -128,4 +129,14 @@ export interface RollbackResult {
     /** How many pixels were (or would be) rewritten. */
     pixels: number;
     user: string;
+    /**
+     * Applied only: whether the season's recording was rewritten as well as
+     * the canvas. False means the stats and the heat map still count what was
+     * reverted.
+     */
+    archived?: boolean;
+    /** Applied only: the ban this call issued, when `ban: true` was sent. */
+    ban?: Ban | null;
+    /** Applied only: the live ban that made `ban: true` issue none. */
+    existingBan?: Ban | null;
 }

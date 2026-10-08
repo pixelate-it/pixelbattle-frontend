@@ -154,6 +154,12 @@ export const ServerNotificationMap: NotificationMap = {
         title: "notifications.wrong_game_state_s",
         message: "notifications.this_action_is_unavailable_right_now",
     },
+    /* Switching a mode on would resize the live canvas, and the request did
+     * not agree to it - the admin page's checkbox is the way to. */
+    ModeResizeRequired: {
+        title: "notifications.the_mode_would_resize_the_canvas_s",
+        message: "notifications.tick_allow_modes_to_resize_the_canvas",
+    },
     CanvasShrink: {
         title: "notifications.the_canvas_can_only_grow_s",
         message:
@@ -276,6 +282,46 @@ export const ServerNotificationMap: NotificationMap = {
         title: "notifications.a_ban_duration_is_required_s",
         message:
             "notifications.a_ban_issued_with_a_rollback_cannot_be_permanent",
+    },
+    /* Both retryable: the first is a season change mid-rollback, the second
+     * a recording the replay could not read to its end. */
+    RollbackRecordingChanged: {
+        title: "notifications.the_season_changed_s",
+        message: "notifications.the_rollback_was_not_applied_try_again",
+    },
+    RollbackRecordingDefect: {
+        title: "notifications.the_recording_could_not_be_read_s",
+        message: "notifications.the_rollback_was_not_applied_try_again",
+    },
+
+    // Bans - see src/modules/bans/errors.ts in the backend.
+    AlreadyBanned: {
+        title: "notifications.already_banned_s",
+        message: "notifications.this_player_already_has_a_live_ban",
+    },
+    /* Raised for acting on yourself, on a peer or superior, and for kicking
+     * from a tag you do not run - so nothing more specific than this. */
+    NotAllowed: {
+        title: "notifications.not_enough_privileges_s",
+        message: "notifications.this_action_is_not_available_to_you",
+    },
+    InvalidDate: {
+        title: "notifications.invalid_date_s",
+        message: "notifications.the_end_date_is_already_in_the_past",
+    },
+
+    // Fill - see src/modules/canvas/errors.ts in the backend.
+    Ended: {
+        title: "notifications.wait_for_a_new_game",
+        message: "notifications.the_game_has_ended",
+    },
+    FillOutOfBounds: {
+        title: "notifications.the_area_is_off_the_canvas_s",
+        message: "notifications.select_an_area_inside_the_canvas",
+    },
+    FillTooLarge: {
+        title: "notifications.the_area_is_too_large_s",
+        message: "notifications.select_a_smaller_area",
     },
 };
 

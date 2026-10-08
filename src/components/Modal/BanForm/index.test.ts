@@ -8,12 +8,12 @@ import ruCatalog from "@locales/ru.json";
 
 /* JSX would make this a .tsx, which the suite's `src/**\/*.test.ts` glob does
  * not pick up - so the tree is built with h() instead. */
-function mount() {
+function mount(props: { alreadyBanned?: boolean } = {}) {
     const container = document.createElement("div");
     document.body.appendChild(container);
 
     act(() => {
-        render(h(BanForm, { userId: "42" }), container);
+        render(h(BanForm, { userId: "42", ...props }), container);
     });
 
     return container;
@@ -272,6 +272,78 @@ describe("BanForm", () => {
 
         expect(container.textContent).toContain("Не удалось посчитать");
         expect(container.textContent).not.toContain("Считаем...");
+    });
+
+    it("retries only the rollback once the ban has gone through", async () => {
+        const container = mount();
+
+        toggleRollback(container);
+        await act(async () => {
+            vi.advanceTimersByTime(600);
+        });
+        await settle();
+        rollback.mockClear();
+
+        rollback.mockRejectedValueOnce({ code: "RollbackTooLarge" });
+        click(byText(container, "Забанить и откатить"));
+        await settle();
+
+        expect(ban).toHaveBeenCalledTimes(1);
+        expect(useModalStore.getState().modal).not.toBeNull();
+        expect(container.textContent).toContain("Бан выдан");
+
+        /* A second ban would be refused as AlreadyBanned, and that refusal
+         * is what used to stop the rollback from ever running again. */
+        click(byText(container, "Повторить откат"));
+        await settle();
+
+        expect(ban).toHaveBeenCalledTimes(1);
+        expect(rollback).toHaveBeenCalledTimes(2);
+        expect(useModalStore.getState().modal).toBeNull();
+    });
+
+    it("rolls back without banning when opened for a banned player", async () => {
+        /* The profile of a banned player offers no ban, so this is the only
+         * way to finish a rollback whose ban went through before the modal
+         * was closed. */
+        const container = mount({ alreadyBanned: true });
+
+        expect(container.textContent).not.toContain("Причина");
+        await act(async () => {
+            vi.advanceTimersByTime(600);
+        });
+        await settle();
+        rollback.mockClear();
+
+        click(byText(container, "Откатить"));
+        await settle();
+
+        expect(ban).not.toHaveBeenCalled();
+        expect(rollback).toHaveBeenCalledTimes(1);
+        expect(rollback.mock.calls[0][0]).toMatchObject({
+            apply: true,
+            ban: false,
+        });
+        expect(useModalStore.getState().modal).toBeNull();
+    });
+
+    it("still rolls back when the ban is refused as already issued", async () => {
+        ban.mockRejectedValueOnce({ code: "AlreadyBanned" });
+
+        const container = mount();
+
+        toggleRollback(container);
+        await act(async () => {
+            vi.advanceTimersByTime(600);
+        });
+        await settle();
+        rollback.mockClear();
+
+        click(byText(container, "Забанить и откатить"));
+        await settle();
+
+        expect(rollback).toHaveBeenCalledTimes(1);
+        expect(useModalStore.getState().modal).toBeNull();
     });
 
     it("does not revert anything if the ban itself is refused", async () => {

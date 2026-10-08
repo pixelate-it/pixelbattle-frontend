@@ -177,7 +177,9 @@ export function ProfileView({ profile }: ProfileViewProps) {
                                     copyText(
                                         resolvedProfile.id,
                                         t("profile.copied"),
-                                        t("profile.user_id_copied_to_clipboard"),
+                                        t(
+                                            "profile.user_id_copied_to_clipboard",
+                                        ),
                                     )
                                 }
                             >
@@ -319,7 +321,30 @@ export function ProfileView({ profile }: ProfileViewProps) {
                         {/* Rolling pixels back lives inside the ban form
                             rather than beside it - the two are one decision in
                             practice, and a second destructive button here read
-                            as a separate, unrelated thing to try. */}
+                            as a separate, unrelated thing to try. Once the
+                            player is banned, though, the form is the only way
+                            to finish a rollback that failed after its ban went
+                            through, so it opens here in rollback-only mode. */}
+                        {user &&
+                            resolvedProfile.banned &&
+                            user.id !== resolvedProfile.id &&
+                            user.role >= UserRole.Moderator &&
+                            user.role > resolvedProfile.role && (
+                                <Button
+                                    onClick={() =>
+                                        open(
+                                            "ban.roll_back_their_pixels",
+                                            <BanForm
+                                                userId={resolvedProfile.id}
+                                                alreadyBanned
+                                            />,
+                                        )
+                                    }
+                                    type="danger"
+                                >
+                                    {t("ban.roll_back_their_pixels")}
+                                </Button>
+                            )}
                         {user &&
                             resolvedProfile.banned &&
                             user.id !== resolvedProfile.id &&

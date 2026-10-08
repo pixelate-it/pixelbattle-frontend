@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
-import { useModalStore } from "@stores";
+import { useModalStore, useNotificationsStore } from "@stores";
+import type { ErrorResponse } from "@interfaces";
 import { useTranslation } from "@hooks";
 import { AppFetch } from "@classes";
 import { Button, Checkbox, TextField } from "@components";
@@ -53,6 +54,11 @@ function banDays(custom: string, preset: number | null) {
 
 interface BanFormProps {
     userId: string;
+    /* The player is already banned, so the form only rolls back. Opened from a
+     * banned player's profile, which offers no ban - and a rollback that
+     * failed after its ban went through has to be finishable from there once
+     * the modal was closed. */
+    alreadyBanned?: boolean;
 }
 
 /**
@@ -66,16 +72,23 @@ interface BanFormProps {
  * button. It is the only warning between "revert this vandal" and "erase an
  * afternoon of somebody else's art", so it is never skipped.
  */
-export function BanForm({ userId }: BanFormProps) {
+export function BanForm({ userId, alreadyBanned = false }: BanFormProps) {
     const [reason, setReason] = useState("");
     const [customDays, setCustomDays] = useState("");
     const [selected, setSelected] = useState<number | null>(1);
-    const [rollback, setRollback] = useState(false);
+    const [rollback, setRollback] = useState(alreadyBanned);
     const [hours, setHours] = useState(3);
     const [preview, setPreview] = useState<number | null>(null);
     const [previewFailed, setPreviewFailed] = useState(false);
     const [busy, setBusy] = useState(false);
+    /* The player is banned - opened that way, or the ban went through and
+     * only the rollback failed. A second click then has to retry the rollback
+     * alone: sending the ban again is refused as AlreadyBanned, and that
+     * refusal used to stop the rollback from ever being tried again. */
+    const [banned, setBanned] = useState(alreadyBanned);
+    const [rollbackFailed, setRollbackFailed] = useState(false);
     const { close } = useModalStore();
+    const { addNotification } = useNotificationsStore();
     const { t, locale } = useTranslation();
 
     // Not `days` - the preset map below binds that name to each preset's own
@@ -112,26 +125,51 @@ export function BanForm({ userId }: BanFormProps) {
     }, [rollback, hours, userId]);
 
     const handleSubmit = async () => {
-        if (term === undefined) return;
+        if (!banned && term === undefined) return;
 
-        const until =
-            term !== null ? Date.now() + term * 86_400_000 : undefined;
+        const until = term != null ? Date.now() + term * 86_400_000 : undefined;
 
         setBusy(true);
 
         try {
             // Ban first: it stops the next pixel while the revert is running.
-            await AppFetch.banUser(userId, reason || null, until);
+            if (!banned)
+                await AppFetch.banUser(userId, reason || null, until).catch(
+                    (err: Partial<ErrorResponse>) => {
+                        /* Banned already - by another moderator, or by this
+                         * one on a profile that had not caught up. Not a reason
+                         * to skip the rollback that was asked for; the toast
+                         * has already said who is banned. */
+                        if (err?.code !== "AlreadyBanned" || !rollback)
+                            throw err;
+                    },
+                );
 
             if (rollback) {
                 /* `ban: false` - they are already banned by the call above, and
                  * that one is what allows a permanent term. */
-                await AppFetch.rollbackUser({
+                const result = await AppFetch.rollbackUser({
                     id: userId,
                     hours,
                     apply: true,
                     ban: false,
+                }).catch((err) => {
+                    setBanned(true);
+                    setRollbackFailed(true);
+                    throw err;
                 });
+
+                /* The canvas is repaired but the season's recording still
+                 * holds the reverted pixels, so the stats and the heat map
+                 * keep counting them. Rare, and nothing to retry here - but
+                 * not a clean success either. */
+                if (result.archived === false)
+                    addNotification({
+                        type: "error",
+                        title: "ban.the_archive_was_not_rewritten",
+                        message:
+                            "ban.the_canvas_is_restored_but_the_recording_still_counts",
+                    });
             }
 
             close();
@@ -140,7 +178,7 @@ export function BanForm({ userId }: BanFormProps) {
              * notification. Swallowed rather than left to propagate: an
              * unhandled rejection out of a click handler is invisible to the
              * moderator, and the modal staying open is the signal that
-             * nothing was applied. */
+             * nothing more was applied - `banned` says how far it got. */
         } finally {
             setBusy(false);
         }
@@ -148,6 +186,119 @@ export function BanForm({ userId }: BanFormProps) {
 
     return (
         <div className={styles.wrapper}>
+            {/* A ban's own fields mean nothing once the player is banned. */}
+            {!banned && (
+                <BanFields
+                    reason={reason}
+                    setReason={setReason}
+                    customDays={customDays}
+                    setCustomDays={setCustomDays}
+                    selected={selected}
+                    setSelected={setSelected}
+                    term={term}
+                />
+            )}
+
+            <div className={styles.block}>
+                {/* Opened for a banned player the form only rolls back, so
+                    there is nothing to tick. */}
+                {!alreadyBanned && (
+                    <Checkbox
+                        name="ban-rollback"
+                        syncValue={rollback}
+                        onChange={setRollback}
+                    >
+                        {t("ban.roll_back_their_pixels")}
+                    </Checkbox>
+                )}
+
+                {rollback && (
+                    <>
+                        <div className={styles.presets}>
+                            {ROLLBACK_PRESETS.map((preset) => (
+                                <button
+                                    key={preset.hours}
+                                    className={styles.preset}
+                                    onClick={() => setHours(preset.hours)}
+                                    style={{
+                                        borderColor:
+                                            hours === preset.hours
+                                                ? "var(--danger)"
+                                                : "var(--border)",
+                                        background:
+                                            hours === preset.hours
+                                                ? "var(--danger)"
+                                                : "transparent",
+                                    }}
+                                >
+                                    {t(preset.label)}
+                                </button>
+                            ))}
+                        </div>
+                        <div className={styles.preview}>
+                            {previewFailed
+                                ? t("ban.could_not_count_try_again")
+                                : preview === null
+                                  ? t("ban.counting")
+                                  : preview === 0
+                                    ? t(
+                                          "ban.no_pixels_of_theirs_in_this_period",
+                                      )
+                                    : t("ban.count_px_will_be_rolled_back", {
+                                          count: preview.toLocaleString(
+                                              dateLocale(locale),
+                                          ),
+                                      })}
+                        </div>
+                    </>
+                )}
+            </div>
+
+            {rollbackFailed && (
+                <div className={styles.invalid}>
+                    {t("ban.banned_but_roll_back_failed")}
+                </div>
+            )}
+
+            <Button
+                onClick={handleSubmit}
+                type="danger"
+                disabled={busy || (!banned && term === undefined)}
+            >
+                {rollbackFailed
+                    ? t("ban.retry_roll_back")
+                    : banned
+                      ? t("ban.roll_back")
+                      : rollback
+                        ? t("ban.ban_and_roll_back")
+                        : t("modal.ban")}
+            </Button>
+        </div>
+    );
+}
+
+/** The reason and the term - what only a ban that is still to be issued needs. */
+function BanFields({
+    reason,
+    setReason,
+    customDays,
+    setCustomDays,
+    selected,
+    setSelected,
+    term,
+}: {
+    reason: string;
+    setReason: (value: string) => void;
+    customDays: string;
+    setCustomDays: (value: string) => void;
+    selected: number | null;
+    setSelected: (value: number | null) => void;
+    term: number | null | undefined;
+}) {
+    const { t } = useTranslation();
+
+    return (
+        <>
             <div className={styles.block}>
                 <div>{t("modal.reason")}</div>
                 <TextField
@@ -204,65 +355,6 @@ export function BanForm({ userId }: BanFormProps) {
                     </div>
                 )}
             </div>
-
-            <div className={styles.block}>
-                <Checkbox
-                    name="ban-rollback"
-                    syncValue={rollback}
-                    onChange={setRollback}
-                >
-                    {t("ban.roll_back_their_pixels")}
-                </Checkbox>
-
-                {rollback && (
-                    <>
-                        <div className={styles.presets}>
-                            {ROLLBACK_PRESETS.map((preset) => (
-                                <button
-                                    key={preset.hours}
-                                    className={styles.preset}
-                                    onClick={() => setHours(preset.hours)}
-                                    style={{
-                                        borderColor:
-                                            hours === preset.hours
-                                                ? "var(--danger)"
-                                                : "var(--border)",
-                                        background:
-                                            hours === preset.hours
-                                                ? "var(--danger)"
-                                                : "transparent",
-                                    }}
-                                >
-                                    {t(preset.label)}
-                                </button>
-                            ))}
-                        </div>
-                        <div className={styles.preview}>
-                            {previewFailed
-                                ? t("ban.could_not_count_try_again")
-                                : preview === null
-                                  ? t("ban.counting")
-                                  : preview === 0
-                                    ? t(
-                                          "ban.no_pixels_of_theirs_in_this_period",
-                                      )
-                                    : t("ban.count_px_will_be_rolled_back", {
-                                          count: preview.toLocaleString(
-                                              dateLocale(locale),
-                                          ),
-                                      })}
-                        </div>
-                    </>
-                )}
-            </div>
-
-            <Button
-                onClick={handleSubmit}
-                type="danger"
-                disabled={busy || term === undefined}
-            >
-                {rollback ? t("ban.ban_and_roll_back") : t("modal.ban")}
-            </Button>
-        </div>
+        </>
     );
 }

@@ -185,15 +185,22 @@ export class AppFetch {
      * releasing its pixels - how a combination of modes gets tried on real
      * players without scheduling a season, which would end the one being
      * played. Absent leaves it on, and clears any window it was already under.
+     *
+     * `resize` accepts a mode that would resize the live canvas the moment it
+     * starts (inflation off its own size ladder). Without it the server
+     * refuses such a mode with `InvalidGameState`, since it is the one way a
+     * single request destroys a season's art.
      */
     public static enableMode(
         id: string,
         config?: Record<string, unknown>,
         trialMs?: number,
+        resize?: boolean,
     ): Promise<ScheduledGame> {
         return AppFetch.put<ScheduledGame>(`/game/current/modes/${id}`, {
             config,
             trialMs,
+            resize,
         });
     }
 
@@ -297,11 +304,10 @@ export class AppFetch {
 
     /**
      * Lifetime totals, achievements and season history. Public - anyone can
-     * look up anyone's stats - but `withCredentials` regardless: a
-     * Moderator+ viewer's cookie is what makes the backend include each
-     * season row's `behavior.flags` (see AGENTS.md's bot-detection-signals
-     * note in the backend repo). Anonymous callers still get the same public
-     * response either way; there is simply nothing to send.
+     * look up anyone's stats - but `withCredentials` regardless, for the
+     * `me` alias, which the backend resolves from the cookie. Behaviour
+     * signals are no longer part of this response for anybody; they live in
+     * `flaggedSeason` only.
      */
     public static userStats(id: string): Promise<UserStats> {
         return AppFetch.get<UserStats>(`/stats/users/${id}`, true);
@@ -310,9 +316,10 @@ export class AppFetch {
     /**
      * Every account a season's calibrated bot-detection signals flagged -
      * Academy+, read-only triage rather than a moderation action (see the
-     * backend's `flagged.route.ts`). A running season answers from the
-     * SPRT verdict, an ended one from the same Wilson flags `userStats`
-     * already carries per profile.
+     * backend's `flagged.route.ts`). Live-only: a running season answers
+     * from the SPRT verdict, and any other one with `running: false` and no
+     * entries, since a rollback - the only thing a verdict could lead to -
+     * reaches the running season alone.
      */
     public static flaggedSeason(
         id: string = "current",
