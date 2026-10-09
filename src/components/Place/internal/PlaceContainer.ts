@@ -69,7 +69,7 @@ export class PlaceContainer extends Container {
 
     constructor(
         private viewport: Viewport,
-        private canvasRef: RefObject<HTMLCanvasElement>,
+        private canvasRef: RefObject<HTMLCanvasElement | null>,
     ) {
         super();
         this.place = new PlaceView(canvasRef);

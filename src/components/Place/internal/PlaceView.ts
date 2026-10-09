@@ -41,7 +41,7 @@ export class PlaceView extends Sprite {
     /** Whether the last move put the pointer on a real pixel of the canvas. */
     private inside = false;
 
-    constructor(private canvasRef: RefObject<HTMLCanvasElement>) {
+    constructor(private canvasRef: RefObject<HTMLCanvasElement | null>) {
         super();
 
         this.setup();

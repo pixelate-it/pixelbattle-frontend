@@ -134,7 +134,7 @@ export class PlaceApp {
     };
 
     private constructor(
-        public canvasRef: RefObject<HTMLCanvasElement>,
+        public canvasRef: RefObject<HTMLCanvasElement | null>,
         app: Application,
         viewport: Viewport,
     ) {
@@ -159,7 +159,7 @@ export class PlaceApp {
     }
 
     public static async create(
-        canvasRef: RefObject<HTMLCanvasElement>,
+        canvasRef: RefObject<HTMLCanvasElement | null>,
     ): Promise<PlaceApp | null> {
         /* Before anything reads the canvas' corner. `<Place>` mounts from its
          * own effect and races `bootstrap()`'s fetches, so without this the

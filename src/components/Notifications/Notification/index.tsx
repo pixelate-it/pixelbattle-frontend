@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { useEffectEvent } from "preact/compat";
 import { Icon } from "@components";
 import { useNotificationsStore, type NotificationInfo } from "@stores";
 import { useTranslation } from "@hooks";
@@ -55,9 +56,8 @@ export const Notification = ({
         });
     }, [notification.id, remove]);
 
-    // Holds the latest dismiss without restarting the countdown every render.
-    const dismissRef = useRef(dismiss);
-    dismissRef.current = dismiss;
+    // Reads the latest dismiss without restarting the countdown every render.
+    const onExpire = useEffectEvent(dismiss);
 
     /* What is left of the countdown. A pause stops the clock rather than
      * resetting it: restarting from the full duration on every resume meant
@@ -75,10 +75,7 @@ export const Notification = ({
         if (notification.duration <= 0 || paused) return;
 
         const startedAt = Date.now();
-        const timer = setTimeout(
-            () => dismissRef.current(),
-            remainingRef.current,
-        );
+        const timer = setTimeout(() => onExpire(), remainingRef.current);
 
         return () => {
             clearTimeout(timer);

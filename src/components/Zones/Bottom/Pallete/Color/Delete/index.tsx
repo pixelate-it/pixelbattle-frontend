@@ -9,7 +9,7 @@ export const ColorDelete = () => {
     const palette = usePaletteStore();
     const { t } = useTranslation();
     const [shift, setShift] = useState<boolean>(false);
-    const touchTimerRef = useRef<NodeJS.Timeout>();
+    const touchTimerRef = useRef<NodeJS.Timeout | undefined>(undefined);
     const [disabled, setDisabled] = useState<boolean>(true);
 
     function onKeyEvent(event: KeyboardEvent) {
