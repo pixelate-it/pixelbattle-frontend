@@ -52,4 +52,24 @@ describe("modeStateFromProto", () => {
 
         expect(modeStateFromProto(state)).toEqual({ id: "decay" });
     });
+
+    /* The deadline is in the server's clock and the countdown subtracts this
+       machine's: a clock 90s fast read an outbreak as due 90s early. */
+    it("moves a deadline onto this machine's clock", () => {
+        const now = Date.now();
+        const state = create(ModeStateSchema, {
+            id: "inflation",
+            state: {
+                case: "inflation",
+                value: { side: 8, maxSide: 100, share: 0, shrinkAt: 10_000n }
+            }
+        });
+
+        // The server's clock reads 90s behind ours.
+        const shrinkAt = modeStateFromProto(state, now - 90_000).inflation!
+            .shrinkAt!;
+
+        expect(shrinkAt).toBeGreaterThanOrEqual(10_000 + 90_000 - 50);
+        expect(shrinkAt).toBeLessThanOrEqual(10_000 + 90_000 + 50);
+    });
 });

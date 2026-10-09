@@ -2,12 +2,12 @@ import { Point } from "pixi.js";
 import { useEffect, useState } from "preact/hooks";
 import { AppImage } from "@classes";
 import {
-    useInfoStore,
+    displayedCorner,
     useNotificationsStore,
     useOverlayStore,
     usePlaceStore,
 } from "@stores";
-import { canvasCorner, fromRender, isTypingTarget } from "@utils";
+import { fromRender, isTypingTarget } from "@utils";
 
 export const useUploadImage = () => {
     const [fileInput, setFileInput] = useState<HTMLInputElement>();
@@ -36,10 +36,7 @@ export const useUploadImage = () => {
         /* A fresh stencil lands on the canvas' top-left corner - (0, 0) of
          * the image - but the store keeps positions as pixel coordinates, and
          * on a canvas expanded left or up that corner is not the origin. */
-        const start = fromRender(
-            { x: 0, y: 0 },
-            canvasCorner(useInfoStore.getState().info?.canvas),
-        );
+        const start = fromRender({ x: 0, y: 0 }, displayedCorner());
 
         overlays.addImage(
             decodedImage,

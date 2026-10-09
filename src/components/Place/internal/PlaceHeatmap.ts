@@ -56,11 +56,15 @@ export class PlaceHeatmap extends Sprite {
         this.timer ??= setInterval(() => void this.refresh(), this.intervalMs);
     }
 
+    /** The ETag of the map on screen, so an unchanged one is not redrawn. */
+    private etag: string | null = null;
+
     /** Releases the current texture, leaving nothing drawn. */
     private clear() {
         const previous = this.texture;
 
         this.texture = Texture.EMPTY;
+        this.etag = null;
 
         if (previous && previous !== Texture.EMPTY) previous.destroy(true);
     }
@@ -69,17 +73,21 @@ export class PlaceHeatmap extends Sprite {
         const ticket = ++this.generation;
 
         try {
-            const image = await AppFetch.heatmap();
+            const fetched = await AppFetch.heatmap(this.etag);
 
             // Toggled off, or superseded, while this was in flight.
             if (ticket !== this.generation || !this.visible) return;
 
+            // Unchanged since the last one - nothing to redraw.
+            if (!fetched) return;
+
             const previous = this.texture;
 
             this.texture = Texture.from({
-                resource: image,
+                resource: fetched.image,
                 scaleMode: "nearest",
             });
+            this.etag = fetched.etag;
 
             /* The old texture owns GPU memory nothing references once it is
              * replaced - polling would otherwise leak one per refresh for as

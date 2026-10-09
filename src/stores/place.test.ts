@@ -2,17 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /* The store reaches for the network and for a canvas; neither exists here, and
  * neither is what these tests are about. What is: whether a reload that the
- * server refused leaves the page saying it succeeded.
+ * server refused leaves the page saying it succeeded, and whether a reload
+ * that has to cover a moment waits for a snapshot that does.
  *
- * `/pixels.png` allows three requests per three seconds - a budget ordinary
- * use spends, since the socket refetches on every open and each trip in and
- * out of history refetches too - and a 429 reaches an <img> as a load error. */
-const pixels = vi.fn();
+ * `/pixels.png` is rate limited - a budget ordinary use spends, since the
+ * socket refetches on every subscription and each trip in and out of history
+ * refetches too. */
+const snapshot = vi.fn();
 
 vi.mock("@classes/AppFetch", async (importOriginal) => ({
     ...(await importOriginal<object>()),
     AppFetch: {
-        pixels: (...args: unknown[]) => pixels(...args),
+        snapshot: (...args: unknown[]) => snapshot(...args),
     },
 }));
 
@@ -33,6 +34,12 @@ const { usePlaceStore } = await import("./place");
 
 const frame = { width: 10, height: 10 } as HTMLImageElement;
 
+/** A snapshot response, complete up to `currentAt` (server clock). */
+const taken = (currentAt: number | null = null) => ({
+    image: frame,
+    currentAt,
+});
+
 /** An AppImage stand-in already on screen, so the reload path is taken. */
 function displayed() {
     return {
@@ -46,7 +53,7 @@ function displayed() {
 describe("fetchImage", () => {
     beforeEach(() => {
         vi.useFakeTimers();
-        pixels.mockReset();
+        snapshot.mockReset();
         usePlaceStore.setState({ image: displayed() });
     });
 
@@ -55,32 +62,61 @@ describe("fetchImage", () => {
     });
 
     it("reports the live canvas as shown once it lands", async () => {
-        pixels.mockResolvedValue(frame);
+        snapshot.mockResolvedValue(taken());
 
         await expect(usePlaceStore.getState().fetchImage()).resolves.toBe(true);
     });
 
     it("retries a refused snapshot rather than giving up on the first error", async () => {
-        pixels
+        snapshot
             .mockRejectedValueOnce(new Error("429"))
-            .mockResolvedValueOnce(frame);
+            .mockResolvedValueOnce(taken());
 
         const shown = usePlaceStore.getState().fetchImage();
         await vi.runAllTimersAsync();
 
         expect(await shown).toBe(true);
-        expect(pixels).toHaveBeenCalledTimes(2);
+        expect(snapshot).toHaveBeenCalledTimes(2);
     });
 
     /* The answer leaving time travel needs: false means the canvas is still
      * showing whatever it was showing - the past, under a readout that has
      * already gone back to "Сейчас" - rather than merely something stale. */
     it("answers false when every attempt is refused", async () => {
-        pixels.mockRejectedValue(new Error("429"));
+        snapshot.mockRejectedValue(new Error("429"));
 
         const shown = usePlaceStore.getState().fetchImage();
         await vi.runAllTimersAsync();
 
         expect(await shown).toBe(false);
+    });
+
+    /* A snapshot rendered before the socket subscribed misses whatever was
+     * published in between - in neither it nor the stream. */
+    it("retakes a snapshot older than the moment it has to cover", async () => {
+        snapshot
+            .mockResolvedValueOnce(taken(1_000))
+            .mockResolvedValueOnce(taken(1_500))
+            .mockResolvedValueOnce(taken(2_000));
+
+        const shown = usePlaceStore
+            .getState()
+            .fetchImage({ notBefore: 2_000 });
+        await vi.runAllTimersAsync();
+
+        expect(await shown).toBe(true);
+        expect(snapshot).toHaveBeenCalledTimes(3);
+    });
+
+    it("takes a snapshot that cannot say how current it is at its word", async () => {
+        snapshot.mockResolvedValue(taken(null));
+
+        const shown = usePlaceStore
+            .getState()
+            .fetchImage({ notBefore: 9_000_000 });
+        await vi.runAllTimersAsync();
+
+        expect(await shown).toBe(true);
+        expect(snapshot).toHaveBeenCalledTimes(1);
     });
 });

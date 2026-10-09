@@ -2,8 +2,8 @@ import { create } from "zustand";
 import { Point } from "pixi.js";
 import type { PixelInfo } from "@interfaces";
 import { AppFetch } from "@classes/AppFetch";
-import { canvasCorner, fromRender } from "@utils";
-import { useInfoStore } from "./info";
+import { fromRender } from "@utils";
+import { displayedCorner } from "./timetravel";
 
 export interface CoordinatesState {
     /**
@@ -56,10 +56,7 @@ export const useCoordinatesStore = create<CoordinatesState>((set, get) => ({
 
         try {
             const pixelInfo = await AppFetch.getPixel(
-                fromRender(
-                    coordinates,
-                    canvasCorner(useInfoStore.getState().info?.canvas),
-                ),
+                fromRender(coordinates, displayedCorner()),
             );
 
             if (isStale(get, coordinates)) return;

@@ -185,6 +185,86 @@ describe("socket:batch (moderator rollback)", () => {
     });
 });
 
+describe("socket:fill", () => {
+    afterEach(() => {
+        usePlaceStore.setState({ image: null });
+        useInfoStore.setState({ info: null });
+    });
+
+    /* The server paints `x < endX`; `fillRect` takes an inclusive corner.
+     * Passed through raw, every client painted a column and a row more than
+     * the server had. */
+    it("reads the wire's end as exclusive", () => {
+        const image = fakeImage(100, 50);
+        install(image, image.size, { x: -4, y: -4 });
+
+        bus.emit("socket:fill", {
+            startX: -4,
+            startY: -4,
+            endX: 6,
+            endY: 6,
+            color: 0xff0000,
+        });
+
+        const [start, end] = image.fillRect.mock.calls[0] as unknown as [
+            Point,
+            Point,
+        ];
+        expect([start.x, start.y]).toEqual([0, 0]);
+        // (6 - 1) - (-4): the last pixel painted, as an image position.
+        expect([end.x, end.y]).toEqual([9, 9]);
+    });
+});
+
+describe("a resync in flight", () => {
+    afterEach(() => {
+        usePlaceStore.setState({ image: null });
+        useInfoStore.setState({ info: null });
+    });
+
+    /* Held back, not dropped: the snapshot the resync brings back is the
+     * server's last render, and a pixel published after it was in neither. */
+    it("replays the writes it held back once the new image lands", async () => {
+        const before = fakeImage(100, 50);
+        const after = fakeImage(200, 50);
+        install(before);
+
+        let land!: () => void;
+        usePlaceStore.setState({
+            fetchImage: vi.fn(
+                () =>
+                    new Promise<boolean>((resolve) => {
+                        land = () => {
+                            usePlaceStore.setState({
+                                image: after as unknown as AppImage,
+                            });
+                            resolve(true);
+                        };
+                    }),
+            ),
+        });
+
+        bus.emit("socket:state", {
+            canvas: { width: 200, height: 50, minX: 0, minY: 0 },
+            status: GameStatus.Running,
+            serverNow: 1_000,
+        });
+        bus.emit("socket:pixel", { x: 150, y: 3, color: 0x00ff00 });
+
+        expect(before.setPixelPending).not.toHaveBeenCalled();
+
+        land();
+        await vi.waitFor(() =>
+            expect(after.setPixelPending).toHaveBeenCalledTimes(1),
+        );
+
+        const [point] = after.setPixelPending.mock.calls[0] as unknown as [
+            Point,
+        ];
+        expect([point.x, point.y]).toEqual([150, 3]);
+    });
+});
+
 describe("socket:user", () => {
     beforeEach(() => {
         vi.useFakeTimers();

@@ -6,11 +6,13 @@ import {
 } from "pixi.js";
 import {
     OverlayViewMode,
+    displayedCorner,
     useInfoStore,
     useOverlayStore,
+    useTimeTravelStore,
     type OverlayState,
 } from "@stores";
-import { canvasCorner, fromRender, toRender } from "@utils";
+import { fromRender, toRender } from "@utils";
 import type { Viewport } from "pixi-viewport";
 import {
     applyViewportLock,
@@ -178,7 +180,7 @@ export class PlaceOverlay extends Container {
 
     /** The canvas' corner, for the two conversions below. */
     private corner() {
-        return canvasCorner(useInfoStore.getState().info?.canvas);
+        return displayedCorner();
     }
 
     private onPointerMove(ev: FederatedPointerEvent) {
@@ -386,17 +388,19 @@ export class PlaceOverlay extends Container {
          * store, so without this the stencil would keep drawing at the old
          * render position until something unrelated happened to nudge the
          * store - i.e. the exact failure this whole change is about, just
-         * deferred. */
-        const unsubInfo = useInfoStore.subscribe((state, previous) => {
-            /* Routed through canvasCorner() rather than compared raw, same as
-             * corner() above: it treats a missing minX/minY as 0, which a raw
-             * comparison does not - so before info has ever loaded, undefined
-             * read against a real 0 looked like a corner change that never
-             * happened. */
-            const before = canvasCorner(previous.info?.canvas);
-            const after = canvasCorner(state.info?.canvas);
+         * deferred. A time-travel frame drawn from its own corner moves it
+         * the same way, which is why this watches both stores.
+         *
+         * Compared through displayedCorner() rather than raw: it treats a
+         * missing minX/minY as 0, which a raw comparison does not - so before
+         * info has ever loaded, undefined read against a real 0 looked like a
+         * corner change that never happened. */
+        let before = displayedCorner();
+        const onCorner = () => {
+            const after = displayedCorner();
 
             if (before.x === after.x && before.y === after.y) return;
+            before = after;
 
             /* A resize landing mid-drag would otherwise snap `this.position`
              * back to the stencil's last *committed* position (the drag's own
@@ -416,11 +420,14 @@ export class PlaceOverlay extends Container {
             if (this.editMode && this.dragging) return;
 
             this.update(useOverlayStore.getState());
-        });
+        };
+        const unsubInfo = useInfoStore.subscribe(onCorner);
+        const unsubTimeTravel = useTimeTravelStore.subscribe(onCorner);
 
         this.unsubscribe = () => {
             unsubOverlays();
             unsubInfo();
+            unsubTimeTravel();
         };
     }
 

@@ -8,11 +8,15 @@
  *
  * Cleared by identity when the run settles, success or failure: a call that
  * has already been replaced must not null out its successor's slot.
+ *
+ * `pending()` is for the callers that cannot simply join: one that needs an
+ * answer newer than a run already out (a forced refetch, a snapshot that has
+ * to cover a moment) waits that run out and starts its own.
  */
 export function dedupeInflight<T>() {
     let inflight: Promise<T> | null = null;
 
-    return (factory: () => Promise<T>): Promise<T> => {
+    const join = (factory: () => Promise<T>): Promise<T> => {
         if (inflight) return inflight;
 
         const run = factory().finally(() => {
@@ -22,4 +26,6 @@ export function dedupeInflight<T>() {
         inflight = run;
         return run;
     };
+
+    return Object.assign(join, { pending: () => inflight !== null });
 }

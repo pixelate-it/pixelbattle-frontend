@@ -206,20 +206,61 @@ describe("AppWebSocket", () => {
         expect(socket.readyState).toBe(FakeWebSocket.CLOSED);
     });
 
-    it("emits ACTIVE and triggers a place image refetch once the native socket opens", async () => {
+    it("emits ACTIVE once the native socket opens", async () => {
         const ws = new AppWebSocket();
         const statuses: WebSocketStatus[] = [];
         bus.on("socket:status", (s) => statuses.push(s));
 
         await connectAndSolve(ws);
-        // onOpen dynamically imports @stores/place (see its own comment for
-        // why), which resolves a tick later than the handshake's own
-        // microtask flushes above - fake timers are active in this suite, so
-        // the flush has to go through vitest's clock rather than a real one.
-        await vi.advanceTimersByTimeAsync(0);
 
         expect(statuses).toContain(WebSocketStatus.ACTIVE);
-        expect(usePlaceStore.getState().fetchImage).toHaveBeenCalled();
+    });
+
+    /* The snapshot is synced against the subscription, not the open: one taken
+     * before the handshake predates it, and what was published in between was
+     * in neither it nor the stream. */
+    it("announces the subscription once, on the first state after solving", async () => {
+        const ws = new AppWebSocket();
+        const subscribed: { serverNow: number }[] = [];
+        bus.on("socket:subscribed", (s) => subscribed.push(s));
+
+        const socket = await connectAndSolve(ws);
+        expect(subscribed).toHaveLength(0);
+
+        const state = serverEnvelope({ case: "state", value: { online: 1 } });
+        socket.receive(state);
+        socket.receive(state);
+
+        expect(subscribed).toHaveLength(1);
+        expect(typeof subscribed[0]!.serverNow).toBe("number");
+    });
+
+    it("reconnects on TRY_AGAIN, which is not a strike", async () => {
+        const ws = new AppWebSocket();
+        await connectAndSolve(ws);
+        const first = latestSocket();
+
+        first.close(SocketCloseCode.TRY_AGAIN);
+        await vi.advanceTimersByTimeAsync(config.ws.reconnectMaxDelay);
+
+        expect(latestSocket()).not.toBe(first);
+    });
+
+    it("leaves a PoW that ran out of time to the server's TRY_AGAIN", async () => {
+        const ws = new AppWebSocket();
+        vi.mocked(solvePoW).mockRejectedValueOnce(
+            new Error("pow: gave up before the server's handshake window"),
+        );
+
+        ws.connect();
+        const socket = latestSocket();
+        socket.open();
+        socket.receive(JSON.stringify({ challenge: "abc", difficulty: 5 }));
+        await Promise.resolve();
+        await Promise.resolve();
+
+        // Not CLIENT_POW_FAILED, which this client would never retry.
+        expect(socket.readyState).not.toBe(FakeWebSocket.CLOSED);
     });
 
     it("decodes server 'state' messages onto the bus", async () => {
@@ -532,7 +573,7 @@ describe("AppWebSocket", () => {
         expect(ws.closed).toBe(true);
     });
 
-    it("does not reconnect on a normal (1000) close", async () => {
+    it("does not reconnect when another tab takes the session over", async () => {
         const ws = new AppWebSocket();
         const socket = await connectAndSolve(ws);
         const errors: (WebSocketError | null)[] = [];
@@ -543,6 +584,19 @@ describe("AppWebSocket", () => {
 
         expect(errors).toEqual([WebSocketError.DUPLICATE]);
         expect(FakeWebSocket.instances).toHaveLength(1);
+    });
+
+    /* 1000 and 1001 are what an edge or a restarting server close with; a
+     * duplicate session has a code of its own now, so neither may strand
+     * the tab. */
+    it.each([1000, 1001])("reconnects on a plain %i close", async (code) => {
+        const ws = new AppWebSocket();
+        const socket = await connectAndSolve(ws);
+
+        socket.close(code);
+        await vi.advanceTimersByTimeAsync(config.ws.reconnectMaxDelay);
+
+        expect(latestSocket()).not.toBe(socket);
     });
 
     it("raises a notice that does not expire when another tab takes the session over", async () => {
@@ -752,12 +806,13 @@ describe("AppWebSocket", () => {
         const ws = new AppWebSocket();
         await connectAndSolve(ws);
 
-        /* A 1008 collected while the tab was frozen is a handshake the main
-         * thread never got to answer inside the server's window, not a client
-         * doing anything wrong - and the loop deliberately does not retry that
-         * code, which is how a backgrounded tab comes back to a socket that is
-         * dead for a reason no longer true. */
-        latestSocket().close(1008);
+        /* A lockout that did not say how long it has left is one the loop
+         * cannot time a retry to, so it leaves it to the wake-ups - which is
+         * how a backgrounded tab comes back to a socket that is dead for a
+         * reason no longer true. (1008 and then 1001 used to be the example;
+         * the first now means only a breach, and the second is retried by
+         * the loop itself.) */
+        latestSocket().close(SocketCloseCode.LOCKED_OUT);
         await vi.advanceTimersByTimeAsync(config.ws.reconnectMaxDelay);
 
         const before = FakeWebSocket.instances.length;
@@ -1023,7 +1078,7 @@ describe("AppWebSocket", () => {
          * rather than wakeTab(), since the listener being attached at all is
          * what is under test. */
         await connectAndSolve(ws);
-        latestSocket().close(1008);
+        latestSocket().close(SocketCloseCode.LOCKED_OUT);
         await vi.advanceTimersByTimeAsync(config.ws.reconnectMaxDelay);
 
         /* Read off this instance: every other one built in this file is

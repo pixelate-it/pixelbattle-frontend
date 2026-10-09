@@ -12,6 +12,8 @@ import {
 } from "@utils";
 import { bus } from "@utils/events";
 import { solvePoW } from "@utils/pow";
+import { isPowTimeout } from "@utils/pow/timeout";
+import { noteServerTime } from "@utils/serverClock";
 import { config } from "@config";
 import type { NotificationVar } from "@stores/notifications";
 import { useCooldownStore } from "@stores/cooldown";
@@ -25,6 +27,13 @@ interface PendingAck {
     timeout: ReturnType<typeof setTimeout>;
 }
 
+/* How long a connection has to have lasted for a `TRY_AGAIN` to start its
+ * backoff over rather than continue it. */
+const TRY_AGAIN_RECOVERED_MS = 60_000;
+
+/* The most a reconnect after a routine rotation (`SERVICE_RESTART`) waits. */
+const ROTATION_RECONNECT_JITTER_MS = 500;
+
 /* Closes that must not be retried just because the tab came back into focus.
  *
  * Every one of these costs the address an anti-bot strike on the backend, and
@@ -34,14 +43,17 @@ interface PendingAck {
  * every tab and browser on it included, for an escalating stretch of minutes.
  * A tab switch is not a reason to spend one.
  *
- * 1008 is deliberately absent: the server spends it mostly on a proof-of-work
- * the frozen tab never got to answer in time, which is exactly the close worth
- * retrying on wake and is not a strike. */
+ * 1008 belongs here now that it means only a breach (a wrong nonce, a flood
+ * from this one socket). It used to be absent because the server also spent it
+ * on a proof-of-work the frozen tab never got to answer in time; that, and
+ * every other refusal that is not a strike, closes with `TRY_AGAIN` - which
+ * assumes a backend that sends it, so the two ship together. */
 const NO_RETRY_ON_WAKE = new Set<number>([
     SocketCloseCode.DUPLICATE_SESSION,
     SocketCloseCode.CLIENT_POW_FAILED,
     1003,
     1007,
+    1008,
 ]);
 
 /**
@@ -78,6 +90,22 @@ export class AppWebSocket {
     private retry: ReturnType<typeof setTimeout> | null = null;
     private attempts = 0;
     private isSolved = false;
+    /**
+     * Solved, and the server's first message not seen yet.
+     *
+     * That first message is the full `GameState` the server sends from
+     * `register()`, in the same turn as it subscribes the socket to the
+     * canvas topic - so its timestamp is the moment from which every
+     * placement reaches this client. The snapshot is synced against that
+     * moment rather than fetched when the socket opens: one fetched at the
+     * open, before the handshake, was missing whatever was published until
+     * the subscription, and nothing ever brought it back.
+     */
+    private awaitingSubscription = false;
+    /** When the current connection solved its handshake, or 0. */
+    private solvedAt = 0;
+    /** `TRY_AGAIN` closes in a row - see that case in `onClose`. */
+    private tryAgainStreak = 0;
     private rtt = new RttTracker();
     private pending: Map<number, PendingAck> = new Map();
     /**
@@ -168,7 +196,7 @@ export class AppWebSocket {
      * close() takes the listeners down, and an instance that is connected
      * again afterwards (bootstrap's cleanup on a remount, then bootstrap
      * again) otherwise went on without them - so a close that leaves recovery
-     * to the wake-ups (1008, AWAY) left the socket dead until a reload.
+     * to the wake-ups (AWAY) left the socket dead until a reload.
      */
     private listenForWake() {
         if (this.wakeListening || typeof window === "undefined") return;
@@ -292,6 +320,12 @@ export class AppWebSocket {
         this.destroyed = false;
         this.connecting = false;
         this.isSolved = false;
+        this.awaitingSubscription = false;
+        /* Per connection: a `TRY_AGAIN` asks whether *the one that closed*
+         * lasted, and a refusal before any solve must not be read against a
+         * solve from a connection long gone - that reset the streak on every
+         * retry, and the backoff never grew. */
+        this.solvedAt = 0;
         this.reauthorized = false;
         this.rtt.reset();
         /* Nothing outstanding can be answered by the socket about to be
@@ -535,6 +569,8 @@ export class AppWebSocket {
                 socket.send(JSON.stringify({ nonce }));
 
                 this.isSolved = true;
+                this.awaitingSubscription = true;
+                this.solvedAt = Date.now();
                 /* Cleared here rather than in onOpen: a socket that opens and
                  * then dies during the handshake has not recovered anything,
                  * and counting it as a success turns a bounded backoff into an
@@ -548,6 +584,14 @@ export class AppWebSocket {
                  * never retries, and a strike against the address on the
                  * backend) on a connection that was already being taken down. */
                 if (this.destroyed || pow?.signal.aborted) return;
+
+                /* Out of time is not a failure to close on: the server's
+                 * window started before ours did, so it is closing this
+                 * socket with `TRY_AGAIN` - which is retried - at about this
+                 * moment anyway. `CLIENT_POW_FAILED` is never retried, and a
+                 * slow phone at a high difficulty used to land here and stay
+                 * dead until it was reloaded. */
+                if (isPowTimeout(err)) return;
 
                 if (socket === this.connection)
                     socket.close(SocketCloseCode.CLIENT_POW_FAILED);
@@ -569,6 +613,8 @@ export class AppWebSocket {
     private onServerMessage(event: MessageEvent) {
         const envelope = fromBinary(EnvelopeSchema, new Uint8Array(event.data));
         const payload = envelope.payload;
+
+        noteServerTime(Number(envelope.timestamp));
 
         if (payload.case === "server") {
             const op = payload.value.op;
@@ -594,8 +640,20 @@ export class AppWebSocket {
                 bus.emit("socket:state", {
                     ...state,
                     status: gameStatusFromProto(status),
-                    modes: modes.map(modeStateFromProto),
+                    modes: modes.map((mode) =>
+                        modeStateFromProto(mode, Number(envelope.timestamp)),
+                    ),
+                    serverNow: Number(envelope.timestamp),
                 });
+
+                /* After the state, not before: a resync it starts itself has
+                 * to see the new window first. See `awaitingSubscription`. */
+                if (this.awaitingSubscription) {
+                    this.awaitingSubscription = false;
+                    bus.emit("socket:subscribed", {
+                        serverNow: Number(envelope.timestamp),
+                    });
+                }
             }
 
             if (op.case === "user") {
@@ -671,6 +729,14 @@ export class AppWebSocket {
                 return;
             }
 
+            /* The ban this page did not know about - issued while the socket
+             * was down, so `UserState.banned` never reached it. The profile is
+             * re-read for the ban itself (its id, its end), which is what
+             * every other "you are banned" surface reads, and what stops the
+             * placer from sending the next click at all. */
+            if (code === ErrorCode.USER_BANNED)
+                void useProfileStore.getState().fetch();
+
             /* Falls back rather than staying silent: a code this build has no
              * copy for is either a newer server's or the generic one it sends
              * when a handler failed outright, and both end with the pixel
@@ -710,22 +776,21 @@ export class AppWebSocket {
                     .setPaletteColors([...payload.value.details.value.colors]);
             }
 
+            if (payload.value.details.case === "bounds") {
+                /* Likewise the window that refused us: a resize this page
+                 * missed is taken from here, through the same path a
+                 * broadcast takes, instead of leaving the player clicking
+                 * against edges that are no longer there. */
+                const { width, height, minX, minY } =
+                    payload.value.details.value;
+                bus.emit("info:canvas", { width, height, minX, minY });
+            }
+
             this.settlePending(envelope.correlationId, payload.value);
         }
     }
 
-    /**
-     * `@stores/place` is imported dynamically here, unlike this file's other
-     * four store imports - it alone drags in `@place-internal`
-     * (`stores/place.ts` needs `PlaceContainer`), whose own tree of
-     * components imports the whole `@stores` *barrel*, `stores/keyboard.ts`
-     * included. A static import here would make evaluating `@classes` (which
-     * this file is a member of) reach back into `@stores` through that path
-     * regardless of how many of the more direct edges get converted to leaf
-     * imports. Deferred to when the socket actually opens, well after the
-     * initial module graph has settled either way.
-     */
-    private async onOpen(socket: WebSocket) {
+    private onOpen(socket: WebSocket) {
         /* The same check onMessage/onClose/onError make, and the one handler
          * that was missing it. An orphaned socket that opens after being
          * superseded would otherwise report the app as connected off a
@@ -737,9 +802,12 @@ export class AppWebSocket {
          * be the reason one has to exist. */
         if (socket !== this.connection) return;
 
+        /* No snapshot fetch here any more: one taken before the handshake
+         * predates the subscription, and what was published in between was
+         * in neither it nor the stream. It is taken once the server's first
+         * message says the socket is subscribed - see `awaitingSubscription`
+         * and `socket:subscribed`. */
         bus.emit("socket:status", WebSocketStatus.ACTIVE);
-        const { usePlaceStore } = await import("@stores/place");
-        usePlaceStore.getState().fetchImage();
     }
 
     private onError(event: Event) {
@@ -769,6 +837,7 @@ export class AppWebSocket {
          * that replaces it. */
         this.clearTimers();
         this.isSolved = false;
+        this.awaitingSubscription = false;
         this.declined = event.code;
 
         // Every branch below reports the same terminal status regardless of
@@ -792,7 +861,15 @@ export class AppWebSocket {
                 });
                 return;
             case 1001:
+                // "Going away" - an edge or a server restarting, not the
+                // player. It used to stop here for good, which is what a
+                // deploy or a tunnel recycling a connection looked like.
+                // (When it is this page unloading, nothing is left to run
+                // the retry.) A plain 1000 falls to the default branch for
+                // the same reason, now that a duplicate session has a code
+                // of its own.
                 bus.emit("socket:error", WebSocketError.AWAY);
+                this.reconnect();
                 return;
             // Server-side protocol rejections (unacceptable data, malformed
             // payload, policy violation). Every one of these also costs a
@@ -806,6 +883,33 @@ export class AppWebSocket {
             case 1008:
                 bus.emit("socket:error", WebSocketError.PROTOCOL);
                 return;
+            case SocketCloseCode.TRY_AGAIN: {
+                // Refused for something that is not this client's doing - a
+                // proof of work that ran out of time, a crowd behind the same
+                // address, a slow backend - and not a strike. These used to
+                // arrive as 1008 and stop this tab for good.
+                //
+                // Backed off on a streak of its own rather than `attempts`,
+                // which a solved handshake resets: the address-wide limit and
+                // the backlog close sockets that *did* solve, so `attempts`
+                // read 1 every time and a tab behind a busy NAT came back
+                // every 2.5s for ever. Jittered, so a crowd closed together
+                // does not return together. A connection that lasted counts
+                // as recovered.
+                const lasted =
+                    this.solvedAt > 0 &&
+                    Date.now() - this.solvedAt > TRY_AGAIN_RECOVERED_MS;
+                this.tryAgainStreak = lasted ? 1 : this.tryAgainStreak + 1;
+
+                const backoff = Math.min(
+                    config.ws.reconnect * 2 ** (this.tryAgainStreak - 1),
+                    config.ws.reconnectMaxDelay,
+                );
+
+                bus.emit("socket:error", WebSocketError.CONNECTION);
+                this.reconnect(backoff * (0.5 + Math.random() * 0.5));
+                return;
+            }
             case 1011:
                 // A server-side internal error, not a protocol breach this
                 // client committed - there is no strike to avoid repeating,
@@ -819,9 +923,13 @@ export class AppWebSocket {
                 // Routine session-lifetime rotation (see the backend's
                 // websocket plugin). Expected and harmless, not a
                 // connection problem, so no CONNECTION/error status for the
-                // user to see - just reconnect.
+                // user to see - just reconnect. At once rather than after the
+                // 2.5s backoff base: every second down is a second of live
+                // pixels this client does not see, and the server already
+                // spreads rotations out, so a fraction of a second of jitter
+                // is all the spacing this needs.
                 bus.emit("socket:error", WebSocketError.NORMALLY);
-                this.reconnect();
+                this.reconnect(Math.random() * ROTATION_RECONNECT_JITTER_MS);
                 return;
             case SocketCloseCode.CLIENT_ACK_TIMEOUT:
                 bus.emit("socket:error", WebSocketError.CONNECTION);

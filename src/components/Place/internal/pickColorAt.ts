@@ -4,9 +4,9 @@ import {
     OverlayViewMode,
     useOverlayStore,
     usePlaceStore,
-    useInfoStore,
+    displayedCorner,
 } from "@stores";
-import { canvasCorner, toRender } from "@utils";
+import { toRender } from "@utils";
 
 export function pickColorAt(placePoint: Point): AppColor {
     const overlays = useOverlayStore.getState();
@@ -18,7 +18,7 @@ export function pickColorAt(placePoint: Point): AppColor {
      * a stencil that is visibly under the cursor or samples it offset by
      * exactly the corner - see PlaceOverlay/index.ts, which converts the same
      * field the same way to draw the stencil in the first place. */
-    const corner = canvasCorner(useInfoStore.getState().info?.canvas);
+    const corner = displayedCorner();
 
     const getColorFromOverlay = (current: number) => {
         const overlay = overlays.overlays[current];

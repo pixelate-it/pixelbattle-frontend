@@ -104,6 +104,20 @@ export const ServerNotificationMap: NotificationMap = {
         title: "notifications.authorization_required_s",
         message: "notifications.your_token_has_probably_expired",
     },
+    /* The two a login can fail with. They reach the page as the OAuth
+     * callback's `?login_error=` (see `readLoginError`) rather than as a
+     * response, since the browser arrives at the callback by the provider's
+     * redirect - which used to leave the player on raw JSON at the API host. */
+    AuthLogin: {
+        title: "notifications.couldnt_log_in_s",
+        message:
+            "notifications.the_login_was_cancelled_or_did_not_go_through_try_again",
+    },
+    NotVerifiedEmail: {
+        title: "notifications.couldnt_log_in_s",
+        message:
+            "notifications.verify_your_email_with_the_provider_then_log_in_again",
+    },
     /* Both of the backend's generic document errors. Without an entry the
      * toast reads "Неизвестная ошибка" over the raw English message the API
      * sent - which is how a disbanded tag came to announce itself as
@@ -145,6 +159,10 @@ export const ServerNotificationMap: NotificationMap = {
     AvatarSize: {
         title: "notifications.selection_too_small_s",
         message: "notifications.select_a_larger_area_for_an_avatar",
+    },
+    AvatarTooLarge: {
+        title: "notifications.selection_too_large_s",
+        message: "notifications.select_a_smaller_area_for_an_avatar",
     },
     NotEnoughPrivileges: {
         title: "notifications.not_enough_privileges_s",
@@ -343,6 +361,21 @@ export const ConnectionNotificationMap: NotificationMap = {
         title: "notifications.authorization_required_s",
         message: "notifications.you_are_not_signed_in_with_discord",
     },
+    /* A click past an edge this page has not caught up with - a resize
+     * broadcast it missed. The refusal carries the real window and the
+     * client resyncs from it, so by the time this is read the edges are
+     * right; "try again" against the old ones never could have worked. */
+    [ErrorCode.PIXEL_OUT_OF_BOUNDS]: {
+        title: "notifications.the_pixel_is_off_the_canvas_s",
+        message: "notifications.the_canvas_has_moved_its_edges_are_updated_now",
+    },
+    /* Used to arrive as UNSPECIFIED, read "try again", and have the player
+     * keep clicking - a ban issued while their socket was down reaches the
+     * profile store only through this refusal. */
+    [ErrorCode.USER_BANNED]: {
+        title: "notifications.account_banned_s",
+        message: "notifications.your_account_is_banned",
+    },
     /* The server refusing on the season's state while this page still
      * believes it is running - the end broadcast not arrived yet, or the
      * canvas not accepting writes for a reason of the server's own (its
@@ -427,6 +460,10 @@ export const ClientNotificationMap: NotificationMap = {
     SnapshotAvatarTooSmall: {
         title: "notifications.selection_too_small",
         message: "notifications.an_avatar_needs_at_least_size_size_pixels",
+    },
+    SnapshotAvatarTooLarge: {
+        title: "notifications.selection_too_large",
+        message: "notifications.an_avatar_can_be_at_most_size_size_pixels",
     },
     SnapshotAvatarSuccess: {
         title: "snapshot.canvas_snapshot",

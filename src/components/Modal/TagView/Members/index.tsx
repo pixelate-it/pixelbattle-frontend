@@ -24,7 +24,7 @@ export function Members({ tag, isOwner, onChange }: MembersProps) {
     const { route: navigate } = useLocation();
 
     const load = () =>
-        AppFetch.tagMembers(tag.id)
+        AppFetch.allTagMembers(tag.id)
             .then(setMembers)
             .catch(() => setMembers([]));
 

@@ -1,7 +1,7 @@
 import { Point } from "pixi.js";
-import { useInfoStore } from "@stores";
+import { displayedCorner } from "@stores";
 import { useTranslation } from "@hooks";
-import { canvasCorner, fromRender } from "@utils";
+import { fromRender } from "@utils";
 import styles from "./index.module.css";
 
 export function Coordinates({
@@ -27,10 +27,7 @@ export function Coordinates({
      * on a season expanded left or up is a different pair and can be negative.
      * That is the whole reason the coordinate is signed: it is the number a
      * player can say out loud and another player can find. */
-    const point = fromRender(
-        coordinates,
-        canvasCorner(useInfoStore.getState().info?.canvas),
-    );
+    const point = fromRender(coordinates, displayedCorner());
 
     /* Plain readout, not a click target - a coordinate sitting where a
      * player's cursor already tends to be made "just glance at the numbers"

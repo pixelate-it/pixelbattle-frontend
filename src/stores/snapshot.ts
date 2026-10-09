@@ -4,7 +4,7 @@ import { usePlaceStore } from "./place";
 import { useNotificationsStore } from "./notifications";
 import {
     ClientNotificationMap,
-    canvasCorner,
+    ServerNotificationMap,
     clampSnapshotScale,
     fromRender,
 } from "@utils";
@@ -14,7 +14,11 @@ import type { AppColor } from "@classes/AppColor";
 import type { AppImage } from "@classes/AppImage";
 import { config } from "@config";
 import { useProfileStore } from "./profile";
-import { useInfoStore } from "./info";
+/* The corner of what is on screen, not the live one: the selection is made
+ * over the displayed image, which in time travel is a frame with a corner of
+ * its own - and a moderator's fill from it would land offset by however far
+ * the canvas has moved since. */
+import { displayedCorner } from "./timetravel";
 
 /**
  * The multiplier a render may actually use, telling the user when it had to
@@ -327,7 +331,7 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
          * image - see toAvatar/toFill, which convert the same `pos` for the
          * same reason. Left as a render coordinate, the name silently stops
          * matching its own capture after any expansion that moves the corner. */
-        const corner = canvasCorner(useInfoStore.getState().info?.canvas);
+        const corner = displayedCorner();
         const start = fromRender(position, corner);
 
         const dataURL = canvas.toDataURL("image/png");
@@ -360,11 +364,19 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
             });
         }
 
+        if (size.width > config.snapshot.avatarMaxSize) {
+            return addNotification({
+                ...ClientNotificationMap.SnapshotAvatarTooLarge,
+                vars: { size: config.snapshot.avatarMaxSize },
+                type: "error",
+            });
+        }
+
         /* The selection is a rectangle on the image; the API names a
          * rectangle on the canvas. The same conversion the socket path does,
          * and for the same reason: a season expanded left or up draws the
          * pixel at (0, 0) somewhere in the middle of its own image. */
-        const corner = canvasCorner(useInfoStore.getState().info?.canvas);
+        const corner = displayedCorner();
         const start = fromRender(pos, corner);
 
         AppFetch.patchProfile({
@@ -400,9 +412,17 @@ export const useSnapshotStore = create<SnapshotState>((set, get) => ({
 
         if (!size.width || !size.height) return;
 
+        /* Said before the request, in the words the server would use for
+         * it, rather than spent on a refusal. */
+        if (size.width * size.height > config.snapshot.maxFillArea)
+            return addNotification({
+                ...ServerNotificationMap.FillTooLarge,
+                type: "error",
+            });
+
         /* The selection is a rectangle on the image; the API names a
          * rectangle on the canvas - see toAvatar. */
-        const corner = canvasCorner(useInfoStore.getState().info?.canvas);
+        const corner = displayedCorner();
         const start = fromRender(pos, corner);
 
         await AppFetch.fill({

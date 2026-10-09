@@ -301,10 +301,13 @@ function BanFields({
         <>
             <div className={styles.block}>
                 <div>{t("modal.reason")}</div>
+                {/* `POST /bans`'s own limit: a longer reason typed in was a
+                    validation 400 with the ban not issued. */}
                 <TextField
                     placeholder={t("ban.not_specified")}
                     value={reason}
                     onInput={setReason}
+                    max={255}
                 />
             </div>
             <div className={styles.block}>

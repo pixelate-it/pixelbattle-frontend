@@ -1,4 +1,5 @@
 import { MAX_INPUT_BYTES, hasLeadingZeroNibbles, sha256 } from "./sha256";
+import { POW_TIMEOUT_MESSAGE } from "./timeout";
 
 // The server drops the socket if the handshake isn't solved within 10s
 // (pow.TIMEOUT), so there is nothing to gain from grinding past that - give up
@@ -27,9 +28,7 @@ function solve(challenge: string, difficulty: number) {
         // Checking the clock is far more expensive than a hash, so only look
         // every so often - 0xffff attempts is a few hundred milliseconds.
         if ((nonce & 0xffff) === 0xffff && Date.now() > deadline)
-            throw new Error(
-                "pow: gave up before the server's handshake window",
-            );
+            throw new Error(POW_TIMEOUT_MESSAGE);
     }
 }
 

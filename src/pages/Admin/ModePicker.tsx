@@ -44,7 +44,9 @@ export function parseField(
             .filter(Boolean)
             .map((item) => Number.parseInt(item.replace(/^#/, ""), 16));
 
-        return items.some(Number.isNaN) ? undefined : items;
+        /* Deduplicated: the schema says `uniqueItems`, and a colour typed
+         * twice meant nothing more than once but was refused outright. */
+        return items.some(Number.isNaN) ? undefined : [...new Set(items)];
     }
 
     if (isColorField(field)) {

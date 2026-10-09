@@ -33,6 +33,15 @@ declare global {
     }
 }
 
+/** How long an image fetched over `fetch()` may take - see `fetchImage`. */
+const IMAGE_TIMEOUT_MS = 15_000;
+
+/** A past moment of the canvas, and where on the plane its top-left is. */
+export interface HistoryFrame {
+    image: HTMLImageElement;
+    corner: { x: number; y: number } | null;
+}
+
 export class AppFetch {
     private static isRefreshing = false;
     private static refreshSubscribers: ((error?: Error) => void)[] = [];
@@ -74,13 +83,67 @@ export class AppFetch {
      * construction, never taints the canvas the way a cross-origin `<img>`
      * would without the server's CORS headers cooperating.
      */
-    public static async history(at: number): Promise<HTMLImageElement> {
+    public static async history(at: number): Promise<HistoryFrame> {
         const url = new URL(
             `/pixels/history.png?at=${Math.floor(at)}`,
             config.url.api,
         );
 
-        const response = await fetch(url);
+        const { image, headers } = await AppFetch.fetchImage(url);
+
+        /* The frame's own corner. A past moment's window is not the live
+         * one - an expansion anchored left or up, or a season whose canvas
+         * moves, puts it elsewhere - and the PNG says how big it was but not
+         * where. Null from a backend that predates the header. */
+        const minX = headers.get("X-Canvas-Min-X");
+        const minY = headers.get("X-Canvas-Min-Y");
+
+        return {
+            image,
+            corner:
+                minX !== null && minY !== null
+                    ? { x: Number(minX), y: Number(minY) }
+                    : null,
+        };
+    }
+
+    /**
+     * The live canvas, with the moment it is known to be complete up to.
+     *
+     * `pixels()` is an `<img>`, which cannot read a header, and a resync needs
+     * one: the socket replays everything published after it subscribed, so a
+     * snapshot rendered before that moment loses whatever was published in
+     * between - in neither the image nor the stream. `currentAt` (server
+     * clock) is what tells the two apart; null from a backend without it.
+     */
+    public static async snapshot(): Promise<{
+        image: HTMLImageElement;
+        currentAt: number | null;
+    }> {
+        const url = new URL("/pixels.png", config.url.api);
+        url.searchParams.append("t", Date.now().toString());
+
+        const { image, headers } = await AppFetch.fetchImage(url);
+        const currentAt = headers.get("X-Image-Current-At");
+
+        return {
+            image,
+            currentAt: currentAt === null ? null : Number(currentAt),
+        };
+    }
+
+    /**
+     * An image over `fetch()`, for the endpoints whose headers or structured
+     * errors matter - see `history()`.
+     */
+    private static async fetchImage(
+        url: URL,
+    ): Promise<{ image: HTMLImageElement; headers: Headers }> {
+        /* Bounded: a resync holds every live pixel back until its snapshot
+         * lands, so a request that never answers would hold them without end. */
+        const response = await fetch(url, {
+            signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS),
+        });
 
         if (!response.ok) {
             const text = await response.text();
@@ -107,7 +170,7 @@ export class AppFetch {
 
             img.onload = () => {
                 URL.revokeObjectURL(objectUrl);
-                resolve(img);
+                resolve({ image: img, headers: response.headers });
             };
             img.onerror = (e) => {
                 URL.revokeObjectURL(objectUrl);
@@ -118,22 +181,46 @@ export class AppFetch {
         });
     }
 
-    /** Per-pixel placement counts for the running season, as an overlay. */
-    public static heatmap(): Promise<HTMLImageElement> {
-        // Cache-busted: the endpoint revalidates cheaply via ETag, but the
-        // browser would otherwise sit on its copy for the whole max-age.
-        return AppFetch.image(`/stats/heatmap.png?t=${Date.now()}`);
-    }
+    /**
+     * Per-pixel placement counts for the running season, as an overlay - or
+     * null when it has not changed since `etag`.
+     *
+     * Revalidated (`cache: "no-cache"`) rather than cache-busted: a new URL
+     * every poll meant the browser never had an entry to send `If-None-Match`
+     * for, so the endpoint's ETag/304 path never fired and every viewer
+     * downloaded the whole PNG every two seconds. The browser adds the
+     * conditional header itself - one set by hand would cost a preflight -
+     * and answers a 304 with its cached body, so an unchanged map is told
+     * apart by its ETag and not decoded again.
+     */
+    public static async heatmap(
+        etag: string | null,
+    ): Promise<{ image: HTMLImageElement; etag: string | null } | null> {
+        const response = await fetch(
+            new URL("/stats/heatmap.png", config.url.api),
+            {
+                cache: "no-cache",
+                signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS),
+            },
+        );
 
-    private static image(path: string): Promise<HTMLImageElement> {
-        return new Promise((resolve, reject) => {
-            const img = new Image();
+        if (!response.ok) throw new Error(`heatmap: ${response.status}`);
 
-            img.src = new URL(path, config.url.api).href;
-            img.crossOrigin = "anonymous";
-            img.onload = () => resolve(img);
-            img.onerror = reject;
-        });
+        const next = response.headers.get("ETag");
+        if (next !== null && next === etag) return null;
+
+        const blob = await response.blob();
+        const objectUrl = URL.createObjectURL(blob);
+
+        try {
+            const image = new Image();
+            image.src = objectUrl;
+            await image.decode();
+
+            return { image, etag: next };
+        } finally {
+            URL.revokeObjectURL(objectUrl);
+        }
     }
 
     public static info(): Promise<GameInfo> {
@@ -394,6 +481,33 @@ export class AppFetch {
         );
     }
 
+    /**
+     * Every page of a listing the server pages, in order.
+     *
+     * The tag panels asked for the first page only and had no way to ask for
+     * more, so a tag of thirty showed twenty-five - and the five left out, the
+     * newest, could not be kicked, made owner, or have their request answered.
+     */
+    private static async allPages<T>(
+        page: (limit: number, skip: number) => Promise<T[]>,
+    ): Promise<T[]> {
+        // The server's own ceiling for these listings (tags/types.ts).
+        const PAGE = 100;
+        const all: T[] = [];
+
+        for (let skip = 0; ; skip += PAGE) {
+            const rows = await page(PAGE, skip);
+            all.push(...rows);
+            if (rows.length < PAGE) return all;
+        }
+    }
+
+    public static allTagMembers(id: string): Promise<TagMember[]> {
+        return AppFetch.allPages((limit, skip) =>
+            AppFetch.tagMembers(id, limit, skip),
+        );
+    }
+
     public static createTag(draft: TagDraft): Promise<Tag> {
         return AppFetch.post<Tag>("/tags", draft, true);
     }
@@ -433,8 +547,14 @@ export class AppFetch {
         return AppFetch.post<Tag>(`/tags/${id}/transfer`, { user }, true);
     }
 
+    /** Every pending request - see `allPages`. */
     public static tagRequests(id: string): Promise<TagRequest[]> {
-        return AppFetch.get<TagRequest[]>(`/tags/${id}/requests`, true);
+        return AppFetch.allPages((limit, skip) =>
+            AppFetch.get<TagRequest[]>(
+                `/tags/${id}/requests?limit=${limit}&skip=${skip}`,
+                true,
+            ),
+        );
     }
 
     public static acceptTagRequest(
@@ -810,23 +930,46 @@ export class AppFetch {
 
             try {
                 await AppFetch.refreshToken();
-                this.isRefreshing = false;
-                this.onTokenRefreshed();
-
-                return await AppFetch.fetch<T>({
-                    ...options,
-                    retriedAfterRefresh: true,
-                });
             } catch (error) {
                 this.isRefreshing = false;
                 this.onRefreshFailed(error as Error);
 
                 throw error;
             }
+
+            this.isRefreshing = false;
+            this.onTokenRefreshed();
+
+            /* Outside the refresh's own try: the retry failing - a 409, a
+             * validation error, anything the request itself earned - is not
+             * the refresh failing. It used to land in the same catch, clear
+             * `isRefreshing` and reject the waiters of whatever refresh had
+             * started since with this request's error. */
+            return AppFetch.fetch<T>({
+                ...options,
+                retriedAfterRefresh: true,
+            });
         }
 
         const text = await response.text();
-        if (!text) return {} as T;
+
+        /* An empty body is a success only on a success status. Checked before
+         * `response.ok` used to be, so a proxy's empty 502 resolved as `{}`:
+         * a profile edit blanked the profile and said it had saved, a join
+         * said "you joined" to a tag that never heard of it. */
+        if (!text) {
+            if (response.ok) return {} as T;
+
+            const error: ErrorResponse = {
+                statusCode: response.status,
+                code: "Unknown",
+                message: "notifications.try_reloading_the_page",
+            };
+
+            await AppFetch.processError(error);
+
+            throw error;
+        }
 
         /* A body that is not JSON at all - a proxy's HTML 502, a captive
          * portal's login page, a gateway timeout - still has to come back as

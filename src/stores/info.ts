@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { AppFetch } from "@classes/AppFetch";
 import { GameStatus, type GameInfo } from "@interfaces";
 import { dedupeInflight } from "@utils";
+import { bus } from "@utils/events";
 import { useModesStore } from "./modes";
 
 export interface InfoStore {
@@ -72,6 +73,15 @@ export const useInfoStore = create<InfoStore>((set, get) => ({
             return Promise.resolve(info);
         }
 
+        /* A forced fetch is asked for because something changed - a new
+         * season, say - and a request already out may have been sent before
+         * it did. Joining that one would write the old game back over the
+         * new. Waited out instead, then asked again. */
+        if (force && fetchInfoInflight.pending())
+            return fetchInfoInflight(() => doFetchInfo(set))
+                .catch(() => undefined)
+                .then(() => fetchInfoInflight(() => doFetchInfo(set)));
+
         return fetchInfoInflight(() => doFetchInfo(set));
     },
     // `status` is authoritative; `ended` is the legacy mirror the API still
@@ -132,10 +142,23 @@ async function doFetchInfo(
             cooldown: apiInfo.cooldown,
         };
 
+        /* The window goes through the same path a broadcast's does rather
+         * than straight in: this response can have been sent before a resize
+         * that has since been applied, and overwriting the store's canvas here
+         * moved it under the image with nothing resyncing - every live pixel
+         * dropped until the next broadcast, which on a quiet season may not
+         * come. Kept as it was, then handed to `applyWindow`, which resyncs
+         * if it differs. Only once there is a window to protect. */
+        const previous = useInfoStore.getState().info;
+
         set({
-            info: processedInfo,
+            info: previous
+                ? { ...processedInfo, canvas: previous.canvas }
+                : processedInfo,
             isLoading: false,
         });
+
+        if (previous) bus.emit("info:canvas", processedInfo.canvas);
 
         /* The season's modes ride on this response, and this response is
          * what a client loads with: a full GameState only goes out when

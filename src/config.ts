@@ -262,6 +262,12 @@ export const config = {
          * Mirrors the backend's own check (users/routes/patch.route.ts) so the
          * refusal arrives before the upload rather than as a 400. */
         avatarMinSize: 8,
+        /* And the largest (`MAX_AVATAR_SIZE` there), which was not mirrored:
+         * a bigger square went up and came back as an unmapped 400. */
+        avatarMaxSize: 512,
+        /* Canvas pixels: the largest region a moderator fill may cover -
+         * `MAX_FILL_AREA` in the backend's canvas/routes/fill.route.ts. */
+        maxFillArea: 4096,
         // Screen pixels: how close to an edge counts as grabbing it rather
         // than dragging the whole selection. Sized for a fingertip, since
         // it is a constant on screen at any zoom.

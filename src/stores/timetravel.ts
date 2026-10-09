@@ -1,9 +1,12 @@
 import { create } from "zustand";
 import { throttle } from "es-toolkit";
-import { AppFetch } from "@classes/AppFetch";
+import { AppFetch, type HistoryFrame } from "@classes/AppFetch";
 import { AppImage } from "@classes/AppImage";
 import type { ErrorResponse } from "@interfaces";
 import { bus } from "@utils/events";
+import { canvasCorner, type Corner } from "@utils/coordinates";
+import { serverNow } from "@utils/serverClock";
+import { useInfoStore } from "./info";
 import { ClientNotificationMap } from "@utils/notificationMap";
 import { writeHistoryParam } from "@utils/viewParams";
 import { useHeatmapStore } from "./heatmap";
@@ -25,6 +28,11 @@ export interface TimeTravelState {
      * apart because it clears on its own and the seek is retried.
      */
     error: "failed" | "rate_limited" | null;
+    /**
+     * Where the frame on screen starts on the plane, or null for the live
+     * corner. A past moment's window is its own - see `displayedCorner`.
+     */
+    corner: Corner | null;
 
     open: (from: number, to: number) => void;
     seek: (at: number) => void;
@@ -117,6 +125,44 @@ export function clearHistoryUrl() {
     syncUrl(null);
 }
 
+/**
+ * The corner of the canvas that is on screen: the frame's while time travel
+ * is showing one, the live canvas' otherwise.
+ *
+ * Every conversion between a render position on screen and a coordinate goes
+ * through this - hovering, the readout, a shared link, picking a colour, a
+ * stencil, a snapshot selection. (Not the live canvas' bounds, which describe
+ * where a pixel may be placed, nor stored stencil positions, which were saved
+ * against the live corner.)
+ * They used to read the live corner whatever was showing, so on a season whose
+ * canvas had moved since the moment being shown, every one of them was off by
+ * however far it had moved: the readout named the wrong pixel, the hover
+ * fetched a different one, and a copied link opened somewhere else.
+ */
+export function displayedCorner(): Corner {
+    const { active, corner } = useTimeTravelStore.getState();
+    if (active && corner) return corner;
+
+    return canvasCorner(useInfoStore.getState().info?.canvas);
+}
+
+/**
+ * Applies `update` and moves the camera with the displayed corner, the way a
+ * resize does - the camera is aimed in render space, so a frame drawn from a
+ * different corner would otherwise put a different part of the plane under it.
+ */
+function moveCorner(update: () => void) {
+    const before = displayedCorner();
+    update();
+    const after = displayedCorner();
+
+    if (before.x !== after.x || before.y !== after.y)
+        bus.emit("place:shift", {
+            x: before.x - after.x,
+            y: before.y - after.y,
+        });
+}
+
 export const useTimeTravelStore = create<TimeTravelState>((set) => ({
     active: false,
     from: 0,
@@ -124,6 +170,7 @@ export const useTimeTravelStore = create<TimeTravelState>((set) => ({
     at: 0,
     isLoading: false,
     error: null,
+    corner: null,
 
     open: (from, to) => {
         /* The heatmap is a *view* of the canvas that replaces it, and the only
@@ -150,15 +197,22 @@ export const useTimeTravelStore = create<TimeTravelState>((set) => ({
 
         // Invalidates any in-flight seek so it cannot repaint the past.
         generation++;
-        set({ active: false, isLoading: false, error: null });
+        moveCorner(() =>
+            set({ active: false, isLoading: false, error: null, corner: null }),
+        );
 
         // Back in the present, so the link should be one too.
         syncUrl(null);
 
         /* Back to the present. fetchImage() re-reads the live canvas, and
          * every pixel the socket delivered while history was showing was
-         * dropped rather than queued - this is what makes them reappear. */
-        const shown = await usePlaceStore.getState().fetchImage();
+         * dropped rather than queued - this is what makes them reappear.
+         * Only if the snapshot covers this moment, though: the server's image
+         * is its last render, up to a second behind, and a placement dropped
+         * here after that render was in neither it nor anything to come. */
+        const shown = await usePlaceStore
+            .getState()
+            .fetchImage({ notBefore: serverNow() });
 
         /* Everything above is bookkeeping; this is the only step that puts the
          * present back on screen, and it can fail - `/pixels.png` allows three
@@ -255,7 +309,11 @@ const loadMoment = throttle((at: number) => {
 }, SEEK_THROTTLE_MS);
 
 /** Swaps a historical frame in as the displayed canvas. */
-function show(frame: HTMLImageElement) {
+function show({ image: frame, corner }: HistoryFrame) {
+    /* Before the image swap, which re-renders: the corner and the frame have
+     * to change together or the first paint reads one against the other. */
+    moveCorner(() => useTimeTravelStore.setState({ corner }));
+
     const place = usePlaceStore.getState();
     const image = place.image;
 

@@ -15,13 +15,12 @@ import {
     useSnapshotStore,
     useOverlayStore,
     useHeatmapStore,
-    useInfoStore,
     useModalStore,
+    displayedCorner,
 } from "@stores";
 import {
     ClientNotificationMap,
     KeyEventType,
-    canvasCorner,
     copyPixelLink,
     toRender,
     type PlaceKeyEvent,
@@ -173,7 +172,7 @@ export class PlaceContainer extends Container {
         if (key === KeyEventType.COPY_LINK) {
             void copyPixelLink(
                 position,
-                canvasCorner(useInfoStore.getState().info?.canvas),
+                displayedCorner(),
             );
         }
         if (key === KeyEventType.COLOR_PICK) {
@@ -206,7 +205,7 @@ export class PlaceContainer extends Container {
 
         const local = toRender(
             overlay.position,
-            canvasCorner(useInfoStore.getState().info?.canvas),
+            displayedCorner(),
         );
 
         this.viewport.moveCenter(

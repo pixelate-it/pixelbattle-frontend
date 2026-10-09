@@ -13,9 +13,21 @@ import type { ModeLiveState } from "@interfaces";
  * A `case` this build does not know about is dropped rather than guessed at.
  * The id survives, and the id is what a client needs to say that a mode it
  * cannot describe is running.
+ *
+ * `serverNow` is the envelope's timestamp. The deadlines are in the server's
+ * clock and the countdowns subtract this machine's `Date.now()`, so they are
+ * moved onto this clock here - the proto asks for exactly that pairing. A
+ * clock ninety seconds fast used to read an outbreak as "any second now"
+ * while the server was still ninety seconds out.
  */
-export function modeStateFromProto(state: ModeState): ModeLiveState {
+export function modeStateFromProto(
+    state: ModeState,
+    serverNow?: number,
+): ModeLiveState {
     const live: ModeLiveState = { id: state.id };
+    const skew = serverNow === undefined ? 0 : serverNow - Date.now();
+    const local = (at: bigint | undefined) =>
+        at === undefined ? null : Number(at) - skew;
 
     if (state.state.case === "palette")
         live.palette = { colors: [...state.state.value.colors] };
@@ -28,7 +40,7 @@ export function modeStateFromProto(state: ModeState): ModeLiveState {
             /* Absent means the blot is alive, which is a different thing from
              * "no outbreak is due" and has to stay distinguishable - the
              * countdown is the mechanic. */
-            respawnAt: respawnAt === undefined ? null : Number(respawnAt),
+            respawnAt: local(respawnAt),
         };
     }
 
@@ -42,7 +54,7 @@ export function modeStateFromProto(state: ModeState): ModeLiveState {
             /* Absent means the share is holding, which is a different thing
                from "no cut is due" and has to stay distinguishable - the
                countdown is what a player reacts to. */
-            shrinkAt: shrinkAt === undefined ? null : Number(shrinkAt),
+            shrinkAt: local(shrinkAt),
         };
     }
 

@@ -1,4 +1,5 @@
 import { bus } from "@utils/events";
+import type { Events } from "@utils/events/types";
 import {
     useCooldownStore,
     useInfoStore,
@@ -12,6 +13,7 @@ import { AppColor } from "@classes";
 import { GameStatus, type CanvasSize } from "@interfaces";
 import { canvasCorner } from "@utils";
 import { Point } from "pixi.js";
+import { delay } from "es-toolkit";
 
 bus.on("socket:status", (status) => useWebsocketStore.setState({ status }));
 bus.on("socket:error", (error) => useWebsocketStore.setState({ error }));
@@ -21,7 +23,7 @@ bus.on("socket:reconnect_attempt", (attempts) =>
 bus.on("socket:metrics", (metrics) => useWebsocketStore.setState(metrics));
 
 /**
- * Whether a canvas-changing resync (`resyncCanvas`) is currently in flight.
+ * How many canvas-changing resyncs (`resyncCanvas`) are in flight.
  *
  * A resize can move the corner without touching width/height, and size alone
  * is what `imageMatchesCanvas()` used to check - so between the corner moving
@@ -30,8 +32,157 @@ bus.on("socket:metrics", (metrics) => useWebsocketStore.setState(metrics));
  * *old* image, silently misplacing them for the length of the resync. Tracked
  * here, at the one place that starts and ends a resync, rather than by
  * comparing corners on the image itself, which has none to compare.
+ *
+ * A count, not a flag: two resizes in quick succession each start one, and
+ * the first to finish used to clear the flag while the second was still out.
  */
-let canvasSyncPending = false;
+let syncsPending = 0;
+
+/**
+ * Live writes that arrived while a resync was in flight, replayed once the
+ * last one lands.
+ *
+ * They used to be dropped, on the grounds that the snapshot being fetched
+ * already held them - which it does not: the snapshot is the server's last
+ * render, and anything published after that render and before the fetch was
+ * in neither. Kept as coordinates, not render positions, so they replay
+ * correctly onto whatever window the resync ends on.
+ */
+let deferred: (() => void)[] = [];
+
+/**
+ * Whether the last window change was resynced without a moment to cover -
+ * learnt by HTTP (`info:canvas`) rather than from a broadcast. The broadcast
+ * that follows then compares equal and would start nothing; this is what
+ * makes it resync once more, against its own timestamp.
+ */
+let unanchored = false;
+
+/** How often, and how patiently, a resync retries a snapshot that is stale. */
+const RESYNC_ATTEMPTS = 5;
+const RESYNC_RETRY_MS = 500;
+
+/**
+ * Starts a resync that holds live writes back until it lands - for a canvas
+ * whose window or contents changed under the image (a resize, a new season).
+ *
+ * `notBefore` is the server-clock moment the snapshot must be complete up to:
+ * the broadcast that announced the change, which the server sends only after
+ * rendering the changed canvas.
+ */
+function blockingResync(size: CanvasSize | undefined, notBefore?: number) {
+    syncsPending++;
+
+    void resyncCanvas(size, notBefore).finally(() => {
+        if (--syncsPending > 0) return;
+
+        const writes = deferred;
+        deferred = [];
+        for (const write of writes) write();
+    });
+}
+
+/**
+ * Takes a new canvas window into the info store, and resyncs and moves the
+ * camera if it moved the canvas.
+ *
+ * Shared by the socket's broadcast and by anything that learns of a window
+ * by its own request (an admin's expansion answering before its broadcast):
+ * whichever arrives first has to be the one that resyncs. It used to be the
+ * broadcast only, so an HTTP answer that got there first wrote the new window
+ * into the store, the broadcast then compared it against itself, and nothing
+ * resynced - every live pixel was dropped against an image of the old size
+ * until the socket next reconnected.
+ */
+function applyWindow(
+    next: CanvasSize,
+    { restarted, notBefore }: { restarted: boolean; notBefore?: number },
+) {
+    const previous = useInfoStore.getState().info?.canvas;
+
+    useInfoStore.setState((prev) =>
+        prev.info
+            ? {
+                  info: {
+                      ...prev.info,
+                      /* Carried with the size, and it has to be: an
+                       * expansion changes both at once, and an image drawn
+                       * against a stale corner is exactly as wrong as one
+                       * drawn against no corner at all. */
+                      canvas: {
+                          width: next.width,
+                          height: next.height,
+                          minX: next.minX,
+                          minY: next.minY,
+                      },
+                  },
+              }
+            : prev,
+    );
+
+    // An expansion - or a new game starting at a different size - shows up as
+    // a canvas size that no longer matches what's rendered. The socket only
+    // carries per-pixel deltas, so the only way to pick up the freshly added
+    // area is to resync the snapshot: fetchImage() swaps in a correctly sized
+    // AppImage and emits "place:reload".
+    const resized =
+        previous !== undefined &&
+        (previous.width !== next.width ||
+            previous.height !== next.height ||
+            /* The corner counts as much as the size: a mode that cuts one
+             * side and grows another can land on the same dimensions over a
+             * different part of the plane, and the artwork under every pixel
+             * would have moved without a single number here changing. */
+            canvasCorner(previous).x !== canvasCorner(next).x ||
+            canvasCorner(previous).y !== canvasCorner(next).y);
+
+    if (resized || restarted) {
+        blockingResync(next, notBefore);
+        unanchored = notBefore === undefined;
+    } else if (unanchored && notBefore !== undefined) {
+        /* The window arrived by HTTP first and its resync could not ask for
+         * a snapshot covering any moment; the broadcast for the same window
+         * can, and is the only thing left that will. */
+        unanchored = false;
+        blockingResync(next, notBefore);
+    }
+
+    /* The artwork does not move any more - the canvas moves around it - but
+     * the *camera* is aimed in render space, so a canvas whose corner shifted
+     * leaves it pointing at whatever slid into that spot. A coordinate draws
+     * at `point - corner`, so the shift on screen is `before - after`: the
+     * corner moving out by 50 puts every pixel 50 further into the image.
+     *
+     * Following it is what keeps the view still across a resize which, on a
+     * season whose canvas moves every couple of minutes, is the difference
+     * between a game and the canvas running away under the cursor mid-stroke.
+     *
+     * Not on a restart: a new season puts the corner back on the origin from
+     * wherever the last one ended, and that difference describes nothing.
+     * Nor while time travel shows a frame of its own corner: the camera is
+     * aimed against that one, and leaving moves it back. */
+    const travel = useTimeTravelStore.getState();
+    const framed = travel.active && travel.corner !== null;
+    if (previous && !restarted && !framed) {
+        const before = canvasCorner(previous);
+        const after = canvasCorner(next);
+
+        if (before.x !== after.x || before.y !== after.y)
+            bus.emit("place:shift", {
+                x: before.x - after.x,
+                y: before.y - after.y,
+            });
+    }
+}
+
+bus.on("info:canvas", (canvas) => applyWindow(canvas, { restarted: false }));
+
+/* Subscribed: the snapshot is retaken against the subscription, so that it
+ * and the stream meet with nothing between them. Not blocking - the image is
+ * the same size, and `AppImage`'s own journal replays what lands meanwhile. */
+bus.on("socket:subscribed", ({ serverNow }) => {
+    void usePlaceStore.getState().fetchImage({ notBefore: serverNow });
+});
 
 bus.on("socket:state", (state) => {
     const previous = useInfoStore.getState().info;
@@ -79,92 +230,89 @@ bus.on("socket:state", (state) => {
                             ? Number(state.endsAt)
                             : null,
                 }),
-                ...(full && {
-                    canvas: {
-                        width: state.canvas!.width,
-                        height: state.canvas!.height,
-                        /* Carried on the same payload as the size, and it has
-                         * to be: an expansion changes both at once, and an
-                         * image drawn against a stale corner is exactly as
-                         * wrong as one drawn against no corner at all. */
-                        minX: state.canvas!.minX,
-                        minY: state.canvas!.minY,
-                    },
-                }),
+                /* What the page otherwise only knew from `GET /game` at load:
+                 * a tab left open across a season change kept the old
+                 * season's id, its time range (the timeline scrubbed it
+                 * against the new recording) and its tags setting. Absent
+                 * on a heartbeat, and from a backend that predates them. */
+                ...(full &&
+                    state.id !== undefined && {
+                        id: state.id.toString(),
+                        startedAt:
+                            state.startedAt !== undefined
+                                ? Number(state.startedAt)
+                                : null,
+                        endedAt:
+                            state.endedAt !== undefined
+                                ? Number(state.endedAt)
+                                : null,
+                    }),
+                ...(full &&
+                    state.tagsEnabled !== undefined && {
+                        tagsEnabled: state.tagsEnabled,
+                    }),
             },
         };
     });
-
-    // An expansion - or a new game starting at a different size - shows up as
-    // a canvas size that no longer matches what's rendered. The socket only
-    // carries per-pixel deltas, so the only way to pick up the freshly added
-    // area is to resync the snapshot: fetchImage() swaps in a correctly sized
-    // AppImage and emits "place:reload".
-    const resized =
-        state.canvas &&
-        previous &&
-        (previous.canvas.width !== state.canvas.width ||
-            previous.canvas.height !== state.canvas.height ||
-            /* The corner counts as much as the size: a mode that cuts one
-             * side and grows another can land on the same dimensions over a
-             * different part of the plane, and the artwork under every pixel
-             * would have moved without a single number here changing. */
-            canvasCorner(previous.canvas).x !== canvasCorner(state.canvas).x ||
-            canvasCorner(previous.canvas).y !== canvasCorner(state.canvas).y);
 
     // Size alone is not enough: a new season usually keeps the same
     // dimensions, and the server blanks the canvas when it starts one. Without
     // this we would keep painting the finished season's artwork onto a canvas
     // the server has already wiped, until the socket happened to reconnect.
+    // A different game id says the same, and says it even when the status
+    // did not visibly change - a season ending and the next starting between
+    // two broadcasts this client saw.
+    const newGame =
+        state.id !== undefined &&
+        previous !== null &&
+        state.id.toString() !== previous.id;
     const restarted =
-        state.status === GameStatus.Running &&
-        previous?.status !== GameStatus.Running;
+        newGame ||
+        (state.status === GameStatus.Running &&
+            previous?.status !== GameStatus.Running);
 
-    if (resized || restarted) {
-        canvasSyncPending = true;
-        void resyncCanvas(state.canvas).finally(() => {
-            canvasSyncPending = false;
+    /* The rest of a new season's settings - its mode configs above all - are
+     * still only in `GET /game`. One request per season change. */
+    if (newGame) void useInfoStore.getState().fetchInfo(true);
+
+    if (full)
+        applyWindow(state.canvas!, {
+            restarted,
+            notBefore: state.serverNow,
         });
-    }
-
-    /* The artwork does not move any more - the canvas moves around it - but
-     * the *camera* is aimed in render space, so a canvas whose corner shifted
-     * leaves it pointing at whatever slid into that spot. A coordinate draws
-     * at `point - corner`, so the shift on screen is `before - after`: the
-     * corner moving out by 50 puts every pixel 50 further into the image.
-     *
-     * Following it is what keeps the view still across a resize which, on a
-     * season whose canvas moves every couple of minutes, is the difference
-     * between a game and the canvas running away under the cursor mid-stroke.
-     *
-     * Not on a restart: a new season puts the corner back on the origin from
-     * wherever the last one ended, and that difference describes nothing. */
-    if (full && previous && !restarted) {
-        const before = canvasCorner(previous.canvas);
-        const after = canvasCorner(state.canvas);
-
-        if (before.x !== after.x || before.y !== after.y)
-            bus.emit("place:shift", {
-                x: before.x - after.x,
-                y: before.y - after.y,
-            });
-    }
 });
 
-async function resyncCanvas(size?: CanvasSize) {
-    await usePlaceStore.getState().fetchImage();
+/**
+ * Retakes the snapshot until it describes the canvas the server just
+ * announced.
+ *
+ * It used to try at most twice, and only when the size was wrong - so a
+ * server still serving its last render (one in flight when the resize landed)
+ * left every client on an image of the old size, dropping every live pixel
+ * until the socket next reconnected, up to fifteen minutes. A corner-only
+ * change was never retried at all. `notBefore` covers both: the snapshot
+ * must be complete up to the broadcast, which the server sends only after
+ * rendering the new canvas.
+ */
+async function resyncCanvas(size?: CanvasSize, notBefore?: number) {
+    for (let attempt = 1; attempt <= RESYNC_ATTEMPTS; attempt++) {
+        const shown = await usePlaceStore.getState().fetchImage({ notBefore });
 
-    if (!size) return;
+        /* Time travel answers false and is not a failure - leaving it
+         * refetches the live canvas anyway. */
+        if (useTimeTravelStore.getState().active) return;
 
-    const image = usePlaceStore.getState().image;
-    const stale =
-        image && (image.size.x !== size.width || image.size.y !== size.height);
+        const image = usePlaceStore.getState().image;
+        const matches =
+            !size ||
+            (image !== null &&
+                image.size.x === size.width &&
+                image.size.y === size.height);
 
-    // fetchImage() de-duplicates concurrent callers, so the call above may
-    // have simply joined a fetch that was already in flight from *before* the
-    // expansion and resolved with the old snapshot. One retry, now that the
-    // previous request has settled, gets the real one.
-    if (stale) await usePlaceStore.getState().fetchImage();
+        if (shown && matches) return;
+
+        await delay(RESYNC_RETRY_MS * attempt);
+    }
 }
 bus.on("socket:user", (state) => {
     if (state.cooldownUntil !== undefined) {
@@ -252,8 +400,7 @@ function schedulePixelFlush() {
  * expansion broadcast and the snapshot swap that follows it, the store already
  * knows the new window while the image is still the old one, so a pixel landing
  * in the space the expansion added would be drawn at the wrong offset into it.
- * Dropping them costs nothing: the snapshot being fetched is rendered from the
- * server's canvas and already contains them.
+ * Such writes are held back (`deferred`) and replayed once the resync lands.
  */
 function imageMatchesCanvas() {
     const { image } = usePlaceStore.getState();
@@ -269,9 +416,9 @@ function imageMatchesCanvas() {
 
     // A resize in flight means the corner on `info` may already have moved
     // past what `image` was drawn against, even while the size still matches
-    // (see `canvasSyncPending`'s doc comment) - treat that window the same as
-    // a size mismatch and drop until the resync lands.
-    if (canvasSyncPending) return false;
+    // (see `syncsPending`'s doc comment) - treat that window the same as a
+    // size mismatch and hold back until the resync lands.
+    if (syncsPending > 0) return false;
 
     return (
         image.size.x === info.canvas.width &&
@@ -282,17 +429,24 @@ function imageMatchesCanvas() {
 /**
  * The image and corner offset to draw an incoming pixel/batch/fill against,
  * or null when there's no image yet or it doesn't currently agree with the
- * canvas (see `imageMatchesCanvas`) - in which case the write is dropped.
+ * canvas (see `imageMatchesCanvas`) - in which case the write is not drawn,
+ * and `retry` is kept to replay once a resync in flight lands.
  *
  * Factored out of the three handlers below rather than repeated in each: all
  * three need exactly this guard-then-corner-lookup, and a fix to either one
- * (as `canvasSyncPending` just was) used to mean finding and updating three
- * copies rather than one.
+ * used to mean finding and updating three copies rather than one.
  */
-function currentDrawTarget() {
+function currentDrawTarget(retry: () => void) {
     const { image } = usePlaceStore.getState();
 
-    if (!image || !imageMatchesCanvas()) return null;
+    if (!image || !imageMatchesCanvas()) {
+        /* Not while showing the past: leaving time travel refetches the
+         * live canvas, and that is not a resync this queue would drain on. */
+        if (syncsPending > 0 && !useTimeTravelStore.getState().active)
+            deferred.push(retry);
+
+        return null;
+    }
 
     /* The one conversion on this path, and the only reason the canvas'
      * corner is on the wire at all: what arrives is a coordinate, and an
@@ -300,8 +454,8 @@ function currentDrawTarget() {
     return { image, corner: canvasCorner(useInfoStore.getState().info?.canvas) };
 }
 
-bus.on("socket:pixel", ({ x, y, color }) => {
-    const target = currentDrawTarget();
+function drawPixel({ x, y, color }: Events["socket:pixel"]) {
+    const target = currentDrawTarget(() => drawPixel({ x, y, color }));
     if (!target) return;
 
     const { image, corner } = target;
@@ -311,9 +465,10 @@ bus.on("socket:pixel", ({ x, y, color }) => {
         new AppColor(color),
     );
     schedulePixelFlush();
-});
-bus.on("socket:batch", ({ pixels }) => {
-    const target = currentDrawTarget();
+}
+
+function drawBatch({ pixels }: Events["socket:batch"]) {
+    const target = currentDrawTarget(() => drawBatch({ pixels }));
     if (!target) return;
 
     const { image, corner } = target;
@@ -328,16 +483,26 @@ bus.on("socket:batch", ({ pixels }) => {
     }
 
     schedulePixelFlush();
-});
-bus.on("socket:fill", ({ startX, startY, endX, endY, color }) => {
-    const target = currentDrawTarget();
+}
+
+function drawFill(fill: Events["socket:fill"]) {
+    const target = currentDrawTarget(() => drawFill(fill));
     if (!target) return;
 
     const { image, corner } = target;
+    const { startX, startY, endX, endY, color } = fill;
 
+    /* The wire's end is exclusive - the server paints `x < endX` - and
+     * `fillRect` takes an inclusive corner. Passed through raw, every client
+     * painted one more column and one more row than the server had, in the
+     * fill's colour, until its next snapshot. */
     image.fillRect(
         new Point(startX - corner.x, startY - corner.y),
-        new Point(endX - corner.x, endY - corner.y),
+        new Point(endX - 1 - corner.x, endY - 1 - corner.y),
         new AppColor(color),
     );
-});
+}
+
+bus.on("socket:pixel", drawPixel);
+bus.on("socket:batch", drawBatch);
+bus.on("socket:fill", drawFill);

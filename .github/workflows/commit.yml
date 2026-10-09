@@ -16,10 +16,12 @@ on:
         required: true
         default: "https://next-api.pixelbattle.fun"
         type: string
+      # Required: the socket is its own listener on its own host now, and the
+      # API host has no /socket at all - a build left to fall back to
+      # `backend` never connects, and says so only as a 1006 reconnect loop.
       socket:
-        description: "Socket origin (optional, e.g. a staging socket host); falls back to backend when left blank"
-        required: false
-        default: ""
+        description: "Socket origin, e.g. https://socket.pixelbattle.fun - the API host does not serve /socket"
+        required: true
         type: string
 
 permissions:
@@ -53,14 +55,15 @@ jobs:
           setup_only: true
       - run: pnpm proto:generate
 
-      # VITE_SOCKET is read with `??`, which only falls back to VITE_BACKEND
-      # on undefined - an empty string would be treated as a real (invalid)
-      # URL, so a blank input must leave the env var unset rather than empty.
-      - name: Set VITE_SOCKET
-        if: ${{ github.event.inputs.socket != '' }}
-        run: echo "VITE_SOCKET=${{ github.event.inputs.socket }}" >> "$GITHUB_ENV"
+      - name: Check socket origin
+        if: ${{ github.event.inputs.socket == '' || github.event.inputs.socket == github.event.inputs.backend }}
+        run: |
+          echo "::error::socket must be the socket host, not blank and not the API host"
+          exit 1
 
       - run: pnpm build
+        env:
+          VITE_SOCKET: ${{ github.event.inputs.socket }}
 
       - uses: actions/upload-artifact@v7
         with:

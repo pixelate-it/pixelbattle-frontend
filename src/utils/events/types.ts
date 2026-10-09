@@ -37,7 +37,28 @@ export type Events = {
          * is read.
          */
         modes?: ModeLiveState[];
+        /* Full payloads only, like `canvas`: which game this is, and what a
+         * tab otherwise only learnt from `GET /game` at page load - so one
+         * left open across a season change kept the old season's. */
+        id?: bigint;
+        startedAt?: bigint;
+        endedAt?: bigint;
+        tagsEnabled?: boolean;
+        /** `timestamp` of the envelope, in the server's clock. */
+        serverNow?: number;
     };
+    /**
+     * The socket is subscribed to the canvas: every placement published from
+     * `serverNow` (server clock) on reaches this client. A snapshot has to be
+     * complete up to that moment, or what was published before it is lost.
+     */
+    "socket:subscribed": { serverNow: number };
+    /**
+     * A canvas window learnt from somewhere other than the socket - an
+     * admin's own expansion answering before its broadcast does. Goes through
+     * the same resync the broadcast would have started.
+     */
+    "info:canvas": CanvasSize;
     "socket:user": {
         banned?: bigint;
         /**

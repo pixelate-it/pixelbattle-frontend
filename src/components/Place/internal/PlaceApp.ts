@@ -3,6 +3,7 @@ import { Viewport } from "pixi-viewport";
 import type { RefObject } from "preact";
 import { clamp, debounce, type DebouncedFunction } from "es-toolkit";
 import {
+    displayedCorner,
     useInfoStore,
     usePickerStore,
     usePlaceStore,
@@ -11,7 +12,6 @@ import {
 } from "@stores";
 import type { AppImage } from "@classes";
 import {
-    canvasCorner,
     readViewParams,
     fromRender,
     toRender,
@@ -309,7 +309,7 @@ export class PlaceApp {
         const render = shared
             ? toRender(
                   shared,
-                  canvasCorner(useInfoStore.getState().info?.canvas),
+                  displayedCorner(),
               )
             : null;
 
@@ -357,7 +357,7 @@ export class PlaceApp {
 
             const point = fromRender(
                 render,
-                canvasCorner(useInfoStore.getState().info?.canvas),
+                displayedCorner(),
             );
 
             const next = writeViewParams(
@@ -420,7 +420,7 @@ export class PlaceApp {
 
         const point = fromRender(
             render,
-            canvasCorner(useInfoStore.getState().info?.canvas),
+            displayedCorner(),
         );
 
         return {

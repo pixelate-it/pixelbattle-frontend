@@ -10,6 +10,7 @@ import {
 import { AppFetch } from "@classes";
 import { FlaggedPlayers } from "./FlaggedPlayers";
 import { useInfoStore, useNotificationsStore, useProfileStore } from "@stores";
+import { bus } from "@utils/events";
 import {
     CANVAS_ANCHORS,
     GameStatus,
@@ -52,6 +53,13 @@ const MIN_COOLDOWN_MS = 100;
 const MAX_COOLDOWN_MS = 60_000;
 /** How far in the past a start may be - the backend's `routes/past.ts`. */
 const PAST_START_SLACK_MS = 60_000;
+/** A mode trial's bounds - the backend's `game/entity.ts`. */
+const MIN_TRIAL_MS = 60_000;
+const MAX_TRIAL_MS = 7 * 24 * 60 * 60 * 1000;
+/** A season name's length - `PATCH /game/:id`'s schema. */
+const MAX_NAME_LENGTH = 32;
+/** The largest canvas a season may have - the backend's `MAX_CANVAS_AREA`. */
+const MAX_CANVAS_AREA = 1_500_000;
 
 /**
  * A whole number within bounds, or null. These fields are plain strings and
@@ -234,8 +242,15 @@ export default function Admin() {
             );
             if (cooldownMs === null) return notifyInvalidFields();
 
+            /* The field's min/max are attributes a button press does not
+             * check, and a cleared name was a validation 400 with nothing
+             * saved. */
+            const trimmed = name.trim();
+            if (!trimmed || trimmed.length > MAX_NAME_LENGTH)
+                return notifyInvalidFields();
+
             const updated = await AppFetch.patchGame({
-                name: name.trim(),
+                name: trimmed,
                 cooldown: cooldownMs,
             });
 
@@ -260,7 +275,12 @@ export default function Admin() {
 
     const expand = () =>
         run("expand", async () => {
-            if (expandWidth === null || expandHeight === null)
+            if (
+                expandWidth === null ||
+                expandHeight === null ||
+                // Each side can be in range with the area still past the cap.
+                expandWidth * expandHeight > MAX_CANVAS_AREA
+            )
                 return notifyInvalidFields();
 
             const updated = await AppFetch.expandCanvas({
@@ -269,14 +289,15 @@ export default function Admin() {
                 anchor,
             });
 
-            /* The socket broadcast normally gets here first, but the panel
-             * must not depend on it - a dropped connection would otherwise
-             * leave it showing the pre-expansion size indefinitely. */
-            useInfoStore.setState((prev) =>
-                prev.info
-                    ? { info: { ...prev.info, canvas: updated.canvas } }
-                    : prev,
-            );
+            /* The panel must not depend on the socket broadcast - a dropped
+             * connection would otherwise leave it showing the pre-expansion
+             * size indefinitely. Through the same path the broadcast takes,
+             * not straight into the store: whichever of the two lands first
+             * has to be the one that resyncs the image. Written directly, this
+             * answer beating the broadcast left the broadcast comparing the
+             * new window against itself - no resync, and every live pixel
+             * dropped against an image of the old size until a reconnect. */
+            bus.emit("info:canvas", updated.canvas);
 
             notify({
                 type: "success",
@@ -371,7 +392,9 @@ export default function Admin() {
                 seasonWidth === null ||
                 seasonHeight === null ||
                 minX === null ||
-                minY === null
+                minY === null ||
+                // Each side can be in range with the area still past the cap.
+                seasonWidth * seasonHeight > MAX_CANVAS_AREA
             )
                 return notifyInvalidFields();
 
@@ -490,10 +513,16 @@ export default function Admin() {
                 ? entry.trialUntil - Date.now()
                 : undefined;
 
+            /* Raised to the endpoint's floor rather than sent as is: in a
+             * trial's last minute what is left is below `MIN_TRIAL_MS`, the
+             * request was a validation 400, and the settings could not be
+             * saved until the trial ended. A minute's overrun is the cheaper
+             * answer - and one that ran out but has not been swept yet would
+             * otherwise have gone up as "no window", leaving it on for good. */
             const updated = await AppFetch.enableMode(
                 id,
                 config,
-                left && left > 0 ? left : undefined,
+                left === undefined ? undefined : Math.max(left, MIN_TRIAL_MS),
                 takeResizeConsent(),
             );
 
@@ -525,6 +554,15 @@ export default function Admin() {
                 trialHours.trim() && Number.isFinite(hours) && hours > 0
                     ? Math.round(hours * 3_600_000)
                     : undefined;
+
+            /* The field's min/max are attributes nothing enforces on a
+             * button press, and out of range was a generic validation 400
+             * thrown on the first mode of the batch. */
+            if (
+                trialMs !== undefined &&
+                (trialMs < MIN_TRIAL_MS || trialMs > MAX_TRIAL_MS)
+            )
+                return notifyInvalidFields();
 
             // One consent for the batch, which is one action.
             const resize = takeResizeConsent();

@@ -1,12 +1,15 @@
 import { h } from "preact";
-import { useNotificationsStore, useModalStore, useInfoStore } from "@stores";
+import {
+    useNotificationsStore,
+    useModalStore,
+    displayedCorner,
+} from "@stores";
 import { bus } from "@utils/events";
 import { AppFetch } from "@classes";
 import { ModeView, ProfileView } from "@components";
 import {
     MODAL_ENTRY,
     isModalEntry,
-    canvasCorner,
     fromRender,
     ClientNotificationMap,
 } from "@utils";
@@ -58,10 +61,7 @@ bus.on("ui:profile_pick", async (point) => {
          * useCoordinatesStore.fetchInfo, which converts for the exact same
          * call. */
         const pixel = await AppFetch.getPixel(
-            fromRender(
-                point,
-                canvasCorner(useInfoStore.getState().info?.canvas),
-            ),
+            fromRender(point, displayedCorner()),
         );
 
         // Overtaken by a later tap while this one was in flight.
