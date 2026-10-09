@@ -2,8 +2,7 @@ version: 2
 updates:
   # pnpm-lock.yaml is the repo's real lockfile (see AGENTS.md: "Package
   # manager: pnpm") - the npm ecosystem covers pnpm too, keyed off
-  # pnpm-lock.yaml's presence. A stray bun.lock also lives in this repo but
-  # isn't what CI or anything here actually installs from, so it's left alone.
+  # pnpm-lock.yaml's presence.
   - package-ecosystem: "npm"
     directory: "/"
     schedule:

@@ -4,3 +4,5 @@ dist
 .env
 
 vite.config.ts.*.mjs
+bun.lock
+bun.lockb
