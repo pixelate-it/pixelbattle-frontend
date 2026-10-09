@@ -67,7 +67,7 @@ function ActionButtonElement({
     disabled?: boolean;
     title?: string;
 }) {
-    const timer = useRef<ReturnType<typeof setTimeout>>();
+    const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     /** Whether the press being released has already done its bigger job. */
     const held = useRef(false);
 

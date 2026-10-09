@@ -1,3 +1,4 @@
+import type { AccessibleInputHTMLAttributes } from "preact";
 import styles from "./index.module.css";
 
 interface TextFieldProps {
@@ -41,9 +42,15 @@ export const TextField = ({
     const isText = type === "text";
     const isNumber = type === "number";
 
+    // Preact 11 types `<input>` as a union discriminated by `type` (which
+    // roles each input type may take), and a `type` that is itself a union
+    // matches no single branch of it - none of these three takes a role, so
+    // asserting the attribute alone is all that is lost.
+    const typed = { type } as AccessibleInputHTMLAttributes<HTMLInputElement>;
+
     return (
         <input
-            type={type}
+            {...typed}
             className={styles.input}
             value={value}
             placeholder={placeholder}
