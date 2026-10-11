@@ -3,7 +3,7 @@ import { defineConfig } from "vitest/config";
 import alias from "@rollup/plugin-alias";
 import preact from "@preact/preset-vite";
 
-import { preload } from "./vite/index.ts";
+import { dependencyVersions, preload } from "./vite/index.ts";
 
 import browserslist from "browserslist";
 import { browserslistToTargets } from "lightningcss";
@@ -51,6 +51,13 @@ export default defineConfig(({ mode }) => {
             preact({ devToolsEnabled: true, devtoolsInProd: false }),
             preload(env.VITE_BACKEND),
         ],
+        define: {
+            // The credits list in the settings reads its versions from here,
+            // so a dependency bump can't leave them behind.
+            __DEPENDENCY_VERSIONS__: JSON.stringify(
+                dependencyVersions(import.meta.dirname),
+            ),
+        },
         build: {
             rollupOptions: {
                 input: {
