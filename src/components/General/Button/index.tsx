@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useLayoutEffect, useRef } from "preact/hooks";
 import { config } from "@config";
 import styles from "./index.module.css";
 
@@ -91,8 +91,12 @@ function ActionButtonElement({
      * palette's delete button away mid-press, say. `onLongPress` is the
      * destructive half of every button that has one (remove every stencil,
      * reset the palette), so a timer outliving its button fires it with
-     * nothing left on screen to explain what happened. */
-    useEffect(() => stop, []);
+     * nothing left on screen to explain what happened.
+     *
+     * A layout effect, because Preact 11 runs a passive effect's unmount
+     * cleanup after the next paint rather than during the unmount, which
+     * leaves the timer a frame to fire in after the button is gone. */
+    useLayoutEffect(() => stop, []);
 
     return (
         <button

@@ -29,7 +29,7 @@ const OUR_PROJECTS = [
 const DEPENDENCIES = [
     {
         name: "preact",
-        version: "10.29.8",
+        version: "11.0.1",
         license: "MIT",
         url: "https://github.com/preactjs/preact",
     },
