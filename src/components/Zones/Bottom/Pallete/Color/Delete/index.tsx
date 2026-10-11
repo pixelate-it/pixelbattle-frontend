@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "@components";
 import { usePaletteStore } from "@stores";
 import { useTranslation } from "@hooks";
@@ -9,7 +9,9 @@ export const ColorDelete = () => {
     const palette = usePaletteStore();
     const { t } = useTranslation();
     const [shift, setShift] = useState<boolean>(false);
-    const touchTimerRef = useRef<NodeJS.Timeout | undefined>(undefined);
+    const touchTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+        undefined,
+    );
     const [disabled, setDisabled] = useState<boolean>(true);
 
     function onKeyEvent(event: KeyboardEvent) {
@@ -50,8 +52,9 @@ export const ColorDelete = () => {
      * (`!seasonColors`), so a mode switched on over the socket can take it away
      * mid-press - and none of onClickEnd/onClickCancel fire for a button that
      * is removed rather than released, leaving the timer to reset the player's
-     * palette after the button is gone. */
-    useEffect(() => () => clearTimeout(touchTimerRef.current), []);
+     * palette after the button is gone. A layout effect, since Preact 11 defers
+     * a passive effect's unmount cleanup until after the next paint. */
+    useLayoutEffect(() => () => clearTimeout(touchTimerRef.current), []);
 
     useEffect(() => {
         document.addEventListener("keydown", onKeyEvent);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { clamp } from "es-toolkit";
 import { Button, Checkbox, Icon, WindowBox } from "@components";
 import { useTranslation } from "@hooks";
@@ -181,8 +181,10 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
     };
 
     // A hold that ends with the panel closing, or the pointer leaving the
-    // button, must not leave the timeline winding on by itself.
-    useEffect(() => stopRepeat, []);
+    // button, must not leave the timeline winding on by itself. A layout
+    // effect, since Preact 11 defers a passive effect's unmount cleanup until
+    // after the next paint.
+    useLayoutEffect(() => stopRepeat, []);
 
     const stamp = (value: number) =>
         new Date(value).toLocaleString(dateLocale(locale), {
