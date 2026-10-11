@@ -44,10 +44,10 @@
         "lightningcss": "^1.33.0",
         "prettier": "^3.9.9",
         "typescript": "^7.0.2",
-        "vite": "^8.3.3",
+        "vite": "^8.3.4",
         "vitest": "^5.0.3"
     },
     "resolutions": {
-        "vite": "^8.3.3"
+        "vite": "^8.3.4"
     }
 }
