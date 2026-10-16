@@ -49,7 +49,11 @@ const INFO_RETRY_MAX_MS = 30_000;
  * it has to land first; it is retried rather than skipped.
  */
 async function fetchInfoUntilAnswered() {
-    for (let wait = INFO_RETRY_MS; ; wait = Math.min(wait * 2, INFO_RETRY_MAX_MS)) {
+    for (
+        let wait = INFO_RETRY_MS;
+        ;
+        wait = Math.min(wait * 2, INFO_RETRY_MAX_MS)
+    ) {
         try {
             return await useInfoStore.getState().fetchInfo();
         } catch (error) {
@@ -93,11 +97,14 @@ function readLoginError() {
 async function doBootstrap() {
     readLoginError();
 
+    /* Not awaited: nothing below needs it, and a hung request would hold the
+     * socket back for its whole timeout. `/login` waits on it itself. */
+    void useFeaturesStore.getState().fetch();
+
     await Promise.all([
         fetchInfoUntilAnswered(),
         usePlaceStore.getState().fetchImage(),
         useProfileStore.getState().fetch(),
-        useFeaturesStore.getState().fetch(),
     ]);
 
     appWebSocket.connect();
