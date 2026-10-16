@@ -1,5 +1,6 @@
 export * from "./cooldown";
 export * from "./coordinates";
+export * from "./features";
 export * from "./grid";
 export * from "./heatmap";
 export * from "./info";

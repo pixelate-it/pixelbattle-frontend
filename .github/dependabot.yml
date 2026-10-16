@@ -26,3 +26,14 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+
+  # flake.lock pins the devshell; nothing else bumps it.
+  - package-ecosystem: "nix"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      # One PR for all flake inputs instead of one per input.
+      flake-inputs:
+        patterns:
+          - "*"

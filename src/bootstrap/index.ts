@@ -3,7 +3,12 @@ import "./ui.events";
 
 import { bus } from "@utils/events";
 import { appWebSocket } from "@classes";
-import { useInfoStore, usePlaceStore, useProfileStore } from "@stores";
+import {
+    useFeaturesStore,
+    useInfoStore,
+    usePlaceStore,
+    useProfileStore,
+} from "@stores";
 import { delay } from "es-toolkit";
 import { ServerNotificationMap } from "@utils/notificationMap";
 
@@ -92,6 +97,7 @@ async function doBootstrap() {
         fetchInfoUntilAnswered(),
         usePlaceStore.getState().fetchImage(),
         useProfileStore.getState().fetch(),
+        useFeaturesStore.getState().fetch(),
     ]);
 
     appWebSocket.connect();
