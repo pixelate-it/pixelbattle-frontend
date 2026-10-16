@@ -2,6 +2,7 @@ import type {
     Ban,
     CanvasExpansion,
     ErrorResponse,
+    FeaturesResponse,
     FillArea,
     FlaggedSeason,
     GameDraft,
@@ -35,6 +36,9 @@ declare global {
 
 /** How long an image fetched over `fetch()` may take - see `fetchImage`. */
 const IMAGE_TIMEOUT_MS = 15_000;
+
+/** How long `features()` may take before the answer is "unknown". */
+const FEATURES_TIMEOUT_MS = 5_000;
 
 /** A past moment of the canvas, and where on the plane its top-left is. */
 export interface HistoryFrame {
@@ -256,6 +260,30 @@ export class AppFetch {
      * the server can be deployed ahead of this build, and then it knows modes
      * this bundle has never heard of.
      */
+    /**
+     * What the backend has switched on, or null when it would not say.
+     *
+     * Quiet on purpose, unlike `get()`: an older backend answers 404 here, and
+     * that is an ordinary answer ("every feature") rather than an error worth
+     * a toast. A failed request is the same answer - the store falls back to
+     * how the app behaved before this endpoint existed.
+     */
+    public static async features(): Promise<string[] | null> {
+        try {
+            /* Bounded: `/login` waits on this before redirecting, and a
+             * request that hangs must not hold the player on a blank page. */
+            const response = await fetch(new URL("/features", config.url.api), {
+                signal: AbortSignal.timeout(FEATURES_TIMEOUT_MS),
+            });
+            if (!response.ok) return null;
+
+            const body = (await response.json()) as FeaturesResponse;
+            return Array.isArray(body.features) ? body.features : null;
+        } catch {
+            return null;
+        }
+    }
+
     public static modeManifests(): Promise<ModeManifest[]> {
         return AppFetch.get<ModeManifest[]>("/game/modes");
     }
