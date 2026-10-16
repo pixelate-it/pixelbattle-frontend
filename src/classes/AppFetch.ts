@@ -254,13 +254,6 @@ export class AppFetch {
     }
 
     /**
-     * Every mode this server can run, in the order they apply.
-     *
-     * Fetched rather than bundled even though the manifests are shared source:
-     * the server can be deployed ahead of this build, and then it knows modes
-     * this bundle has never heard of.
-     */
-    /**
      * What the backend has switched on, or null when it would not say.
      *
      * Quiet on purpose, unlike `get()`: an older backend answers 404 here, and
@@ -284,6 +277,13 @@ export class AppFetch {
         }
     }
 
+    /**
+     * Every mode this server can run, in the order they apply.
+     *
+     * Fetched rather than bundled even though the manifests are shared source:
+     * the server can be deployed ahead of this build, and then it knows modes
+     * this bundle has never heard of.
+     */
     public static modeManifests(): Promise<ModeManifest[]> {
         return AppFetch.get<ModeManifest[]>("/game/modes");
     }
