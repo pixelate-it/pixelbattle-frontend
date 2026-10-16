@@ -1,4 +1,5 @@
 export * from "./Ban";
+export * from "./Features";
 export * from "./Fill";
 export * from "./Info";
 export * from "./Pixel";
