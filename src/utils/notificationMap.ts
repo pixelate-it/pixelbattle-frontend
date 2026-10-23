@@ -263,6 +263,14 @@ export const ServerNotificationMap: NotificationMap = {
         message:
             "notifications.it_is_no_longer_active_but_it_stays_on_the_leaderb",
     },
+    /* Joining, being accepted into or founding a tag once the season's
+       transfer window has shut, after painting for another one. The deadline
+       already passed, so there is no "in {{time}}" to offer - the message says
+       why, and that going back to their own tag still works. */
+    TransferWindowClosed: {
+        title: "notifications.the_transfer_window_is_closed_s",
+        message: "notifications.you_already_played_for_another_tag_this_season",
+    },
 
     /* Game modes. The message the server sends is the useful half - it names
        the setting and the bound it broke - so these titles only have to say

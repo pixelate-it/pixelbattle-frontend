@@ -22,6 +22,7 @@ import type {
     TagLeaderboard,
     TagMember,
     TagRequest,
+    TerritoryMap,
     UserRole,
     UserStats,
 } from "@interfaces";
@@ -471,6 +472,14 @@ export class AppFetch {
     /** How much canvas each tag currently holds. Public, cached server-side. */
     public static tagStandings(): Promise<TagLeaderboard> {
         return AppFetch.get<TagLeaderboard>("/pixels/tag");
+    }
+
+    /**
+     * Who holds which sector and every tag's score, for the running season.
+     * Public, cached server-side for 15s.
+     */
+    public static territories(): Promise<TerritoryMap> {
+        return AppFetch.get<TerritoryMap>("/territories");
     }
 
     public static tags(limit = 25, skip = 0): Promise<Tag[]> {

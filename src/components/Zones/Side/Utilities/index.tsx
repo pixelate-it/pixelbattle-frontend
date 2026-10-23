@@ -9,6 +9,7 @@ import {
     useInfoStore,
     usePickerStore,
     useProfileStore,
+    useTerritoriesStore,
     useTimeTravelStore,
 } from "@stores";
 import {
@@ -55,7 +56,10 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
     const { t, locale } = useTranslation();
     const info = useInfoStore((state) => state.info);
     const heatmap = useHeatmapStore();
+    const territories = useTerritoriesStore();
     const grid = useGridStore();
+    // Nothing is attributed in a season without the tag war, so nothing is held.
+    const tagsEnabled = info?.tagsEnabled !== false;
     const picker = usePickerStore();
     const { user } = useProfileStore();
 
@@ -231,6 +235,33 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
                         {t("utilities.heatmap")}
                     </span>
                 </Checkbox>
+
+                {/* Off limits while viewing history for the heatmap's reason:
+                    the server only knows who holds what now. */}
+                {tagsEnabled && (
+                    <Checkbox
+                        name="utility-territories"
+                        syncValue={territories.visible}
+                        disabled={travel.active}
+                        onChange={() => territories.toggle()}
+                    >
+                        <span
+                            className={`${styles.toggle} ${
+                                travel.active ? styles.unavailable : ""
+                            }`}
+                            title={
+                                travel.active
+                                    ? t(
+                                          "utilities.not_available_while_viewing_history",
+                                      )
+                                    : undefined
+                            }
+                        >
+                            <Icon icon="flag" />
+                            {t("utilities.territories")}
+                        </span>
+                    </Checkbox>
+                )}
 
                 <Checkbox
                     name="utility-lock"

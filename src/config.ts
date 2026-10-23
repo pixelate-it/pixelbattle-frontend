@@ -70,6 +70,10 @@ export const config = {
             // the same bytes back: the server re-renders when the canvas
             // changes, not on a timer.
             heatmap: 2000,
+            // Only while the layer or the panel is showing. Holders move once
+            // a minute server-side and the response is cached for 15s, so
+            // this is as fresh as polling gets.
+            territories: 30000,
             info: 30000,
         },
         shake: 200,

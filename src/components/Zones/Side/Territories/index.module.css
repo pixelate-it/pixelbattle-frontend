@@ -1,0 +1,57 @@
+/* The same inset as Utilities' wrapper, for the same reason: a checkbox draws
+   its border as an `outline`, outside its box, and WindowBox clips at its
+   content edge - so with the checkbox first in the panel its top and left
+   sides were cut off. */
+.controls {
+    margin-bottom: 8px;
+    padding-top: 4px;
+    padding-left: 4px;
+}
+
+.toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* As in Utilities: a disabled box needs a label that looks it. */
+.unavailable {
+    color: var(--gray-text);
+    cursor: not-allowed;
+}
+
+/* The rules in one line, so "why is that sector not ours" has an answer on
+   the same panel that raises the question. */
+.rules {
+    color: var(--gray-text);
+    font-size: 0.85em;
+    margin: 0 0 8px;
+    max-width: 260px;
+}
+
+.transfer {
+    font-size: 0.85em;
+    margin: 0 0 8px;
+}
+
+.closed {
+    color: var(--gray-text);
+}
+
+.score {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.9em;
+}
+
+.sectors {
+    color: var(--gray-text);
+    font-size: 0.85em;
+}
+
+.sectors::after {
+    content: "▦";
+    margin-left: 2px;
+}
