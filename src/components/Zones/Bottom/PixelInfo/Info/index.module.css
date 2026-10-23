@@ -35,6 +35,14 @@
     color: var(--gray-text);
     font-size: 0.85em;
 }
+/* Under the time, in the same muted voice: a reading about the area the pixel
+   is in, not about the pixel. */
+.sector {
+    display: block;
+    text-align: right;
+    color: var(--gray-text);
+    font-size: 0.85em;
+}
 .author {
     color: var(--color, inherit);
     text-shadow:

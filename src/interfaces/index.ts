@@ -7,4 +7,5 @@ export * from "./Profile";
 export * from "./Response";
 export * from "./Stats";
 export * from "./Tag";
+export * from "./Territory";
 export * from "./Websocket";

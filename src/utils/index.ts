@@ -14,6 +14,7 @@ export * from "./share";
 export * from "./RttTracker";
 export * from "./snapshotScale";
 export * from "./tag";
+export * from "./territories";
 /* After "./tag", which it delegates to. Leading the barrel with it pulled the
  * @classes barrel - and through it AppFetch and @config - before the modules
  * those depend on had initialised, which surfaced as KeyEventType being

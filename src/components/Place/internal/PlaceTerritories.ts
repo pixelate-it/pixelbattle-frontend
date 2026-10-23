@@ -1,0 +1,148 @@
+import { Graphics, type DestroyOptions } from "pixi.js";
+import {
+    displayedCorner,
+    useInfoStore,
+    usePlaceStore,
+    useTerritoriesStore,
+    useTimeTravelStore,
+} from "@stores";
+import type { TerritoryTag } from "@interfaces";
+import { sectorOrigin, toRender } from "@utils";
+import { bus } from "@utils/events";
+
+/* Light enough that the artwork still reads through it - this is a reading of
+ * who holds the canvas, laid over the canvas, not a replacement for it the way
+ * the heatmap is. The border carries the boundary on its own at any zoom. */
+const FILL_ALPHA = 0.22;
+const BORDER_ALPHA = 0.75;
+
+/**
+ * A tag's colour on the canvas: its own, or one derived from its id so that
+ * two uncoloured neighbours are still told apart. Deterministic, so a tag
+ * does not change colour between polls or between viewers.
+ */
+function territoryColor(tag: TerritoryTag | null): string {
+    if (tag?.color) return tag.color;
+
+    let hash = 0;
+    for (const char of tag?.id ?? "")
+        hash = (hash * 31 + char.charCodeAt(0)) | 0;
+
+    return `hsl(${Math.abs(hash) % 360}, 70%, 50%)`;
+}
+
+/**
+ * Who holds which sector, drawn over the canvas: a tint in the holder's
+ * colour and a border around each held sector.
+ *
+ * Drawn in the image's own coordinates like `PlaceGrid` and `PlaceFrame`, and
+ * redrawn rather than moved when the window does: a sector is named in the
+ * same coordinates as a pixel, so it goes through the same `toRender` with
+ * the displayed corner.
+ *
+ * Hidden while the canvas shows the past, for the reason the heatmap is: the
+ * server only knows who holds what *now*, and drawing that over an hour-old
+ * canvas would read as history being wrong.
+ *
+ * Keeps the store polling only while it is actually drawn.
+ */
+export class PlaceTerritories extends Graphics {
+    private unsubscribers: (() => void)[] = [];
+    private release: (() => void) | null = null;
+
+    constructor() {
+        super();
+
+        // A reading aid over the canvas; everything interactive is below it.
+        this.eventMode = "none";
+
+        this.unsubscribers.push(
+            useTerritoriesStore.subscribe(this.redraw),
+            useTimeTravelStore.subscribe(this.redraw),
+            // The canvas' corner moves with an expansion that grows left or up.
+            useInfoStore.subscribe(this.redraw),
+        );
+        bus.on("place:reload", this.redraw);
+
+        this.redraw();
+    }
+
+    private redraw = () => {
+        this.clear();
+
+        const { visible, map, index } = useTerritoriesStore.getState();
+        const shown = visible && !useTimeTravelStore.getState().active;
+        const size = usePlaceStore.getState().image?.size;
+
+        if (!shown || !map || !index || !size) {
+            this.visible = false;
+            this.watch(shown);
+            return;
+        }
+
+        const corner = displayedCorner();
+
+        for (const sector of map.sectors) {
+            if (sector.holder === null) continue;
+
+            const origin = toRender(
+                sectorOrigin(sector, map.sectorSize),
+                corner,
+            );
+
+            // Clipped to the canvas: an edge sector is only partly on it.
+            const left = Math.max(origin.x, 0);
+            const top = Math.max(origin.y, 0);
+            const right = Math.min(origin.x + map.sectorSize, size.x);
+            const bottom = Math.min(origin.y + map.sectorSize, size.y);
+
+            if (right <= left || bottom <= top) continue;
+
+            const color = territoryColor(index.tag(sector.holder));
+
+            this.rect(left, top, right - left, bottom - top)
+                .fill({ color, alpha: FILL_ALPHA })
+                .stroke({
+                    color,
+                    alpha: BORDER_ALPHA,
+                    width: 1,
+                    pixelLine: true,
+                });
+        }
+
+        this.visible = true;
+        this.watch(shown);
+    };
+
+    /**
+     * Started and stopped with what is drawn, not with the toggle alone: the
+     * layer hidden by time travel has no use for a fresh map.
+     *
+     * Last in `redraw`, and with a placeholder taken first, because starting
+     * a watch fetches at once and the store notifies synchronously - so this
+     * re-enters `redraw` from inside itself. Called mid-draw, the inner pass
+     * would clear what the outer one had drawn and the outer would then draw
+     * over it; called before the placeholder, the inner pass would take a
+     * second watch that nothing releases, and the map would poll for good.
+     */
+    private watch(shown: boolean) {
+        if (shown && !this.release) {
+            this.release = () => {};
+            this.release = useTerritoriesStore.getState().watch();
+        } else if (!shown && this.release) {
+            this.release();
+            this.release = null;
+        }
+    }
+
+    public override destroy(options?: DestroyOptions) {
+        for (const unsubscribe of this.unsubscribers) unsubscribe();
+        this.unsubscribers = [];
+        bus.off("place:reload", this.redraw);
+
+        this.release?.();
+        this.release = null;
+
+        super.destroy(options);
+    }
+}

@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import { Overlays } from "./Overlays";
 import { Snapshot } from "./Snapshot";
 import { TagsPanel } from "./Tags";
+import { TerritoriesPanel } from "./Territories";
 import { Utilities } from "./Utilities";
 import { Notifications } from "@components";
 import styles from "./index.module.css";
@@ -32,6 +33,10 @@ export function SideBar() {
                 <TagsPanel
                     opened={openPanels.has("tags")}
                     onToggle={handleToggle("tags")}
+                />
+                <TerritoriesPanel
+                    opened={openPanels.has("territories")}
+                    onToggle={handleToggle("territories")}
                 />
                 <Utilities
                     opened={openPanels.has("utilities")}

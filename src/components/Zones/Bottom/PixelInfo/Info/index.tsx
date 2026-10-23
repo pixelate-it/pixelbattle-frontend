@@ -2,6 +2,7 @@ import type { PixelInfo } from "@interfaces";
 import { useRelativeTime, useTranslation } from "@hooks";
 import { config } from "@config";
 import { accentColor, dateLocale, tagColor } from "@utils";
+import { useTerritoriesStore } from "@stores";
 import styles from "./index.module.css";
 
 export function Info({ info }: { info: PixelInfo | null | "loading" }) {
@@ -14,6 +15,12 @@ export function Info({ info }: { info: PixelInfo | null | "loading" }) {
     const loaded = info !== null && info !== "loading" ? info : null;
 
     const relative = useRelativeTime(loaded?.placedAt, locale);
+
+    /* Only with the layer on: the bar is a pixel's readout first, and a line
+     * about sectors nobody asked to see is clutter in it. */
+    const territories = useTerritoriesStore((state) =>
+        state.visible ? state.index : null,
+    );
 
     if (info === null) {
         return (
@@ -39,6 +46,9 @@ export function Info({ info }: { info: PixelInfo | null | "loading" }) {
     const author = info.author;
     const system = info.system;
     const placedAt = info.placedAt;
+
+    const sector = territories?.sectorAt(info) ?? null;
+    const holder = territories?.tag(sector?.holder ?? null) ?? null;
 
     return (
         <div className={styles.wrapper}>
@@ -87,6 +97,26 @@ export function Info({ info }: { info: PixelInfo | null | "loading" }) {
                 >
                     {relative}
                 </time>
+            )}
+            {territories && (
+                <span className={styles.sector}>
+                    {holder && sector ? (
+                        <>
+                            {t("territories.sector_of")}
+                            <span
+                                className={styles.tag}
+                                style={{
+                                    "--tag-color": tagColor(holder.color),
+                                }}
+                            >
+                                {holder.name}
+                            </span>
+                            {` · ${Math.round(sector.share * 100)}%`}
+                        </>
+                    ) : (
+                        t("territories.sector_unclaimed")
+                    )}
+                </span>
             )}
         </div>
     );

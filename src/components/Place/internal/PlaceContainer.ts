@@ -30,6 +30,7 @@ import { PlaceView } from "./PlaceView";
 import { PlaceSnapshot } from "./PlaceSnapshot/index";
 import { PlaceOverlays } from "./PlaceOverlays";
 import { PlaceHeatmap } from "./PlaceHeatmap";
+import { PlaceTerritories } from "./PlaceTerritories";
 import { PlaceGrid } from "./PlaceGrid";
 import { PlaceFrame } from "./PlaceFrame";
 import { PlaceNotice } from "./PlaceNotice";
@@ -48,6 +49,7 @@ export class PlaceContainer extends Container {
     private place: PlaceView;
     private overlay: PlaceOverlays;
     private heatmap = new PlaceHeatmap(config.time.update.heatmap);
+    private territories = new PlaceTerritories();
     private grid: PlaceGrid;
     private frame = new PlaceFrame();
     private notice: PlaceNotice;
@@ -170,10 +172,7 @@ export class PlaceContainer extends Container {
         if (useModalStore.getState().modal !== null) return;
 
         if (key === KeyEventType.COPY_LINK) {
-            void copyPixelLink(
-                position,
-                displayedCorner(),
-            );
+            void copyPixelLink(position, displayedCorner());
         }
         if (key === KeyEventType.COLOR_PICK) {
             applyColorPick(this.pointer, pickColorAt(position));
@@ -203,10 +202,7 @@ export class PlaceContainer extends Container {
         const overlay = overlays[current];
         if (!overlay) return;
 
-        const local = toRender(
-            overlay.position,
-            displayedCorner(),
-        );
+        const local = toRender(overlay.position, displayedCorner());
 
         this.viewport.moveCenter(
             local.x + overlay.image.size.x / 2,
@@ -246,6 +242,10 @@ export class PlaceContainer extends Container {
         /* Above the canvas but below the stencils and the pointer - it is a
          * reading of the canvas, not something you draw against. */
         this.addChild(this.heatmap);
+        /* Above the heatmap, which replaces the canvas, so the sectors still
+         * read over either; below the grid so a cell stays outlined inside a
+         * tinted sector. */
+        this.addChild(this.territories);
         /* Above the heatmap so the grid still reads over it, below the
          * stencils for the same reason as heatmap/frame - a reading of the
          * canvas, not something drawn against. */

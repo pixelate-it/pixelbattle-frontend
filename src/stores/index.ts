@@ -18,5 +18,6 @@ export * from "./profile";
 export * from "./settings";
 export * from "./snapshot";
 export * from "./tags";
+export * from "./territories";
 export * from "./timetravel";
 export * from "./websocket";
