@@ -146,6 +146,40 @@ describe("placePixel", () => {
         );
     });
 
+    /* `info.canvas` moves at once on a resize; the image only once the new
+     * snapshot is in. In between, the new corner would send the click to a
+     * pixel the player was not pointing at. */
+    it("places nothing while the image on screen is not the canvas' new size", () => {
+        useInfoStore.setState({
+            info: {
+                ...useInfoStore.getState().info!,
+                canvas: { width: 60, height: 10, minX: -50, minY: 0 },
+            },
+        } as never);
+
+        const view = fakeView();
+        expect(placePixel(view, new Point(3, 4))).toBeUndefined();
+        expect(view.setSquare).not.toHaveBeenCalled();
+        expect(appWebSocket.putPixel).not.toHaveBeenCalled();
+    });
+
+    it("does not revert onto an image a resize has replaced since", async () => {
+        let reject: (err: Error) => void = () => {};
+        vi.spyOn(appWebSocket, "putPixel").mockReturnValue(
+            new Promise((_, no) => (reject = no)),
+        );
+
+        const view = fakeView();
+        placePixel(view, new Point(3, 4));
+
+        usePlaceStore.setState({ image: fakeImage(12) });
+        reject(new Error("ack timeout"));
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(view.revertSquare).not.toHaveBeenCalled();
+    });
+
     it("reverts the optimistic draw without re-triggering a placement, and cancels the local cooldown, on a network-level failure", async () => {
         vi.spyOn(appWebSocket, "putPixel").mockRejectedValue(
             new Error("pixel ack timeout"),
