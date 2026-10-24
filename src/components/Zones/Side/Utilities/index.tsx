@@ -56,7 +56,12 @@ export function Utilities({ opened, onToggle }: UtilitiesProps) {
     const { t, locale } = useTranslation();
     const info = useInfoStore((state) => state.info);
     const heatmap = useHeatmapStore();
-    const territories = useTerritoriesStore();
+    /* The two fields the toggle uses, not the whole store: it changes on
+     * every load of the map, and this panel has no use for any of that. */
+    const territories = {
+        visible: useTerritoriesStore((state) => state.visible),
+        toggle: useTerritoriesStore((state) => state.toggle),
+    };
     const grid = useGridStore();
     // Nothing is attributed in a season without the tag war, so nothing is held.
     const tagsEnabled = info?.tagsEnabled !== false;

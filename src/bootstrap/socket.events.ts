@@ -6,6 +6,7 @@ import {
     useModesStore,
     usePlaceStore,
     useProfileStore,
+    useTerritoriesStore,
     useTimeTravelStore,
     useWebsocketStore,
 } from "@stores";
@@ -451,7 +452,10 @@ function currentDrawTarget(retry: () => void) {
     /* The one conversion on this path, and the only reason the canvas'
      * corner is on the wire at all: what arrives is a coordinate, and an
      * image is indexed from its own top-left. */
-    return { image, corner: canvasCorner(useInfoStore.getState().info?.canvas) };
+    return {
+        image,
+        corner: canvasCorner(useInfoStore.getState().info?.canvas),
+    };
 }
 
 function drawPixel({ x, y, color }: Events["socket:pixel"]) {
@@ -506,3 +510,17 @@ function drawFill(fill: Events["socket:fill"]) {
 bus.on("socket:pixel", drawPixel);
 bus.on("socket:batch", drawBatch);
 bus.on("socket:fill", drawFill);
+
+/* Territories: the socket carries who holds what the moment it changes, and
+ * the map is reloaded whenever there is a stretch it may have missed - a new
+ * connection (anything sent while down is gone) or a new season (the map is
+ * another game's). The store ignores all of it while nobody is watching. */
+bus.on("socket:territory", (update) =>
+    useTerritoriesStore.getState().applyUpdate(update),
+);
+bus.on("socket:subscribed", () => useTerritoriesStore.getState().resync());
+bus.on("socket:state", ({ id }) => {
+    const map = useTerritoriesStore.getState().map;
+    if (id !== undefined && map && map.game !== id.toString())
+        useTerritoriesStore.getState().resync();
+});

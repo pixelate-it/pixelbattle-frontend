@@ -51,3 +51,78 @@ export function indexTerritories(map: TerritoryMap): TerritoryIndex {
         },
     };
 }
+
+/** The socket's `TerritoryUpdate`, with ids as strings like the HTTP map's. */
+export interface TerritoryUpdate {
+    sampledAt: number;
+    changed: { x: number; y: number; holder: string | null }[];
+}
+
+/**
+ * Folds a socket update into a map loaded over HTTP.
+ *
+ * Holders are exact - they only ever change at a sample, and this is that
+ * sample's news. Shares are not on the wire, so they are estimated until the
+ * next full load says better: a sector taken by its challenger swaps the two
+ * figures, and the new holder never shows less than `holdShare`, the least a
+ * holder can have.
+ *
+ * @returns null for an update the map already has (one from a sample at or
+ * before the map's own), otherwise the new map and whether it names a tag the
+ * map has no name or colour for - a newly founded one - which only a full
+ * load can supply.
+ */
+export function applyTerritoryUpdate(
+    map: TerritoryMap,
+    update: TerritoryUpdate,
+): { map: TerritoryMap; unknownTags: boolean } | null {
+    if (map.sampledAt !== null && update.sampledAt <= map.sampledAt)
+        return null;
+
+    const sectors = new Map<string, TerritorySector>();
+    for (const sector of map.sectors)
+        sectors.set(key(sector.x, sector.y), sector);
+
+    const known = new Set(map.tags.map((tag) => tag.id));
+    let unknownTags = false;
+
+    for (const { x, y, holder } of update.changed) {
+        const before = sectors.get(key(x, y));
+
+        if (holder !== null && !known.has(holder)) unknownTags = true;
+
+        if (holder === null) {
+            if (before)
+                sectors.set(key(x, y), { ...before, holder: null, share: 0 });
+            continue;
+        }
+
+        const tookFromChallenger = before?.challenger === holder;
+
+        sectors.set(key(x, y), {
+            x,
+            y,
+            holder,
+            /* Never under `holdShare`: a holder has at least that, by the
+             * rule that made it one. The challenger's figure is from the last
+             * full load and is usually what it had *before* the push that
+             * won the sector - a sector just taken read as "1%" against a 2%
+             * bar. */
+            share: Math.max(
+                tookFromChallenger ? before.challengerShare : 0,
+                map.holdShare,
+            ),
+            challenger: tookFromChallenger ? before.holder : null,
+            challengerShare: tookFromChallenger ? before.share : 0,
+        });
+    }
+
+    return {
+        map: {
+            ...map,
+            sampledAt: update.sampledAt,
+            sectors: [...sectors.values()],
+        },
+        unknownTags,
+    };
+}

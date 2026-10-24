@@ -35,6 +35,7 @@ export function Territories({ opened, onToggle }: TerritoriesProps) {
     const error = useTerritoriesStore((state) => state.error);
     const visible = useTerritoriesStore((state) => state.visible);
     const toggle = useTerritoriesStore((state) => state.toggle);
+    const show = useTerritoriesStore((state) => state.show);
     const watch = useTerritoriesStore((state) => state.watch);
 
     const travelling = useTimeTravelStore((state) => state.active);
@@ -42,8 +43,18 @@ export function Territories({ opened, onToggle }: TerritoriesProps) {
 
     useEffect(() => {
         if (!opened) return;
-        return watch();
+        // Polls: the standings move every minute and are not on the socket.
+        return watch({ poll: true });
     }, [opened, watch]);
+
+    /* Opening the panel is asking to see the territories, so the layer comes
+     * on with it - behind a separate checkbox, a first look at the panel
+     * showed standings over a canvas with nothing on it, which read as the
+     * feature not working. Only on opening: turned off inside an open panel,
+     * it stays off until the next time. Closing leaves it as it is. */
+    useEffect(() => {
+        if (opened) show();
+    }, [opened, show]);
 
     const now = Date.now();
     const closesAt = map?.transferClosesAt ?? null;

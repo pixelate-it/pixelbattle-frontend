@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { TerritoryMap } from "@interfaces";
-import { indexTerritories, sectorOf, sectorOrigin } from "./territories";
+import {
+    applyTerritoryUpdate,
+    indexTerritories,
+    sectorOf,
+    sectorOrigin,
+} from "./territories";
 
 const map = (over: Partial<TerritoryMap> = {}): TerritoryMap => ({
     game: "1",
@@ -61,5 +66,102 @@ describe("indexTerritories", () => {
         expect(index.tag("5")?.name).toBe("Red");
         expect(index.tag(null)).toBeNull();
         expect(index.tag("9")).toBeNull();
+    });
+});
+
+describe("applyTerritoryUpdate", () => {
+    const red = { id: "5", name: "Red", color: null, disbanded: false };
+    const blue = { id: "6", name: "Blue", color: null, disbanded: false };
+    const held = {
+        x: 0,
+        y: 0,
+        holder: "5",
+        share: 0.4,
+        challenger: "6",
+        challengerShare: 0.35,
+    };
+    const base = () =>
+        map({ sampledAt: 1000, sectors: [held], tags: [red, blue] });
+
+    it("swaps holder and challenger when the challenger takes it", () => {
+        const result = applyTerritoryUpdate(base(), {
+            sampledAt: 2000,
+            changed: [{ x: 0, y: 0, holder: "6" }],
+        })!;
+
+        expect(result.unknownTags).toBe(false);
+        expect(result.map.sampledAt).toBe(2000);
+        expect(result.map.sectors).toEqual([
+            {
+                x: 0,
+                y: 0,
+                holder: "6",
+                share: 0.35,
+                challenger: "5",
+                challengerShare: 0.4,
+            },
+        ]);
+    });
+
+    /* Seen in the browser: the challenger's figure came from a load before
+     * the push that won the sector, and read as 1% against a 2% bar. */
+    it("never shows a new holder under the hold share", () => {
+        const result = applyTerritoryUpdate(
+            map({
+                sampledAt: 1000,
+                holdShare: 0.3,
+                sectors: [{ ...held, challengerShare: 0.1 }],
+                tags: [red, blue],
+            }),
+            { sampledAt: 2000, changed: [{ x: 0, y: 0, holder: "6" }] },
+        )!;
+
+        expect(result.map.sectors[0]!.share).toBe(0.3);
+    });
+
+    it("adds a newly held sector at the least share a holder can have", () => {
+        const result = applyTerritoryUpdate(base(), {
+            sampledAt: 2000,
+            changed: [{ x: -1, y: 2, holder: "5" }],
+        })!;
+
+        expect(result.map.sectors).toContainEqual({
+            x: -1,
+            y: 2,
+            holder: "5",
+            share: 0.3,
+            challenger: null,
+            challengerShare: 0,
+        });
+    });
+
+    it("makes a lost sector nobody's", () => {
+        const result = applyTerritoryUpdate(base(), {
+            sampledAt: 2000,
+            changed: [{ x: 0, y: 0, holder: null }],
+        })!;
+
+        expect(result.map.sectors[0]).toMatchObject({ holder: null, share: 0 });
+    });
+
+    /* A tag founded after the map was loaded has no name or colour here. */
+    it("says when a holder is a tag the map does not know", () => {
+        const result = applyTerritoryUpdate(base(), {
+            sampledAt: 2000,
+            changed: [{ x: 1, y: 0, holder: "9" }],
+        })!;
+
+        expect(result.unknownTags).toBe(true);
+    });
+
+    /* Arriving after a full load that already includes it - a reconnect
+     * refetch racing the broadcast - it must not roll the map back. */
+    it("ignores an update the map already has", () => {
+        expect(
+            applyTerritoryUpdate(base(), {
+                sampledAt: 1000,
+                changed: [{ x: 0, y: 0, holder: null }],
+            }),
+        ).toBeNull();
     });
 });
