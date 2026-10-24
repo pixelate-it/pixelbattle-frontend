@@ -2,7 +2,7 @@ import type { PixelInfo } from "@interfaces";
 import { useRelativeTime, useTranslation } from "@hooks";
 import { config } from "@config";
 import { accentColor, dateLocale, tagColor } from "@utils";
-import { useTerritoriesStore } from "@stores";
+import { useTerritoriesShown, useTerritoriesStore } from "@stores";
 import styles from "./index.module.css";
 
 export function Info({ info }: { info: PixelInfo | null | "loading" }) {
@@ -16,11 +16,12 @@ export function Info({ info }: { info: PixelInfo | null | "loading" }) {
 
     const relative = useRelativeTime(loaded?.placedAt, locale);
 
-    /* Only with the layer on: the bar is a pixel's readout first, and a line
-     * about sectors nobody asked to see is clutter in it. */
-    const territories = useTerritoriesStore((state) =>
-        state.visible ? state.index : null,
-    );
+    /* Only while the layer is on show: the bar is a pixel's readout first, and
+     * a line about sectors nobody asked to see is clutter in it - as is
+     * today's holder over a canvas from the past. */
+    const shown = useTerritoriesShown();
+    const index = useTerritoriesStore((state) => state.index);
+    const territories = shown ? index : null;
 
     if (info === null) {
         return (

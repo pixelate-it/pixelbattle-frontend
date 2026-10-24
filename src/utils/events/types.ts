@@ -1,5 +1,5 @@
 import type { NotificationInfo } from "@stores";
-import type { PlaceKeyEvent } from "@utils";
+import type { PlaceKeyEvent, TerritoryUpdate } from "@utils";
 import {
     WebSocketError,
     WebSocketStatus,
@@ -86,6 +86,8 @@ export type Events = {
      * painted as one, rather than one message per pixel. */
     "socket:batch": { pixels: { x: number; y: number; color: number }[] };
     "socket:fill": FillArea;
+    /* Sectors whose holder changed at a territory sample - only those. */
+    "socket:territory": TerritoryUpdate;
 
     /* The store assigns the id, and the lifetime too unless one is given
      * here - `duration: 0` keeps the notice up until it is dismissed, which

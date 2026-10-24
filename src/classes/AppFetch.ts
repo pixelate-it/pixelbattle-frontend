@@ -41,6 +41,9 @@ const IMAGE_TIMEOUT_MS = 15_000;
 /** How long `features()` may take before the answer is "unknown". */
 const FEATURES_TIMEOUT_MS = 5_000;
 
+/** How long `territories()` may take; the next poll or update tries again. */
+const TERRITORIES_TIMEOUT_MS = 10_000;
+
 /** A past moment of the canvas, and where on the plane its top-left is. */
 export interface HistoryFrame {
     image: HTMLImageElement;
@@ -476,10 +479,20 @@ export class AppFetch {
 
     /**
      * Who holds which sector and every tag's score, for the running season.
-     * Public, cached server-side for 15s.
+     *
+     * Quiet, like `features()`: it runs in the background - on a poll, after a
+     * reconnect - and through `get()` every failed response raised a toast,
+     * one every poll for as long as the server was having a bad time. The
+     * store keeps the failure in its own state instead.
      */
-    public static territories(): Promise<TerritoryMap> {
-        return AppFetch.get<TerritoryMap>("/territories");
+    public static async territories(): Promise<TerritoryMap> {
+        const response = await fetch(new URL("/territories", config.url.api), {
+            signal: AbortSignal.timeout(TERRITORIES_TIMEOUT_MS),
+        });
+
+        if (!response.ok) throw new Error(`territories: ${response.status}`);
+
+        return (await response.json()) as TerritoryMap;
     }
 
     public static tags(limit = 25, skip = 0): Promise<Tag[]> {

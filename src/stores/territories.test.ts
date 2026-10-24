@@ -17,6 +17,22 @@ const map: TerritoryMap = {
     tags: [],
 };
 
+describe("useTerritoriesStore visibility", () => {
+    it("shows, hides and toggles the layer", () => {
+        useTerritoriesStore.setState({ visible: false });
+
+        useTerritoriesStore.getState().show();
+        expect(useTerritoriesStore.getState().visible).toBe(true);
+
+        // Showing twice is still shown - not a toggle.
+        useTerritoriesStore.getState().show();
+        expect(useTerritoriesStore.getState().visible).toBe(true);
+
+        useTerritoriesStore.getState().hide();
+        expect(useTerritoriesStore.getState().visible).toBe(false);
+    });
+});
+
 describe("useTerritoriesStore.watch", () => {
     beforeEach(() => {
         vi.useFakeTimers();
@@ -34,30 +50,31 @@ describe("useTerritoriesStore.watch", () => {
 
     const period = config.time.update.territories;
 
-    it("polls while anyone watches, once however many do", async () => {
-        const layer = useTerritoriesStore.getState().watch();
-        const panel = useTerritoriesStore.getState().watch();
+    /* The layer lives on the socket's updates; only the standings poll. */
+    it("loads once for the layer and polls only for the panel", async () => {
+        const layer = useTerritoriesStore.getState().watch({ poll: false });
+
+        await vi.advanceTimersByTimeAsync(period * 3);
+        expect(AppFetch.territories).toHaveBeenCalledTimes(1);
+
+        const panel = useTerritoriesStore.getState().watch({ poll: true });
 
         await vi.advanceTimersByTimeAsync(period);
-
-        // One fetch on the first watch, one per tick - not one per watcher.
+        // Not reloaded on the second watch, then one per tick.
         expect(AppFetch.territories).toHaveBeenCalledTimes(2);
-        expect(useTerritoriesStore.getState().map).toBe(map);
-
-        layer();
-        await vi.advanceTimersByTimeAsync(period);
-        expect(AppFetch.territories).toHaveBeenCalledTimes(3);
 
         panel();
         await vi.advanceTimersByTimeAsync(period * 3);
-        expect(AppFetch.territories).toHaveBeenCalledTimes(3);
+        expect(AppFetch.territories).toHaveBeenCalledTimes(2);
+
+        layer();
     });
 
     /* An effect cleanup can run twice; a second release must not stop a poll
      * someone else is still watching. */
     it("ignores a release called twice", async () => {
-        const first = useTerritoriesStore.getState().watch();
-        const second = useTerritoriesStore.getState().watch();
+        const first = useTerritoriesStore.getState().watch({ poll: true });
+        const second = useTerritoriesStore.getState().watch({ poll: true });
 
         first();
         first();
@@ -68,8 +85,50 @@ describe("useTerritoriesStore.watch", () => {
         second();
     });
 
+    /* Kept, the next watcher was first shown whatever the map was when
+     * everybody stopped looking - last season's, possibly. */
+    it("drops the map when the last watcher leaves", async () => {
+        const release = useTerritoriesStore.getState().watch({ poll: false });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(useTerritoriesStore.getState().map).toBe(map);
+
+        release();
+        expect(useTerritoriesStore.getState().map).toBeNull();
+    });
+
+    it("applies a socket update and fetches for a tag it does not know", async () => {
+        const release = useTerritoriesStore.getState().watch({ poll: false });
+        await vi.advanceTimersByTimeAsync(0);
+
+        useTerritoriesStore.getState().applyUpdate({
+            sampledAt: 5000,
+            changed: [{ x: 1, y: 2, holder: "9" }],
+        });
+
+        const state = useTerritoriesStore.getState();
+        expect(state.map!.sampledAt).toBe(5000);
+        expect(state.index!.sectorAt({ x: 64, y: 128 })?.holder).toBe("9");
+        // "9" has no name here yet.
+        expect(AppFetch.territories).toHaveBeenCalledTimes(2);
+
+        release();
+    });
+
+    it("reloads on a resync only while somebody watches", async () => {
+        useTerritoriesStore.getState().resync();
+        expect(AppFetch.territories).not.toHaveBeenCalled();
+
+        const release = useTerritoriesStore.getState().watch({ poll: false });
+        await vi.advanceTimersByTimeAsync(0);
+
+        useTerritoriesStore.getState().resync();
+        expect(AppFetch.territories).toHaveBeenCalledTimes(2);
+
+        release();
+    });
+
     it("keeps the last map when a poll fails", async () => {
-        const release = useTerritoriesStore.getState().watch();
+        const release = useTerritoriesStore.getState().watch({ poll: true });
         await vi.advanceTimersByTimeAsync(0);
 
         vi.spyOn(AppFetch, "territories").mockRejectedValue(new Error("down"));

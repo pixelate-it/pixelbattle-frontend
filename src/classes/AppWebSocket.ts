@@ -697,6 +697,22 @@ export class AppWebSocket {
                 });
             }
 
+            if (op.case === "territory") {
+                /* Ids as strings, the way the HTTP map carries them, so the
+                 * two can be compared without converting at every lookup. */
+                bus.emit("socket:territory", {
+                    sampledAt: Number(op.value.sampledAt),
+                    changed: op.value.changed.map((sector) => ({
+                        x: sector.x,
+                        y: sector.y,
+                        holder:
+                            sector.holder === undefined
+                                ? null
+                                : sector.holder.toString(),
+                    })),
+                });
+            }
+
             if (payload.value.cooldown) {
                 /* Paired with the envelope's own timestamp, so the deadline is
                  * read as "this long from when the server sent it" rather than

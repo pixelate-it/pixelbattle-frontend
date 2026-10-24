@@ -1,6 +1,7 @@
 import { Graphics, type DestroyOptions } from "pixi.js";
 import {
     displayedCorner,
+    territoriesShown,
     useInfoStore,
     usePlaceStore,
     useTerritoriesStore,
@@ -42,9 +43,11 @@ function territoryColor(tag: TerritoryTag | null): string {
  *
  * Hidden while the canvas shows the past, for the reason the heatmap is: the
  * server only knows who holds what *now*, and drawing that over an hour-old
- * canvas would read as history being wrong.
+ * canvas would read as history being wrong. Hidden in a season without the
+ * tag war too, where the toggles that could turn it off are gone.
  *
- * Keeps the store polling only while it is actually drawn.
+ * Holds a watch on the map only while it is actually drawn - one without a
+ * poll: holders change only at a sample, and the socket says so then.
  */
 export class PlaceTerritories extends Graphics {
     private unsubscribers: (() => void)[] = [];
@@ -57,7 +60,16 @@ export class PlaceTerritories extends Graphics {
         this.eventMode = "none";
 
         this.unsubscribers.push(
-            useTerritoriesStore.subscribe(this.redraw),
+            /* Only what is drawn from: a load also flips `isLoading` twice,
+             * and redrawing every sector on each of those was three full
+             * redraws per load for one change. */
+            useTerritoriesStore.subscribe((state, previous) => {
+                if (
+                    state.map !== previous.map ||
+                    state.visible !== previous.visible
+                )
+                    this.redraw();
+            }),
             useTimeTravelStore.subscribe(this.redraw),
             // The canvas' corner moves with an expansion that grows left or up.
             useInfoStore.subscribe(this.redraw),
@@ -70,8 +82,8 @@ export class PlaceTerritories extends Graphics {
     private redraw = () => {
         this.clear();
 
-        const { visible, map, index } = useTerritoriesStore.getState();
-        const shown = visible && !useTimeTravelStore.getState().active;
+        const { map, index } = useTerritoriesStore.getState();
+        const shown = territoriesShown();
         const size = usePlaceStore.getState().image?.size;
 
         if (!shown || !map || !index || !size) {
@@ -123,12 +135,15 @@ export class PlaceTerritories extends Graphics {
      * re-enters `redraw` from inside itself. Called mid-draw, the inner pass
      * would clear what the outer one had drawn and the outer would then draw
      * over it; called before the placeholder, the inner pass would take a
-     * second watch that nothing releases, and the map would poll for good.
+     * second watch that nothing releases, and the map would stay loaded for
+     * good.
      */
     private watch(shown: boolean) {
         if (shown && !this.release) {
             this.release = () => {};
-            this.release = useTerritoriesStore.getState().watch();
+            this.release = useTerritoriesStore
+                .getState()
+                .watch({ poll: false });
         } else if (!shown && this.release) {
             this.release();
             this.release = null;
