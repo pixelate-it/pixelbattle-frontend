@@ -271,6 +271,12 @@ export const ServerNotificationMap: NotificationMap = {
         title: "notifications.the_transfer_window_is_closed_s",
         message: "notifications.you_already_played_for_another_tag_this_season",
     },
+    /* The same refusal met by an owner accepting a request: it is about the
+       applicant, and the copy above would tell the owner about themselves. */
+    ApplicantTransferClosed: {
+        title: "notifications.the_transfer_window_is_closed_s",
+        message: "notifications.this_player_already_played_for_another_tag",
+    },
 
     /* Game modes. The message the server sends is the useful half - it names
        the setting and the bound it broke - so these titles only have to say
