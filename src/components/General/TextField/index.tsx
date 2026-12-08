@@ -1,4 +1,3 @@
-import type { AccessibleInputHTMLAttributes } from "preact";
 import styles from "./index.module.css";
 
 interface TextFieldProps {
@@ -39,18 +38,16 @@ export const TextField = ({
     // min/max mean "length" on a text input and "value" on a number one;
     // forwarding both to a datetime-local input would instead be read as a
     // date range, so each pair only goes where it actually applies.
-    const isText = type === "text";
-    const isNumber = type === "number";
-
-    // Preact 11 types `<input>` as a union discriminated by `type` (which
-    // roles each input type may take), and a `type` that is itself a union
-    // matches no single branch of it - none of these three takes a role, so
-    // asserting the attribute alone is all that is lost.
-    const typed = { type } as AccessibleInputHTMLAttributes<HTMLInputElement>;
+    const inputAttributes =
+        type === "text"
+            ? { type, minLength: min, maxLength: max }
+            : type === "number"
+              ? { type, min, max, step }
+              : { type };
 
     return (
         <input
-            {...typed}
+            {...inputAttributes}
             className={styles.input}
             value={value}
             placeholder={placeholder}
@@ -58,11 +55,6 @@ export const TextField = ({
             onBlur={(event) => onBlur?.(event.currentTarget.value)}
             defaultValue={defaultValue}
             disabled={disabled}
-            minLength={isText ? min : undefined}
-            maxLength={isText ? max : undefined}
-            min={isNumber ? min : undefined}
-            max={isNumber ? max : undefined}
-            step={isNumber ? step : undefined}
         />
     );
 };
