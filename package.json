@@ -26,7 +26,7 @@
         "es-toolkit": "^1.53.2",
         "idb-keyval": "^6.3.0",
         "mitt": "^3.0.1",
-        "pixi-viewport": "^6.0.3",
+        "pixi-viewport": "^7.1.0",
         "pixi.js": "^8.23.0",
         "preact": "^11.3.0",
         "preact-iso": "^2.12.2",
