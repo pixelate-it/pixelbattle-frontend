@@ -4,6 +4,14 @@ import { KeyEventType } from "@utils";
 import { isTouchDevice } from "@utils/isTouchDevice";
 import { UserRole } from "@interfaces";
 
+const api = new URL(import.meta.env.VITE_BACKEND);
+const officialDomain = "pixelbattle.fun";
+const official =
+    api.hostname === officialDomain ||
+    api.hostname.endsWith("." + officialDomain);
+const officialLink = (name: string, fallback = "") =>
+    official ? `https://${name}.${officialDomain}` : fallback;
+
 export const config = {
     roleColors: {
         [UserRole.User]: null,
@@ -226,18 +234,8 @@ export const config = {
         scale: 1.2,
     },
     url: {
-        api: new URL(import.meta.env.VITE_BACKEND as string),
-        /* The socket is served from its own host, so that the realtime
-         * transport and the API can be scaled and routed apart.
-         *
-         * Falling back to the API rather than being required: one build then
-         * works against a deployment that has moved the socket and against one
-         * that has not, which is what keeps the frontend and the backend from
-         * having to be released in the same breath. */
-        socket: new URL(
-            (import.meta.env.VITE_SOCKET as string | undefined) ??
-                (import.meta.env.VITE_BACKEND as string),
-        ),
+        api,
+        socket: new URL(import.meta.env.VITE_SOCKET),
     },
     snow: {
         size: 2,
@@ -281,17 +279,14 @@ export const config = {
         defaultOpacity: 60,
     },
     media: {
-        youtube: [
-            "https://youtube.pixelbattle.fun",
-            "links.pixelate_it_youtube_channel",
+        youtube: [officialLink("youtube"), "links.pixelate_it_youtube_channel"],
+        discord: [officialLink("discord"), "links.pixelate_it_discord_server"],
+        github: [
+            officialLink("github", __FRONTEND_SOURCE__),
+            "GitHub Pixelate It!",
         ],
-        discord: [
-            "https://discord.pixelbattle.fun",
-            "links.pixelate_it_discord_server",
-        ],
-        github: ["https://github.pixelbattle.fun", "GitHub Pixelate It!"],
         help: [
-            import.meta.env.VITE_HELP_URL || "https://help.pixelbattle.fun",
+            import.meta.env.VITE_HELP_URL || officialLink("help"),
             "links.help_page",
         ],
     },

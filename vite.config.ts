@@ -1,3 +1,4 @@
+import { networkConfig } from "./vite/network.ts";
 import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 import alias from "@rollup/plugin-alias";
@@ -12,7 +13,9 @@ import { resolve } from "path";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
-    const env = loadEnv(mode, process.cwd());
+    const env = loadEnv(mode, process.cwd(), ["VITE_", "FRONTEND_PORT"]);
+    const { backend, socket, help, port } = networkConfig(env);
+    const server = { port, strictPort: true };
     const sourceUrl =
         env.VITE_SOURCE_URL ||
         "https://github.com/pixelate-it/pixelbattle-frontend";
@@ -52,10 +55,15 @@ export default defineConfig(({ mode }) => {
                 },
             }),
             preact({ devToolsEnabled: true, devtoolsInProd: false }),
-            preload(env.VITE_BACKEND),
+            preload(backend),
             projectLicenses(sourceUrl),
         ],
+        server,
+        preview: { ...server },
         define: {
+            "import.meta.env.VITE_BACKEND": JSON.stringify(backend),
+            "import.meta.env.VITE_SOCKET": JSON.stringify(socket),
+            "import.meta.env.VITE_HELP_URL": JSON.stringify(help),
             __FRONTEND_SOURCE__: JSON.stringify(sourceUrl),
             // The credits list in the settings reads its versions from here,
             // so a dependency bump can't leave them behind.
@@ -148,10 +156,6 @@ export default defineConfig(({ mode }) => {
             alias: {
                 react: "preact/compat",
                 "react-dom": "preact/compat",
-            },
-            // no .env file in CI - config.ts needs some parseable URL
-            env: {
-                VITE_BACKEND: env.VITE_BACKEND || "http://localhost:8081",
             },
             server: {
                 deps: {

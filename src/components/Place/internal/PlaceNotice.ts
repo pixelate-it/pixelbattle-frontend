@@ -166,6 +166,7 @@ export class PlaceNotice {
         this.openSprite.eventMode = "static";
         this.bindTap(this.openSprite, this.onOpenTap);
 
+        this.linkHit.visible = !!config.media.help[0];
         this.linkHit.alpha = 0;
         this.linkHit.eventMode = "static";
         this.linkHit.cursor = "pointer";
@@ -315,7 +316,7 @@ export class PlaceNotice {
             const linkText = t("place.full_rules");
             ctx.fillStyle = NOTE_LINK;
             ctx.font = `600 ${13 * dpr}px Montserrat, sans-serif`;
-            ctx.fillText(linkText, pad, y);
+            if (this.linkHit.visible) ctx.fillText(linkText, pad, y);
 
             const linkRect: Rect = {
                 x: pad,

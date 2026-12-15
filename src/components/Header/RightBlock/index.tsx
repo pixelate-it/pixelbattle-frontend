@@ -59,7 +59,7 @@ export function RightBlock() {
                         class={styles.login}
                         title={t("header.log_in")}
                         onClick={() =>
-                            modal.open("header.log_in_2", <LoginBody />)
+                            config.media.help[0] ? modal.open("header.log_in_2", <LoginBody />) : navigate("/login")
                         }
                     >
                         <Icon
