@@ -1,13 +1,32 @@
 import { useTranslation } from "@hooks";
 import styles from "./index.module.css";
 
-/**
- * Ours, not a dependency - kept in its own section rather than in the list
- * below so it doesn't read as "a library the client happens to use" when it
- * is closer to the opposite: the recording format the backend writes every
- * season into is built on it. A place worth being found from.
- */
 const OUR_PROJECTS = [
+    {
+        name: "pixelbattle-frontend",
+        license: "MPL-2.0",
+        url: __FRONTEND_SOURCE__,
+    },
+    {
+        name: "pixelbattle-backend",
+        license: "MPL-2.0",
+        url: "https://github.com/pixelate-it/pixelbattle-backend",
+    },
+    {
+        name: "pixelbattle-protocol",
+        license: "MIT",
+        url: "https://github.com/pixelate-it/pixelbattle-protocol",
+    },
+    {
+        name: "pixelbattle-shared",
+        license: "MIT",
+        url: "https://github.com/pixelate-it/pixelbattle-shared",
+    },
+    {
+        name: "pixelbattle-i18n",
+        license: "CC0-1.0",
+        url: "https://github.com/pixelate-it/pixelbattle-i18n",
+    },
     {
         name: "molten",
         description:
@@ -76,8 +95,13 @@ export const DEPENDENCIES = [
     },
     {
         name: "@bufbuild/protobuf",
-        license: "Apache-2.0 / BSD-3-Clause",
+        license: "Apache-2.0 AND BSD-3-Clause",
         url: "https://github.com/bufbuild/protobuf-es",
+    },
+    {
+        name: "@fontsource/montserrat",
+        license: "OFL-1.1",
+        url: "https://github.com/JulietaUla/Montserrat",
     },
     /* Not an npm dependency - the glyphs under public/images/icons/ (gear,
        lightning-charge, search, ...) are lifted straight from this set and
@@ -115,7 +139,11 @@ export const OpenSourceModalBody = () => {
                             href={project.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            title={project.description}
+                            title={
+                                "description" in project
+                                    ? project.description
+                                    : undefined
+                            }
                         >
                             <div className={styles.name}>{project.name}</div>
                             <div className={styles.license}>

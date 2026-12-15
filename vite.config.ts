@@ -3,7 +3,7 @@ import { defineConfig } from "vitest/config";
 import alias from "@rollup/plugin-alias";
 import preact from "@preact/preset-vite";
 
-import { dependencyVersions, preload } from "./vite/index.ts";
+import { dependencyVersions, preload, projectLicenses } from "./vite/index.ts";
 
 import browserslist from "browserslist";
 import { browserslistToTargets } from "lightningcss";
@@ -13,6 +13,9 @@ import { resolve } from "path";
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, process.cwd());
+    const sourceUrl =
+        env.VITE_SOURCE_URL ||
+        "https://github.com/pixelate-it/pixelbattle-frontend";
 
     return {
         plugins: [
@@ -50,8 +53,10 @@ export default defineConfig(({ mode }) => {
             }),
             preact({ devToolsEnabled: true, devtoolsInProd: false }),
             preload(env.VITE_BACKEND),
+            projectLicenses(sourceUrl),
         ],
         define: {
+            __FRONTEND_SOURCE__: JSON.stringify(sourceUrl),
             // The credits list in the settings reads its versions from here,
             // so a dependency bump can't leave them behind.
             __DEPENDENCY_VERSIONS__: JSON.stringify(
@@ -59,6 +64,7 @@ export default defineConfig(({ mode }) => {
             ),
         },
         build: {
+            license: { fileName: "dependencies.txt" },
             rollupOptions: {
                 input: {
                     main: resolve(import.meta.dirname, "index.html"),

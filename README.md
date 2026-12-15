@@ -122,3 +122,17 @@ For production run `pnpm typecheck`, `pnpm test`, then `pnpm build`. Serve `dist
 - [`pixelbattle-backend`](https://github.com/pixelate-it/pixelbattle-backend) — Fastify + Bun API and WebSocket server this app talks to
 - [`pixelbattle-protocol`](https://github.com/pixelate-it/pixelbattle-protocol) — the wire protocol shared by both sides
 - [`pixelbattle-shared`](https://github.com/pixelate-it/pixelbattle-shared) — TypeScript shared between frontend and backend
+
+## License
+
+The frontend source code is available under the [Mozilla Public License 2.0](LICENSE).
+The [protocol](proto/LICENSE) and [shared utilities](shared/LICENSE) use MIT.
+The [translations](i18n/LICENSE) use CC0-1.0. Third-party assets retain their
+own terms, including [Bootstrap Icons](https://github.com/twbs/icons/blob/main/LICENSE)
+and the Montserrat font. [Additional notices](THIRD_PARTY_NOTICES.txt)
+cover protobuf and idb-keyval.
+
+When distributing a build, make its corresponding source available to recipients.
+Set `VITE_SOURCE_URL` to a public source archive or repository at the deployed
+revision. It appears in the Open Source dialog and in `dist/licenses.txt`.
+Keep that file and the generated `dist/dependencies.txt` with the deployed site.
