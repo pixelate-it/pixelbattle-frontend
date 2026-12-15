@@ -57,9 +57,6 @@ importers:
       browserslist:
         specifier: ^4.29.6
         version: 4.29.6
-      buf:
-        specifier: ^0.1.1
-        version: 0.1.1
       jsdom:
         specifier: ^31.2.0
         version: 31.2.0
@@ -558,9 +555,6 @@ packages:
     resolution: {integrity: sha512-CmVVIQ3RVc5HxYEc9X84GvxK/C8C1wH8TlKAiO7uTxF8PDwt7r8t9Qk3J9NkMOVzX5O/HbLv3yzxZg9HPrnI9w==}
     engines: {node: ^6 || ^7 || ^8 || ^9 || ^10 || ^11 || ^12 || >=13.7}
     hasBin: true
-
-  buf@0.1.1:
-    resolution: {integrity: sha512-mhZY7GswAAd9ZJpBCsf2WaH2WMZwvxgsXD6rozflWgerE6gz2bCT/FvAfzcBXw55R18Jf8Fjzte7bw5xhwVhFg==}
 
   caniuse-lite@1.0.30001828:
     resolution: {integrity: sha512-7MWeT+3DlrpuDybTWHl4Zb1Z80Z1fLLnOXuBjDXebzDVcqnEWUlV8JcbASg8B8BhcW8QT2UiR1KAtzYFIZHZYA==}
@@ -1553,8 +1547,6 @@ snapshots:
       electron-to-chromium: 1.5.494
       node-releases: 2.0.66
       update-browserslist-db: 1.4.0(browserslist@4.29.6)
-
-  buf@0.1.1: {}
 
   caniuse-lite@1.0.30001828: {}
 

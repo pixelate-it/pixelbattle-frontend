@@ -432,14 +432,7 @@ export class AppFetch {
         return AppFetch.get<UserStats>(`/stats/users/${id}`, true);
     }
 
-    /**
-     * Every account a season's calibrated bot-detection signals flagged -
-     * Academy+, read-only triage rather than a moderation action (see the
-     * backend's `flagged.route.ts`). Live-only: a running season answers
-     * from the SPRT verdict, and any other one with `running: false` and no
-     * entries, since a rollback - the only thing a verdict could lead to -
-     * reaches the running season alone.
-     */
+    /** Restricted to staff on deployments advertising moderation.flagged. */
     public static flaggedSeason(
         id: string = "current",
         limit = 25,

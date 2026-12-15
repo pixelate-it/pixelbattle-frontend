@@ -1,8 +1,13 @@
 import { useLocation } from "preact-iso/router";
 import { Icon } from "@components";
 import { Admin } from "@pages";
-import { useModalStore, useProfileStore } from "@stores";
-import { UserRole } from "@interfaces";
+import {
+    loginProvider,
+    canOpenAdmin,
+    useFeaturesStore,
+    useModalStore,
+    useProfileStore,
+} from "@stores";
 import { useIsMobile, useTranslation } from "@hooks";
 import { LoginBody } from "./LoginBody";
 import { SettingsBody } from "./SettingsBody";
@@ -16,6 +21,8 @@ export function RightBlock() {
     const isMobile = useIsMobile();
     const { route: navigate, path } = useLocation();
     const { t } = useTranslation();
+    const flagged = useFeaturesStore((s) => s.has("moderation.flagged"));
+    const canLogin = useFeaturesStore((s) => loginProvider(s.has) !== null);
     const inAdmin = path === "/admin";
 
     return (
@@ -47,16 +54,26 @@ export function RightBlock() {
                     )}
                 </button>
             ) : (
-                <button
-                    class={styles.login}
-                    title={t("header.log_in")}
-                    onClick={() => modal.open("header.log_in_2", <LoginBody />)}
-                >
-                    <Icon icon="box-arrow" className={styles.login} size={25} />
-                </button>
+                canLogin && (
+                    <button
+                        class={styles.login}
+                        title={t("header.log_in")}
+                        onClick={() =>
+                            modal.open("header.log_in_2", <LoginBody />)
+                        }
+                    >
+                        <Icon
+                            icon="box-arrow"
+                            className={styles.login}
+                            size={25}
+                        />
+                    </button>
+                )
             )}
             <button
-                onClick={() => modal.open("header.search_players", <SearchBody />)}
+                onClick={() =>
+                    modal.open("header.search_players", <SearchBody />)
+                }
                 title={t("header.search")}
             >
                 <Icon icon="search" size={25} />
@@ -67,13 +84,17 @@ export function RightBlock() {
             >
                 <Icon icon="gear" className={styles.settings} size={25} />
             </button>
-            {profile.user && profile.user.role >= UserRole.Academy && (
+            {canOpenAdmin(profile.user?.role, flagged) && (
                 <button
                     // Warms the lazy chunk on hover, so the panel has usually
                     // finished downloading by the time the click lands.
                     onMouseEnter={() => Admin.preload()}
                     onClick={() => navigate(inAdmin ? "/" : "/admin")}
-                    title={inAdmin ? t("header.to_the_canvas") : t("header.control_panel")}
+                    title={
+                        inAdmin
+                            ? t("header.to_the_canvas")
+                            : t("header.control_panel")
+                    }
                 >
                     <Icon icon="lock" size={25} />
                 </button>

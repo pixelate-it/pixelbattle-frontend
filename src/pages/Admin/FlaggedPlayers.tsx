@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { useLocation } from "preact-iso/router";
 import { clamp, debounce } from "es-toolkit";
+import { useFeaturesStore } from "@stores";
 import { AppFetch } from "@classes";
 import { Button, TextField } from "@components";
 import type { FlaggedEntry, FlaggedSeason } from "@interfaces";
@@ -16,18 +17,7 @@ const PAGE_SIZE = 25;
  * page is what should fetch, not every page they passed on the way there. */
 const DEBOUNCE_MS = 350;
 
-/**
- * Read-only triage list - who the running season's calibrated SPRT read
- * flagged (backend: `GET /stats/seasons/:id/flagged`, Academy+), with the
- * evidence behind each call inline rather than a bare label. A click just
- * navigates to the profile, the same way the search bar and every other
- * player reference on this site does - `Home`'s effect on `/users/:id` is
- * what actually opens `ProfileView`, so this owns none of that itself.
- *
- * Deliberately the only thing on this page that is not `isAdmin`-gated: it
- * hands back a list to look at, not a lever to pull - banning or rolling a
- * player back still needs Moderator+ from their own profile.
- */
+/** Academy+ read-only view. The server owns every decision. */
 export function FlaggedPlayers() {
     const [data, setData] = useState<FlaggedSeason | null>(null);
     const [failed, setFailed] = useState(false);
@@ -39,7 +29,9 @@ export function FlaggedPlayers() {
     const { route: navigate } = useLocation();
     const { t } = useTranslation();
 
-    const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : null;
+    const totalPages = data
+        ? Math.max(1, Math.ceil(data.total / PAGE_SIZE))
+        : null;
 
     // Kept in sync so the debounced fetch below can tell a stale response
     // (a slower earlier page landing after a faster later one) from a
@@ -62,8 +54,14 @@ export function FlaggedPlayers() {
                         if (target !== pageRef.current) return;
                         setData(res);
                     })
-                    .catch(() => {
+                    .catch((error) => {
                         if (target !== pageRef.current) return;
+                        if (error?.statusCode === 404) {
+                            // A cached /features can outlive a deployment.
+                            useFeaturesStore.getState().disableFlagged();
+                            return;
+                        }
+                        setData(null);
                         setFailed(true);
                     })
                     .finally(() => {
@@ -106,31 +104,16 @@ export function FlaggedPlayers() {
         if (Number.isInteger(parsed) && parsed >= 1) goToPage(parsed - 1);
     };
 
-    /* The reason line for one flagged account - the evidence behind `sprt`,
-     * not just the verdict. Only the signal(s) that actually read
-     * "suspicious" are shown - a runRate of "ordinary" or "undecided" isn't
-     * why this account is in the list, so its number would be noise here. */
     const describeViolation = (entry: FlaggedEntry) =>
-        [
-            entry.sprt.reclaimRate === "suspicious" &&
-                t("admin.often_takes_pixels_back_count_times", {
-                    count: String(entry.reclaimCount),
-                }),
-            entry.sprt.runRate === "suspicious" &&
-                t("admin.rarely_repeats_a_color_count_distinct", {
-                    count: String(entry.distinctColors),
-                }),
-        ]
-            .filter((reason): reason is string => reason !== false)
+        (entry.reasons ?? [])
+            .map(({ key, count }) => t(key, { count }))
             .join(" · ");
 
     return (
         <section className={styles.card}>
             <h2 className={styles.subtitle}>{t("admin.flagged_players")}</h2>
             <p className={styles.muted}>
-                {t(
-                    "admin.statistical_signals_not_a_verdict_see_the_players",
-                )}
+                {t("admin.statistical_signals_not_a_verdict_see_the_players")}
             </p>
 
             {failed && (
@@ -145,7 +128,9 @@ export function FlaggedPlayers() {
 
             {data && !data.running && (
                 <p className={styles.muted}>
-                    {t("admin.the_season_isnt_running_right_now_theres_nothing_t")}
+                    {t(
+                        "admin.the_season_isnt_running_right_now_theres_nothing_t",
+                    )}
                 </p>
             )}
 

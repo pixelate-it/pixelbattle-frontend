@@ -16,8 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          submodules: true
-          token: ${{ secrets.PAT_TOKEN }}
+          persist-credentials: false
+      - run: git submodule update --init -- proto shared i18n
 
       - uses: pnpm/action-setup@v6
 
@@ -33,3 +33,7 @@ jobs:
       - run: pnpm proto:generate
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm build
+        env:
+          VITE_BACKEND: http://localhost:8080
+          VITE_SOCKET: http://localhost:4080

@@ -290,6 +290,9 @@ export const config = {
             "links.pixelate_it_discord_server",
         ],
         github: ["https://github.pixelbattle.fun", "GitHub Pixelate It!"],
-        help: ["https://help.pixelbattle.fun", "links.help_page"],
+        help: [
+            import.meta.env.VITE_HELP_URL || "https://help.pixelbattle.fun",
+            "links.help_page",
+        ],
     },
 };
