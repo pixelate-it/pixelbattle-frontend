@@ -16,7 +16,7 @@ pnpm dev                  # start Vite dev server
 pnpm dev:open              # dev server bound to 0.0.0.0 (for LAN/mobile testing)
 pnpm build                 # production build (outputs to dist/, builds index.html + 404.html)
 pnpm preview                # preview a production build
-pnpm proto:generate        # regenerate src/proto/** from the proto/ submodule via buf
+pnpm proto:generate        # regenerate src/proto/generated/** from the proto/ submodule via buf
 pnpm clear                  # rm -rf dist
 ```
 
@@ -32,7 +32,7 @@ There is no lint script configured in `package.json`. Formatting is enforced via
 
 Three directories are git submodules — do not hand-edit generated/vendored content in them without understanding the upstream repo:
 
-- `proto/` → `pixelate-it/pixelbattle-protocol` — source `.proto` files, consumed by `buf generate` (config in `buf.yaml` / `buf.gen.yaml`) to produce `src/proto/**`.
+- `proto/` → `pixelate-it/pixelbattle-protocol` — source `.proto` files, consumed by `buf generate` (config in `buf.yaml` / `buf.gen.yaml`) to produce `src/proto/generated/**`.
 - `shared/` → `pixelate-it/pixelbattle-shared` — shared TS code, imported via the `@shared` alias. Holds `Snowflake` and `BadgesGenerator` (the user-badge bitfield, moved out of the backend so both sides encode/decode it with the same source).
 - `i18n/` → `pixelate-it/pixelbattle-i18n` — the translation catalogs (`i18n/i18n/*.json`), imported via the `@locales` alias. See Internationalization below; a new key is a commit there plus a submodule bump here.
 

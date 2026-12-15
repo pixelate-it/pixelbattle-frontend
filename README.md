@@ -91,12 +91,16 @@ Use Node 26, pnpm 11.25 and the Buf CLI on PATH. The source bundle contains `pro
 pnpm install --frozen-lockfile
 cp -n .env.example .env
 pnpm proto:generate
-pnpm dev --port 9001 --strictPort
+pnpm dev
 ```
 
 Open `http://localhost:9001`. Set the backend's `FRONTEND_URL` to that exact origin. The sample uses the API on port 8080 and the WebSocket on port 4080. With no OAuth provider configured the canvas is available to spectators. Players need an OAuth provider configured on the backend. Administrative game controls remain available to administrators independently of the optional staff list.
 
+The `proto/` submodule pins the shared schemas and close codes. `@protocol` imports the close codes. `@proto` exports generated bindings through `src/proto/index.ts`. Edit schemas in pixelbattle-protocol, pin the same commit in both apps and regenerate both bindings. From the sibling backend, run `bun run proto:check` to verify both pins and working trees.
+
 ### Environment
+
+- Set `FRONTEND_PORT` once for both Vite dev and preview. It defaults to 9001. For sibling checkouts you can source the backend's `workspace.env.example` in each terminal to share the public addresses. Keep OAuth secrets in the backend alone.
 
 - Set `VITE_BACKEND` to the HTTP or HTTPS API origin.
 - Set `VITE_SOCKET` to the HTTP or HTTPS origin serving `/socket`. Omit it for a shared origin.
@@ -114,7 +118,7 @@ For production run `pnpm typecheck`, `pnpm test`, then `pnpm build`. Serve `dist
 | `pnpm preview`                  | Serve a production build locally                                                               |
 | `pnpm test` / `pnpm test:watch` | Vitest                                                                                         |
 | `pnpm typecheck`                | `tsc -b`, no emit                                                                              |
-| `pnpm proto:generate`           | Regenerate `src/proto/**` from `proto/` via `buf`                                |
+| `pnpm proto:generate`           | Regenerate `src/proto/generated/**` from `proto/` via `buf`                                |
 | `pnpm clear`                    | Remove `dist/`                                                                                 |
 
 ## Related repositories

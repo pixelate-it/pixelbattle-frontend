@@ -3,5 +3,5 @@ inputs:
   - directory: proto
 plugins:
   - local: protoc-gen-es
-    out: src/proto
+    out: src/proto/generated
     opt: target=ts
