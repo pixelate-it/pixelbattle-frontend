@@ -24,7 +24,7 @@
     "dependencies": {
         "@bufbuild/protobuf": "^2.17.0",
         "@fontsource/montserrat": "^5.3.1",
-        "es-toolkit": "^1.53.2",
+        "es-toolkit": "^1.54.0",
         "idb-keyval": "^6.3.0",
         "mitt": "^3.0.1",
         "pixi-viewport": "^6.0.3",
@@ -40,14 +40,14 @@
         "@rollup/plugin-alias": "^6.1.0",
         "@types/node": "26.6.12",
         "browserslist": "^4.29.6",
-        "jsdom": "^31.2.0",
+        "jsdom": "^31.3.0",
         "lightningcss": "^1.33.0",
-        "prettier": "^3.10.2",
+        "prettier": "^3.10.3",
         "typescript": "^7.0.2",
-        "vite": "^8.4.2",
+        "vite": "^8.4.4",
         "vitest": "^5.1.2"
     },
     "resolutions": {
-        "vite": "^8.4.2"
+        "vite": "^8.4.4"
     }
 }
