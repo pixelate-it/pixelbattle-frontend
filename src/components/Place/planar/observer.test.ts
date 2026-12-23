@@ -50,6 +50,7 @@ describe("Planar observer mode", () => {
 
     it("limits a visible second monitor and promotes a pending update on focus", () => {
         window.dispatchEvent(new Event("blur"));
+        window.dispatchEvent(new Event("pointermove"));
         traffic(1000);
         expect(draw).toHaveBeenCalledTimes(5);
 

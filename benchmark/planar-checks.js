@@ -3,6 +3,7 @@ import { AppColor } from "@classes";
 import { Point } from "@classes/Point";
 import { AppOverlay } from "@classes/AppOverlay";
 import {
+    useCoordinatesStore,
     useCooldownStore,
     useOverlayStore,
     usePickerStore,
@@ -22,6 +23,22 @@ export async function checkPlanar(app, canvas, image, stencil, check) {
     app.revertSquare(pixel, original);
     useCooldownStore.getState().cancel();
     await check("rollback", "255,0,34,255");
+
+    // Moving the camera alone must update the hover readout on the next paint.
+    const center = camera.worldToScreen(64.5, 64.5);
+    canvas.dispatchEvent(
+        new PointerEvent("pointermove", {
+            pointerType: "mouse",
+            clientX: center.x,
+            clientY: center.y,
+        }),
+    );
+    camera.set(72.5, 66.5);
+    await new Promise(requestAnimationFrame);
+    if (!useCoordinatesStore.getState().coordinates.equals(new Point(72, 66)))
+        throw Error("Stationary pointer lost its target after a camera move");
+    canvas.dispatchEvent(new PointerEvent("pointerleave"));
+    camera.set(64.5, 64.5);
 
     const pointer = (type, x, y, id = 1) => {
         const pos = camera.worldToScreen(x, y);
@@ -156,6 +173,7 @@ export async function checkObserver(renderer, image, send) {
 
         const idle = await stream(10);
         window.dispatchEvent(new Event("blur"));
+        window.dispatchEvent(new PointerEvent("pointermove"));
         const unfocused = await stream(5);
 
         const before = frames;

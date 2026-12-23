@@ -20,6 +20,9 @@ export function watchPlanarFrame(draw: FrameRequestCallback) {
     };
 
     const wake = () => {
+        // Hovering another window can deliver pointer events without focus.
+        if (!focused) return;
+
         const now = performance.now();
         const observing = now - lastInput >= IDLE_MS;
 

@@ -20,6 +20,7 @@ import {
     usePlaceStore,
     useSettingsStore,
     useSnapshotStore,
+    useTimeTravelStore,
     type PlaceState,
 } from "@stores";
 import {
@@ -60,6 +61,7 @@ export class PlaceApp {
     private readonly notice: Notice;
     private readonly world = new Point();
     private readonly hovered = new Point();
+    private pointer?: Point;
 
     private board?: Board;
 
@@ -95,8 +97,7 @@ export class PlaceApp {
             up: (event, screen, cancelled) => {
                 this.tools.up(event, screen, cancelled);
 
-                if (cancelled || event.pointerType === "touch")
-                    this.cursor.leave();
+                if (cancelled || event.pointerType === "touch") this.leave();
 
                 this.canvas.style.cursor = "";
             },
@@ -125,7 +126,7 @@ export class PlaceApp {
         bus.on("place:key_down", this.key);
         bus.on("place:shift", this.shift);
 
-        canvas.addEventListener("pointerleave", this.cursor.leave);
+        canvas.addEventListener("pointerleave", this.leave);
         canvas.addEventListener("contextmenu", this.contextMenu);
         window.addEventListener("resize", this.resize);
     }
@@ -151,6 +152,7 @@ export class PlaceApp {
         if (!this.board || !size) return false;
 
         const moving = this.controls.advance(ms);
+        if (this.pointer) this.refreshHover(this.pointer);
         const { layers } = this.renderer;
 
         layers.length = 0;
@@ -198,10 +200,33 @@ export class PlaceApp {
 
     private contextMenu = (event: Event) => event.preventDefault();
 
+    private leave = () => {
+        this.pointer = undefined;
+        this.cursor.leave();
+    };
+
+    // The camera can move without a pointer event. Reproject before drawing
+    // and before a shortcut that can arrive ahead of the next frame.
+    private refreshHover({ x, y }: Position) {
+        const p = this.renderer.camera.screenToWorld(x, y, this.world);
+        const size = usePlaceStore.getState().image?.size;
+
+        if (!size || isOutsideCanvas(p, size)) {
+            this.cursor.leave();
+        } else {
+            this.cursor.move(
+                this.hovered.set(Math.floor(p.x), Math.floor(p.y)),
+            );
+        }
+
+        return p;
+    }
+
     private move = (event: PointerEvent, screen: Position) => {
         const { camera } = this.renderer;
-        const p = camera.screenToWorld(screen.x, screen.y, this.world);
-        const size = usePlaceStore.getState().image?.size;
+        // Planar reuses its screen point for other events, including wheel.
+        (this.pointer ??= new Point()).copyFrom(screen);
+        const p = this.refreshHover(screen);
 
         this.tools.move(event.pointerId, screen, p);
 
@@ -210,13 +235,6 @@ export class PlaceApp {
         const cursor = grip || (dragging ? "grabbing" : "");
         if (this.canvas.style.cursor !== cursor)
             this.canvas.style.cursor = cursor;
-
-        if (!size || isOutsideCanvas(p, size)) {
-            this.cursor.leave();
-            return;
-        }
-
-        this.cursor.move(this.hovered.set(Math.floor(p.x), Math.floor(p.y)));
     };
 
     private tap = (event: PointerEvent, screen: Position) => {
@@ -271,6 +289,7 @@ export class PlaceApp {
 
         switch (key) {
             case KeyEventType.TOGGLE_HEATMAP:
+                if (useTimeTravelStore.getState().active) return;
                 return useHeatmapStore.getState().toggle();
             case KeyEventType.TOGGLE_SNAPSHOT:
                 return useSnapshotStore.getState().uiToggle();
@@ -297,6 +316,7 @@ export class PlaceApp {
             }
         }
 
+        if (this.pointer) this.refreshHover(this.pointer);
         const point = this.cursor.pixel;
 
         if (!point || useModalStore.getState().modal) return;
@@ -318,7 +338,7 @@ export class PlaceApp {
 
     destroy() {
         window.removeEventListener("resize", this.resize);
-        this.canvas.removeEventListener("pointerleave", this.cursor.leave);
+        this.canvas.removeEventListener("pointerleave", this.leave);
         this.canvas.removeEventListener("contextmenu", this.contextMenu);
 
         bus.off("place:key_down", this.key);
