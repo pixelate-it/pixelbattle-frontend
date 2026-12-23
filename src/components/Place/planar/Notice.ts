@@ -6,13 +6,6 @@ import { requestPlaceFrame } from "@utils/placeFrame";
 
 import { ALLOW_COLLAPSE, noticeLayout, paintNotice } from "../notice";
 
-export function canvasSurface(renderer: Renderer, canvas: HTMLCanvasElement) {
-    const { width, height } = canvas;
-    const pixels = canvas.getContext("2d")!.getImageData(0, 0, width, height);
-
-    return renderer.surface(width, height, pixels.data);
-}
-
 export class Notice {
     private card: Layer = { linear: true };
     private tab: Layer = { linear: true };
@@ -46,8 +39,8 @@ export class Notice {
             this.card.surface?.destroy();
             this.tab.surface?.destroy();
 
-            this.card.surface = canvasSurface(this.renderer, canvas);
-            this.tab.surface = canvasSurface(this.renderer, tab);
+            this.card.surface = this.renderer.image(canvas);
+            this.tab.surface = this.renderer.image(tab);
             this.link = linkRect;
             this.ratio = devicePixelRatio;
         }

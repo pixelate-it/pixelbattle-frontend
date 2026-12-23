@@ -1,6 +1,11 @@
-import type { Layer, Renderer } from "@pixelate-it/planar";
+import type {
+    ImageSource,
+    Layer,
+    Renderer,
+    Surface,
+} from "@pixelate-it/planar";
 
-import { AppFetch, AppImage } from "@classes";
+import { AppFetch, type AppImage } from "@classes";
 import { config } from "@config";
 import { useGridStore, useHeatmapStore } from "@stores";
 import { bus } from "@utils/events";
@@ -11,7 +16,7 @@ export class Board {
     private readonly base: Layer = {};
     private readonly grid: Layer = { grid: 1, color: 0x888888, opacity: 0.35 };
 
-    private readonly heat: Layer = {};
+    private readonly heat: { surface?: Surface<ImageSource> } = {};
     private timer?: ReturnType<typeof setInterval>;
     private generation = 0;
     private etag: string | null = null;
@@ -80,23 +85,20 @@ export class Board {
 
             if (!next || ticket !== this.generation) return;
 
-            const { bytes, size } = AppImage.fromImage(next.image, false);
+            const { image } = next;
             const previous = this.heat.surface;
 
             if (
                 previous &&
-                previous.width === size.x &&
-                previous.height === size.y
+                previous.width === image.width &&
+                previous.height === image.height
             ) {
-                previous.data.set(bytes);
-                previous.update();
+                previous.replace(image);
             } else {
+                const surface = this.renderer.image(image);
+
                 previous?.destroy();
-                this.heat.surface = this.renderer.surface(
-                    size.x,
-                    size.y,
-                    bytes,
-                );
+                this.heat.surface = surface;
                 this.renderer.invalidate();
             }
 

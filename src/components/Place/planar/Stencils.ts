@@ -7,8 +7,6 @@ import { displayedCorner, OverlayViewMode, useOverlayStore } from "@stores";
 import { fromRender, toRender } from "@utils";
 import { requestPlaceFrame } from "@utils/placeFrame";
 
-import { canvasSurface } from "./Notice";
-
 interface Drag {
     overlay: AppOverlay;
     offset: Point;
@@ -188,7 +186,7 @@ export class Stencils {
         canvas.width = canvas.height = 256;
         canvas.getContext("2d")!.drawImage(image, 0, 0, 256, 256);
 
-        layer.surface = canvasSurface(this.renderer, canvas);
+        layer.surface = this.renderer.image(canvas);
         requestPlaceFrame();
     }
 
