@@ -24,11 +24,11 @@
     "dependencies": {
         "@bufbuild/protobuf": "^2.17.0",
         "@fontsource/montserrat": "^5.3.1",
-        "es-toolkit": "^1.53.2",
+        "es-toolkit": "^1.54.0",
         "idb-keyval": "^6.3.0",
         "mitt": "^3.0.1",
         "pixi-viewport": "^6.0.3",
-        "pixi.js": "^8.23.0",
+        "pixi.js": "^8.24.0",
         "preact": "^11.3.0",
         "preact-iso": "^2.12.2",
         "react-colorful": "^5.9.0",
@@ -39,14 +39,14 @@
         "@preact/preset-vite": "^2.10.6",
         "@types/node": "26.6.12",
         "browserslist": "^4.29.6",
-        "jsdom": "^31.2.0",
+        "jsdom": "^31.3.0",
         "lightningcss": "^1.33.0",
-        "prettier": "^3.10.2",
-        "typescript": "^7.0.2",
-        "vite": "^8.4.2",
+        "prettier": "^3.10.3",
+        "typescript": "^7.1.2",
+        "vite": "^8.4.4",
         "vitest": "^5.1.2"
     },
     "resolutions": {
-        "vite": "^8.4.2"
+        "vite": "^8.4.4"
     }
 }
