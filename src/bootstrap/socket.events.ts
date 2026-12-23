@@ -370,7 +370,7 @@ bus.on("socket:user", (state) => {
 // Incoming pixels can arrive in bursts (e.g. a moderator fill replayed
 // pixel-by-pixel, or a busy canvas region), each of which would otherwise
 // trigger its own full-texture upload. Write them into the shared pixel
-// buffer via setPixelPending() and coalesce the repaint into a
+// buffer via setRgbPending() and coalesce the repaint into a
 // single flush per animation frame - rAF (rather than a fixed-interval
 // throttle) keeps this aligned to actual paint timing and is automatically
 // throttled by the browser when the tab is backgrounded.
@@ -464,10 +464,7 @@ function drawPixel({ x, y, color }: Events["socket:pixel"]) {
 
     const { image, corner } = target;
 
-    image.setPixelPending(
-        new Point(x - corner.x, y - corner.y),
-        new AppColor(color),
-    );
+    image.setRgbPending(x - corner.x, y - corner.y, color);
     schedulePixelFlush();
 }
 
@@ -480,10 +477,7 @@ function drawBatch({ pixels }: Events["socket:batch"]) {
     /* Same pending-buffer path as a single pixel, so a rollback of thousands
      * costs one putImageData and one texture upload rather than one each. */
     for (const { x, y, color } of pixels) {
-        image.setPixelPending(
-            new Point(x - corner.x, y - corner.y),
-            new AppColor(color),
-        );
+        image.setRgbPending(x - corner.x, y - corner.y, color);
     }
 
     schedulePixelFlush();

@@ -1,4 +1,5 @@
 import { AppColor, type AppImage } from "@classes";
+import type { DirtyTexels } from "@classes/DirtyTexels";
 import { usePlaceStore } from "@stores";
 import { bus } from "@utils/events";
 import type { RefObject } from "preact";
@@ -77,14 +78,14 @@ export class PlaceView extends Sprite {
         this.observed?.removeEventListener("update", this.boundPixelUpdate);
         this.observed = null;
 
+        const texture = this.texture;
         super.destroy(options);
+        texture.destroy(true);
     }
 
     private bindImage(image: AppImage) {
-        if (this.observed === image) {
-            this.texture.source.update();
-            return;
-        }
+        // An in-place reload already announced a full update.
+        if (this.observed === image) return;
 
         this.observed?.removeEventListener("update", this.boundPixelUpdate);
 
@@ -172,8 +173,9 @@ export class PlaceView extends Sprite {
         this.emit("hover", point);
     }
 
-    private onPixelUpdate() {
-        this.texture.source.update();
+    private onPixelUpdate(event: Event) {
+        const dirty = (event as CustomEvent<DirtyTexels>).detail;
+        dirty.upload(this.texture.source as BufferImageSource);
     }
 
     public setSquare(pos: Point, color: AppColor) {

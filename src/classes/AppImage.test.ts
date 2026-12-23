@@ -112,6 +112,32 @@ describe("AppImage", () => {
         vi.restoreAllMocks();
     });
 
+    it("uploads clipped rows, optimistic writes and journal replay in texels", () => {
+        const image = AppImage.fromImage(fakeImageSource(1024, 32));
+        const update = vi.fn();
+        image.addEventListener("update", (e) =>
+            (e as CustomEvent).detail.upload({ update }),
+        );
+        const color = new AppColor(0x123456);
+        image.setRgbPending(0, 0, 0xff0000);
+        image.setPixel(new Point(1023, 31), color);
+        image.setPixel(new Point(1023, 31), new AppColor("black"));
+        image.fillRect(new Point(-1, 1), new Point(7, 2), color);
+        image.beginJournal();
+        image.setRgbPending(3, 3, 0x123456);
+        image.update(fakeImageSource(1024, 32));
+        image.flushPending();
+        expect(pixel(image, 3, 3)).toEqual([18, 52, 86, 255]);
+        expect(update.mock.calls).toEqual([
+            [0, 1],
+            [32767, 32768],
+            [32767, 32768],
+            [1024, 1032],
+            [2048, 2056],
+            [],
+        ]);
+    });
+
     it("sizes itself to the source image's dimensions", () => {
         const image = AppImage.fromImage(fakeImageSource(10, 8));
 

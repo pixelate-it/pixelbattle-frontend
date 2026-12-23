@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { Point } from "pixi.js";
-import type { AppColor, AppImage } from "@classes";
+import type { AppImage } from "@classes";
 import type { GameInfo, ProfileInfo } from "@interfaces";
 import { GameStatus, UserRole } from "@interfaces";
 import {
@@ -23,7 +23,7 @@ import "./socket.events";
 function fakeImage(width: number, height: number) {
     return {
         size: new Point(width, height),
-        setPixelPending: vi.fn(),
+        setRgbPending: vi.fn(),
         flushPending: vi.fn(),
         fillRect: vi.fn(),
     };
@@ -81,21 +81,18 @@ describe("socket:batch (moderator rollback)", () => {
             ],
         });
 
-        expect(image.setPixelPending).toHaveBeenCalledTimes(3);
+        expect(image.setRgbPending).toHaveBeenCalledTimes(3);
 
-        const calls = image.setPixelPending.mock.calls as unknown as [
-            Point,
-            AppColor,
-        ][];
+        const calls = image.setRgbPending.mock.calls;
 
-        const points = calls.map(([point]) => [point.x, point.y]);
+        const points = calls.map(([x, y]) => [x, y]);
         expect(points).toEqual([
             [5, 0],
             [0, 1],
             [99, 49],
         ]);
 
-        const colors = calls.map(([, color]) => color.toNumber());
+        const colors = calls.map(([, , color]) => color);
         expect(colors).toEqual([0xff0000, 0x00ff00, 0x0000ff]);
     });
 
@@ -115,7 +112,7 @@ describe("socket:batch (moderator rollback)", () => {
 
         await nextFrame();
 
-        expect(image.setPixelPending).toHaveBeenCalledTimes(500);
+        expect(image.setRgbPending).toHaveBeenCalledTimes(500);
         expect(image.flushPending).toHaveBeenCalledTimes(1);
     });
 
@@ -130,7 +127,7 @@ describe("socket:batch (moderator rollback)", () => {
 
         // Painting into the history frame on screen would mix the present into
         // the past; leaving time travel refetches the live snapshot instead.
-        expect(image.setPixelPending).not.toHaveBeenCalled();
+        expect(image.setRgbPending).not.toHaveBeenCalled();
         expect(image.flushPending).not.toHaveBeenCalled();
     });
 
@@ -145,7 +142,7 @@ describe("socket:batch (moderator rollback)", () => {
 
         // The image is still the old one, so this would be drawn at an offset
         // into a canvas that is no longer the canvas the server is describing.
-        expect(image.setPixelPending).not.toHaveBeenCalled();
+        expect(image.setRgbPending).not.toHaveBeenCalled();
     });
 
     /* The whole reason the canvas' corner is on the wire. A season expanded
@@ -163,12 +160,9 @@ describe("socket:batch (moderator rollback)", () => {
             ],
         });
 
-        const calls = image.setPixelPending.mock.calls as unknown as [
-            Point,
-            AppColor,
-        ][];
+        const calls = image.setRgbPending.mock.calls;
 
-        expect(calls.map(([point]) => [point.x, point.y])).toEqual([
+        expect(calls.map(([x, y]) => [x, y])).toEqual([
             [0, 0],
             [4, 4],
         ]);
@@ -251,17 +245,14 @@ describe("a resync in flight", () => {
         });
         bus.emit("socket:pixel", { x: 150, y: 3, color: 0x00ff00 });
 
-        expect(before.setPixelPending).not.toHaveBeenCalled();
+        expect(before.setRgbPending).not.toHaveBeenCalled();
 
         land();
         await vi.waitFor(() =>
-            expect(after.setPixelPending).toHaveBeenCalledTimes(1),
+            expect(after.setRgbPending).toHaveBeenCalledTimes(1),
         );
 
-        const [point] = after.setPixelPending.mock.calls[0] as unknown as [
-            Point,
-        ];
-        expect([point.x, point.y]).toEqual([150, 3]);
+        expect(after.setRgbPending.mock.calls[0].slice(0, 2)).toEqual([150, 3]);
     });
 });
 
@@ -367,9 +358,7 @@ describe("socket:user", () => {
 
         bus.emit("socket:user", { role: UserRole.Moderator });
 
-        expect(useProfileStore.getState().user?.role).toBe(
-            UserRole.Moderator,
-        );
+        expect(useProfileStore.getState().user?.role).toBe(UserRole.Moderator);
         expect(useProfileStore.getState().isModerator()).toBe(true);
     });
 
@@ -383,8 +372,6 @@ describe("socket:user", () => {
             serverNow: BigInt(Date.now()),
         });
 
-        expect(useProfileStore.getState().user?.role).toBe(
-            UserRole.Moderator,
-        );
+        expect(useProfileStore.getState().user?.role).toBe(UserRole.Moderator);
     });
 });

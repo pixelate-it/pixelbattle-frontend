@@ -1,4 +1,5 @@
 import { Point } from "pixi.js";
+import { DirtyTexels } from "./DirtyTexels";
 import { AppColor } from "./AppColor";
 
 /**
@@ -44,8 +45,7 @@ export class AppImage extends EventTarget {
      */
     public readonly bytes: Uint8Array;
 
-    /** Whether anything has been written since the last repaint announcement. */
-    private dirty = false;
+    private readonly dirty: DirtyTexels;
 
     /**
      * Writes made since beginJournal(), replayed by the next update().
@@ -74,6 +74,7 @@ export class AppImage extends EventTarget {
         super();
 
         this.size = new Point(image.width, image.height);
+        this.dirty = new DirtyTexels(image.width, image.width * image.height);
         this.buffer = AppImage.decode(image, this.size, isAlpha);
         this.bytes = new Uint8Array(
             this.buffer.buffer,
@@ -180,17 +181,20 @@ export class AppImage extends EventTarget {
         this.journal = null;
         if (journal) for (const write of journal) write();
 
-        this.touch();
-        this.announce();
+        this.dirty.all();
+        this.exportStale = true;
+        this.commit();
 
         return this;
     }
 
     public static async fromBlob(blob: Blob, isAlpha?: boolean) {
         const bitmap = await createImageBitmap(blob);
-        const instance = new AppImage(bitmap, isAlpha, blob);
-
-        return instance;
+        try {
+            return new AppImage(bitmap, isAlpha, blob);
+        } finally {
+            bitmap.close();
+        }
     }
 
     public static fromImage(image: HTMLImageElement, isAlpha?: boolean) {
@@ -282,63 +286,44 @@ export class AppImage extends EventTarget {
         }
     }
 
-    /** Records that the pixels have moved on since anyone last looked. */
-    private touch(): void {
-        this.dirty = true;
-        this.exportStale = true;
-    }
-
-    /** Tells whoever is rendering this image to re-upload it. */
-    private announce(): void {
-        this.dirty = false;
-        this.dispatchEvent(
-            new Event("update", { bubbles: false, cancelable: false }),
-        );
-    }
-
-    /** Announces a repaint, unless there is nothing to repaint. */
+    /** Listeners consume the borrowed ranges synchronously, before reuse. */
     private commit(): void {
-        if (!this.dirty) return;
-        this.announce();
+        if (!this.dirty.changed) return;
+        this.dispatchEvent(new CustomEvent("update", { detail: this.dirty }));
+        this.dirty.reset();
     }
 
     private writePixel(point: Point, color: AppColor): void {
-        /* A coordinate that is not a real number can only be a bug upstream.
-         * The write itself would be harmless - a non-integer index on a typed
-         * array goes nowhere - but `fillRect`'s clamps carry NaN through
-         * `Math.min`/`Math.max` into loop bounds that then silently cover
-         * nothing, so both entry points refuse it in the same place and for the
-         * same reason. One dropped pixel is the cheaper failure. */
-        if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
+        this.write(point.x, point.y, color.toNumber(), color.alpha * 255);
+    }
 
-        /* Out of bounds is dropped, not written. The index below is row-major,
-         * so an x past the right edge is a perfectly valid offset one row down
-         * - `(502, 5)` on a 500-wide canvas is pixel `(2, 6)` - and the write
-         * lands on somebody else's artwork instead of nowhere. Reachable
-         * whenever the store's canvas and this image have briefly disagreed:
-         * incoming socket pixels are translated through the *store's* corner
-         * (see `bootstrap/socket.events.ts`), and a resize that keeps the
-         * dimensions while moving the corner passes `imageMatchesCanvas()`.
-         * `fillRect` clamps for the same reason; refusing is the right answer
-         * here, since a single pixel has no in-bounds part to keep. */
+    private write(x: number, y: number, rgb: number, alpha: number) {
+        const width = this.size.x;
         if (
-            point.x < 0 ||
-            point.y < 0 ||
-            point.x >= this.size.x ||
-            point.y >= this.size.y
+            !Number.isInteger(x) ||
+            !Number.isInteger(y) ||
+            x < 0 ||
+            y < 0 ||
+            x >= width ||
+            y >= this.size.y
         )
             return;
 
+        const index = x + y * width;
+        const offset = index * 4;
         const data = this.buffer;
-        const [r, g, b] = color.toUint8RgbArray();
-        const index = (point.x + point.y * this.size.x) * 4;
+        data[offset] = (rgb >>> 16) & 255;
+        data[offset + 1] = (rgb >>> 8) & 255;
+        data[offset + 2] = rgb & 255;
+        data[offset + 3] = alpha;
+        this.dirty.add(index, index + 1);
+        this.exportStale = true;
+    }
 
-        data[index] = r;
-        data[index + 1] = g;
-        data[index + 2] = b;
-        data[index + 3] = color.alpha * 255;
-
-        this.touch();
+    /** Packed, opaque RGB from the wire. No Point or Color per pixel. */
+    public setRgbPending(x: number, y: number, rgb: number) {
+        this.write(x, y, rgb, 255);
+        if (this.journal) this.record(() => this.write(x, y, rgb, 255));
     }
 
     /** Records a write for replay, while a reload is in flight. */
@@ -350,7 +335,7 @@ export class AppImage extends EventTarget {
         this.writePixel(point, color);
         this.recordPixel(point, color);
         // Announces anything written via setPixelPending() and not yet flushed
-        // along with it - they share the one dirty flag.
+        // along with it - they share the same dirty ranges.
         this.commit();
     }
 
@@ -378,10 +363,10 @@ export class AppImage extends EventTarget {
         // Same reasoning as writePixel: a non-finite bound survives the clamps
         // below and leaves the loop covering nothing at all.
         if (
-            !Number.isFinite(start.x) ||
-            !Number.isFinite(start.y) ||
-            !Number.isFinite(end.x) ||
-            !Number.isFinite(end.y)
+            !Number.isInteger(start.x) ||
+            !Number.isInteger(start.y) ||
+            !Number.isInteger(end.x) ||
+            !Number.isInteger(end.y)
         )
             return;
 
@@ -395,7 +380,6 @@ export class AppImage extends EventTarget {
 
         // One announcement for the whole region instead of routing through
         // setPixel per cell, which would re-upload the texture once per pixel.
-        this.touch();
         this.commit();
     }
 
@@ -409,7 +393,11 @@ export class AppImage extends EventTarget {
         const minY = Math.max(0, Math.min(start.y, end.y));
         const maxY = Math.min(this.size.y - 1, Math.max(start.y, end.y));
 
+        if (minX > maxX || minY > maxY) return;
+        this.exportStale = true;
         for (let y = minY; y <= maxY; y++) {
+            const row = y * this.size.x;
+            this.dirty.add(row + minX, row + maxX + 1);
             for (let x = minX; x <= maxX; x++) {
                 const index = (x + y * this.size.x) * 4;
 
