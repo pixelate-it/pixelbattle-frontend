@@ -151,6 +151,44 @@ it("settles on the pixel center, wakes for a shake and stops when hidden", () =>
     }
 });
 
+it("only cancels a stencil move when the cancel button is on top", () => {
+    const camera = new Camera();
+    const tools = new Tools({ camera } as Renderer, { options: {} } as Input);
+    const image = { size: new Point(20, 20) } as AppImage;
+    const original = new Point(5, 5);
+    const moved = new Point(10, 16);
+    const lower = new AppOverlay(image, "a", original.clone(), new Blob());
+    const upper = new AppOverlay(image, "b", new Point(10, 10), new Blob());
+    usePlaceStore.setState({ image });
+    useOverlayStore.setState({
+        overlays: [lower, upper],
+        viewMode: OverlayViewMode.All,
+    });
+    const overlays = useOverlayStore.getState();
+    overlays.pickUp(0);
+    overlays.setPosition(moved);
+
+    const event = { pointerId: 1, button: 0 } as PointerEvent;
+    const screen = camera.worldToScreen(18, 12);
+    const tap = () => {
+        tools.down(event, screen);
+        tools.up(event, screen, false);
+    };
+
+    try {
+        tap();
+        expect(lower.position).toEqual(moved);
+        expect(useOverlayStore.getState().draggingMode).toBe(true);
+
+        useOverlayStore.setState({ viewMode: OverlayViewMode.Single });
+        tap();
+        expect(lower.position).toEqual(original);
+        expect(useOverlayStore.getState().draggingMode).toBe(false);
+    } finally {
+        tools.destroy();
+    }
+});
+
 it.each([OverlayViewMode.All, OverlayViewMode.Single])(
     "only picks up a visible stencil and drags it without lifting the pointer (mode %s)",
     (viewMode) => {

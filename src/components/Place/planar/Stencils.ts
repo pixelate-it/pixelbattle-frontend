@@ -4,7 +4,7 @@ import type { AppImage } from "@classes";
 import type { AppOverlay } from "@classes/AppOverlay";
 import { Point } from "@classes/Point";
 import { displayedCorner, OverlayViewMode, useOverlayStore } from "@stores";
-import { fromRender, toRender } from "@utils";
+import { fromRender } from "@utils";
 import { requestPlaceFrame } from "@utils/placeFrame";
 
 interface Drag {
@@ -56,10 +56,11 @@ export class Stencils {
 
     constructor(private renderer: Renderer) {}
 
-    hit(p: Position) {
-        const { overlays } = useOverlayStore.getState();
+    hit(p: Position): number | "accept" | "cancel" {
+        const { overlays, current, draggingMode } = useOverlayStore.getState();
         const point = fromRender(p, displayedCorner());
 
+        // Walk draw order backwards. Later stencils also cover earlier buttons.
         for (let i = overlays.length - 1; i >= 0; i--) {
             if (!visible(i)) continue;
 
@@ -67,26 +68,16 @@ export class Stencils {
             const x = point.x - position.x;
             const y = point.y - position.y;
 
+            if (draggingMode && i === current && y >= -6 && y < -1) {
+                if (x >= 0 && x < 5) return "accept";
+                if (x >= 6 && x < 11) return "cancel";
+            }
+
             if (x >= 0 && y >= 0 && x < image.size.x && y < image.size.y)
                 return i;
         }
 
         return -1;
-    }
-
-    button(p: Position) {
-        const { overlays, current, draggingMode } = useOverlayStore.getState();
-
-        if (!draggingMode || !visible(current) || !overlays[current]) return;
-
-        const origin = toRender(overlays[current].position, displayedCorner());
-        const x = p.x - origin.x;
-        const y = p.y - origin.y;
-
-        if (y < -6 || y >= -1) return;
-
-        if (x >= 0 && x < 5) return "accept";
-        if (x >= 6 && x < 11) return "cancel";
     }
 
     begin(p: Position) {

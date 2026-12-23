@@ -59,13 +59,13 @@ export class Tools {
             return true;
         }
 
-        this.button = this.stencils.button(p);
-        if (this.button) {
+        const index = this.stencils.hit(p);
+        if (typeof index === "string") {
+            this.button = index;
             this.owner = event.pointerId;
             return true;
         }
 
-        const index = this.stencils.hit(p);
         const overlays = useOverlayStore.getState();
 
         this.origin.copyFrom(screen);
@@ -167,7 +167,7 @@ export class Tools {
 
             this.stencils.move(p);
 
-            if (this.button && this.button === this.stencils.button(p)) {
+            if (this.button && this.button === this.stencils.hit(p)) {
                 const state = useOverlayStore.getState();
                 if (this.button === "cancel") state.restoreOldPosition();
 
