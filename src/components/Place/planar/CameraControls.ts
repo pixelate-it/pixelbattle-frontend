@@ -110,7 +110,14 @@ export class CameraControls {
 
     wheel = (x: number, y: number, factor: number) => {
         const current = this.camera.zoom;
-        const target = (current + this.step * this.frames) * factor;
+        const { minScale, maxScale } = config.zoom.clamp;
+        // Never carry zoom beyond a limit into the next wheel event.
+        const target = clamp(
+            (current + this.step * this.frames) * factor,
+            minScale,
+            maxScale,
+        );
+        if (target === current) return this.interrupt();
 
         this.frames = config.camera.wheelSmoothFrames;
         this.step = (target - current) / this.frames;

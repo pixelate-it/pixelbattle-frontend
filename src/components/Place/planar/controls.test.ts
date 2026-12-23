@@ -86,6 +86,33 @@ it("zooms while held, stops at the limit and respects opposite keys and lock", (
     }
 });
 
+it.each([
+    [config.zoom.clamp.maxScale, 1.2],
+    [config.zoom.clamp.minScale, 1 / 1.2],
+])("reverses the wheel immediately at zoom %s", (limit, factor) => {
+    const { minScale, maxScale } = config.zoom.clamp;
+    const camera = new Camera({ minZoom: minScale, maxZoom: maxScale });
+    const controls = new CameraControls(camera);
+    camera.set(0, 0, limit);
+
+    try {
+        for (let i = 0; i < 2; i++) {
+            controls.wheel(0, 0, factor);
+            controls.advance(16);
+            expect(camera.zoom).toBe(limit);
+        }
+
+        controls.wheel(0, 0, 1 / factor);
+        controls.advance(16);
+        expect(camera.zoom).not.toBe(limit);
+        for (let i = 1; i < config.camera.wheelSmoothFrames; i++)
+            controls.advance(16);
+        expect(camera.zoom).toBeCloseTo(limit / factor);
+    } finally {
+        controls.destroy();
+    }
+});
+
 it("settles on the pixel center, wakes for a shake and stops when hidden", () => {
     useSettingsStore.setState({ cursorMode: "smooth-visible" });
 
