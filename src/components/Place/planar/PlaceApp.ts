@@ -31,7 +31,7 @@ import {
     type PlaceKeyEvent,
 } from "@utils";
 import { bus } from "@utils/events";
-import { requestPlaceFrame, watchPlaceFrame } from "@utils/placeFrame";
+import { requestPlaceFrame } from "@utils/placeFrame";
 
 import { isOutsideCanvas } from "../internal/canvasBounds";
 import { pickColorAt } from "../internal/pickColorAt";
@@ -39,6 +39,7 @@ import { applyColorPick } from "../internal/PlaceColorPicker";
 import { placePixel } from "../internal/PlacePixelPlacer";
 import { openProfilePicker } from "../internal/PlaceProfilePicker";
 
+import { watchPlanarFrame } from "./observer";
 import { Tools } from "./Tools";
 import { Guides } from "./Guides";
 import { Notice } from "./Notice";
@@ -109,7 +110,7 @@ export class PlaceApp {
 
         this.lock();
         this.subscriptions.push(
-            watchPlaceFrame((time) => this.renderer.render(time)),
+            watchPlanarFrame((time) => this.renderer.render(time)),
             usePickerStore.subscribe(this.lock),
             useSettingsStore.subscribe(requestPlaceFrame),
             usePaletteStore.subscribe(requestPlaceFrame),
