@@ -74,6 +74,13 @@ export default defineConfig(({ mode }) => {
                         if (output.type !== "chunk") continue;
 
                         for (const id of output.moduleIds) {
+                            if (
+                                id.includes("/node_modules/pixi.js/") ||
+                                id.includes("/node_modules/pixi-viewport/")
+                            ) {
+                                engines.add("pixi");
+                            }
+
                             if (id.endsWith("/Place/planar/PlaceApp.ts"))
                                 engines.add("planar");
                             if (id.endsWith("/Place/internal/PlaceApp.ts"))
@@ -98,7 +105,7 @@ export default defineConfig(({ mode }) => {
             },
             preact({ devToolsEnabled: true, devtoolsInProd: false }),
             preload(backend),
-            projectLicenses(sourceUrl),
+            projectLicenses(sourceUrl, env.VITE_RENDERER === "planar"),
         ],
         server,
         preview: { ...server },

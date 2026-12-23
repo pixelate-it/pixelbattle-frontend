@@ -14,7 +14,7 @@ const notices = {
     "Additional dependency notices": "THIRD_PARTY_NOTICES.txt",
 };
 
-export function projectLicenses(sourceUrl: string): Plugin {
+export function projectLicenses(sourceUrl: string, planar = false): Plugin {
     const url = new URL(sourceUrl);
     if (
         !["http:", "https:"].includes(url.protocol) ||
@@ -33,6 +33,16 @@ export function projectLicenses(sourceUrl: string): Plugin {
                 `Source code: ${sourceUrl}`,
                 "Bundled dependencies: dependencies.txt",
             ];
+            if (planar) {
+                sections.push(
+                    "Planar (https://github.com/pixelate-it/planar)",
+                    readFileSync(
+                        resolve(import.meta.dirname, "../planar/LICENSE"),
+                        "utf8",
+                    ).trim(),
+                );
+            }
+
             for (const [name, path] of Object.entries(notices)) {
                 const file = resolve(import.meta.dirname, "..", path);
                 sections.push(name, readFileSync(file, "utf8").trim());

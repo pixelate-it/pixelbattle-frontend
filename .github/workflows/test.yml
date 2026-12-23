@@ -11,7 +11,11 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        renderer: [pixi, planar]
     env:
+      VITE_RENDERER: ${{ matrix.renderer }}
       NODE_VERSION: "26"
     steps:
       - uses: actions/checkout@v7
