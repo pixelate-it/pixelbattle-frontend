@@ -36,7 +36,7 @@ export class PixelInfoTracker {
             coordinates: point.clone(),
             info: "loading",
         });
-        this.lastPoint = point.clone();
+        this.lastPoint.copyFrom(point);
         this.fetchInfoDebounced();
     }
 
@@ -49,7 +49,7 @@ export class PixelInfoTracker {
          * just cleared never comes back, because `lastPoint` still names that
          * pixel and the equality check above short-circuits before the
          * fetch that would repopulate it. */
-        this.lastPoint = new Point(-1, -1);
+        this.lastPoint.set(-1,-1);
     }
 
     /* A hover just before teardown leaves a pending fetch that would land on a

@@ -1,3 +1,4 @@
+import { flushBeforePaint } from "@utils/placeFrame";
 import { bus } from "@utils/events";
 import type { Events } from "@utils/events/types";
 import {
@@ -380,16 +381,8 @@ bus.on("socket:user", (state) => {
 // swapped out from under a pending flush (see place.ts's "place:reload"),
 // and flushing a stale reference would strand the new image's pending
 // pixels undrawn until another one happened to arrive.
-let pixelFlushScheduled = false;
-
-function schedulePixelFlush() {
-    if (pixelFlushScheduled) return;
-    pixelFlushScheduled = true;
-
-    requestAnimationFrame(() => {
-        pixelFlushScheduled = false;
-        usePlaceStore.getState().image?.flushPending();
-    });
+function flushPixels() {
+    usePlaceStore.getState().image?.flushPending();
 }
 
 /**
@@ -465,7 +458,7 @@ function drawPixel({ x, y, color }: Events["socket:pixel"]) {
     const { image, corner } = target;
 
     image.setRgbPending(x - corner.x, y - corner.y, color);
-    schedulePixelFlush();
+    flushBeforePaint(flushPixels);
 }
 
 function drawBatch({ pixels }: Events["socket:batch"]) {
@@ -480,7 +473,7 @@ function drawBatch({ pixels }: Events["socket:batch"]) {
         image.setRgbPending(x - corner.x, y - corner.y, color);
     }
 
-    schedulePixelFlush();
+    flushBeforePaint(flushPixels);
 }
 
 function drawFill(fill: Events["socket:fill"]) {

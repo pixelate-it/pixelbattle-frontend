@@ -1,3 +1,4 @@
+import { requestPlaceFrame } from "@utils/placeFrame";
 import { Sprite, Texture } from "pixi.js";
 import { AppFetch } from "@classes";
 import { useHeatmapStore } from "@stores";
@@ -40,6 +41,7 @@ export class PlaceHeatmap extends Sprite {
     }
 
     private apply(visible: boolean) {
+        requestPlaceFrame();
         this.visible = visible;
 
         if (!visible) {
@@ -87,21 +89,21 @@ export class PlaceHeatmap extends Sprite {
                 resource: fetched.image,
                 scaleMode: "nearest",
             });
+            requestPlaceFrame();
             this.etag = fetched.etag;
 
             /* The old texture owns GPU memory nothing references once it is
              * replaced - polling would otherwise leak one per refresh for as
-             * long as the view stays open. Deferred by a frame so the renderer
-             * is not still holding it from the frame being drawn. */
-            if (previous && previous !== Texture.EMPTY) {
-                requestAnimationFrame(() => previous.destroy(true));
-            }
+             * long as the view stays open. */
+            if (previous !== Texture.EMPTY && previous !== this.texture)
+                previous.destroy(true);
         } catch {
             // A season with no heat yet 404s; leave whatever is showing.
         }
     }
 
     private stop() {
+        this.generation++;
         if (!this.timer) return;
 
         clearInterval(this.timer);

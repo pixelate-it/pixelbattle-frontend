@@ -1,3 +1,4 @@
+import { requestPlaceFrame } from "@utils/placeFrame";
 import { Graphics, type DestroyOptions } from "pixi.js";
 import {
     displayedCorner,
@@ -70,9 +71,24 @@ export class PlaceTerritories extends Graphics {
                 )
                     this.redraw();
             }),
-            useTimeTravelStore.subscribe(this.redraw),
+            useTimeTravelStore.subscribe((state, before) => {
+                if (
+                    state.active !== before.active ||
+                    state.corner !== before.corner
+                )
+                    this.redraw();
+            }),
             // The canvas' corner moves with an expansion that grows left or up.
-            useInfoStore.subscribe(this.redraw),
+            useInfoStore.subscribe((state, before) => {
+                const a = state.info,
+                    b = before.info;
+                if (
+                    a?.tagsEnabled !== b?.tagsEnabled ||
+                    a?.canvas?.minX !== b?.canvas?.minX ||
+                    a?.canvas?.minY !== b?.canvas?.minY
+                )
+                    this.redraw();
+            }),
         );
         bus.on("place:reload", this.redraw);
 
@@ -80,6 +96,7 @@ export class PlaceTerritories extends Graphics {
     }
 
     private redraw = () => {
+        const shownBefore = this.visible;
         this.clear();
 
         const { map, index } = useTerritoriesStore.getState();
@@ -87,6 +104,7 @@ export class PlaceTerritories extends Graphics {
         const size = usePlaceStore.getState().image?.size;
 
         if (!shown || !map || !index || !size) {
+            if (shownBefore) requestPlaceFrame();
             this.visible = false;
             this.watch(shown);
             return;
@@ -122,6 +140,7 @@ export class PlaceTerritories extends Graphics {
                 });
         }
 
+        requestPlaceFrame();
         this.visible = true;
         this.watch(shown);
     };

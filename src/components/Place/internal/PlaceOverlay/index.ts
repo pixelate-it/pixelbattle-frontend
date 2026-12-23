@@ -1,3 +1,4 @@
+import { requestPlaceFrame } from "@utils/placeFrame";
 import {
     Container,
     FederatedPointerEvent,
@@ -97,6 +98,7 @@ export class PlaceOverlay extends Container {
         this.pressOrigin.copyFrom(pos);
 
         if (this.editMode) {
+            requestPlaceFrame();
             this.alpha = 0.7;
             /* Only now. Pausing it on any press meant a stencil was a hole in
              * the canvas: putting a finger on one and dragging moved nothing at
@@ -184,6 +186,7 @@ export class PlaceOverlay extends Container {
     }
 
     private onPointerMove(ev: FederatedPointerEvent) {
+        if (!this.dragging) return;
         const parentPos = ev.getLocalPosition(this.parent!);
 
         if (!this.editMode) {
@@ -204,6 +207,7 @@ export class PlaceOverlay extends Container {
         }
 
         if (this.dragging && this.isCurrent) {
+            requestPlaceFrame();
             this.position.x = Math.round(parentPos.x - this.dragOffset.x);
             this.position.y = Math.round(parentPos.y - this.dragOffset.y);
             return;
@@ -419,6 +423,7 @@ export class PlaceOverlay extends Container {
              * change happened to call update() again. */
             if (this.editMode && this.dragging) return;
 
+            requestPlaceFrame();
             this.update(useOverlayStore.getState());
         };
         const unsubInfo = useInfoStore.subscribe(onCorner);

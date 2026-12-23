@@ -176,7 +176,7 @@ export class PlaceNotice {
         this.bindTap(this.closedSprite, this.onClosedTap);
 
         this.redraw();
-        this.unsubscribeNotice = useNoticeStore.subscribe(this.redraw);
+        this.unsubscribeNotice = useNoticeStore.subscribe(this.toggle);
         this.unsubscribeLocale = useLocaleStore.subscribe(this.redraw);
         // Every number layout() uses is a fraction of the canvas's own width,
         // so a canvas that changed size leaves the note sized and pinned to a
@@ -196,9 +196,9 @@ export class PlaceNotice {
         // Texture.WHITE, which is shared. Destroy linkHit (sans
         // texture) and openSprite on their own first instead.
         this.linkHit.destroy();
-        this.openSprite.destroy({ texture: true });
+        this.openSprite.destroy({ texture: true, textureSource: true });
         this.openContainer.destroy();
-        this.closedSprite.destroy({ texture: true });
+        this.closedSprite.destroy({ texture: true, textureSource: true });
     }
 
     /**
@@ -263,11 +263,15 @@ export class PlaceNotice {
         useNoticeStore.getState().setOpened(true);
     };
 
-    private redraw = () => {
+    private toggle = () => {
         const opened = ALLOW_COLLAPSE ? useNoticeStore.getState().opened : true;
 
         this.openContainer.visible = opened;
         this.closedSprite.visible = !opened;
+    };
+
+    public redraw = () => {
+        this.toggle();
 
         const dpr = (window.devicePixelRatio || 1) * SUPERSAMPLE;
 

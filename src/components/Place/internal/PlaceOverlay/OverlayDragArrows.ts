@@ -1,3 +1,4 @@
+import { requestPlaceFrame } from "@utils/placeFrame";
 import { Assets, Sprite, Texture } from "pixi.js";
 
 export class OverlayDragArrows extends Sprite {
@@ -37,6 +38,7 @@ export class OverlayDragArrows extends Sprite {
         if (this.destroyed) return;
 
         this.texture = texture;
+        requestPlaceFrame();
         this.loaded = true;
 
         this.layout();
