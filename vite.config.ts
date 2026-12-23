@@ -1,7 +1,6 @@
 import { networkConfig } from "./vite/network.ts";
 import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
-import alias from "@rollup/plugin-alias";
 import preact from "@preact/preset-vite";
 
 import { dependencyVersions, preload, projectLicenses } from "./vite/index.ts";
@@ -21,39 +20,30 @@ export default defineConfig(({ mode }) => {
         "https://github.com/pixelate-it/pixelbattle-frontend";
 
     return {
+        resolve: {
+            alias: {
+                react: "preact/compat",
+                "react-dom": "preact/compat",
+                "@proto": resolve(import.meta.dirname, "./src/proto"),
+                "@shared": resolve(import.meta.dirname, "./shared"),
+                "@protocol": resolve(import.meta.dirname, "./proto"),
+                "@locales": resolve(import.meta.dirname, "./i18n/i18n"),
+                "@config": resolve(import.meta.dirname, "./src/config.ts"),
+                "@classes": resolve(import.meta.dirname, "./src/classes"),
+                "@components": resolve(import.meta.dirname, "./src/components"),
+                "@hooks": resolve(import.meta.dirname, "./src/hooks"),
+                "@interfaces": resolve(import.meta.dirname, "./src/interfaces"),
+                "@migrations": resolve(import.meta.dirname, "./src/migrations"),
+                "@pages": resolve(import.meta.dirname, "./src/pages"),
+                "@stores": resolve(import.meta.dirname, "./src/stores"),
+                "@utils": resolve(import.meta.dirname, "./src/utils"),
+                "@place-internal": resolve(
+                    import.meta.dirname,
+                    "./src/components/Place/internal",
+                ),
+            },
+        },
         plugins: [
-            alias({
-                entries: {
-                    react: "preact/compat",
-                    "react-dom": "preact/compat",
-                    "@proto": resolve(import.meta.dirname, "./src/proto"),
-                    "@shared": resolve(import.meta.dirname, "./shared"),
-                    "@protocol": resolve(import.meta.dirname, "./proto"),
-                    "@locales": resolve(import.meta.dirname, "./i18n/i18n"),
-                    "@config": resolve(import.meta.dirname, "./src/config.ts"),
-                    "@classes": resolve(import.meta.dirname, "./src/classes"),
-                    "@components": resolve(
-                        import.meta.dirname,
-                        "./src/components",
-                    ),
-                    "@hooks": resolve(import.meta.dirname, "./src/hooks"),
-                    "@interfaces": resolve(
-                        import.meta.dirname,
-                        "./src/interfaces",
-                    ),
-                    "@migrations": resolve(
-                        import.meta.dirname,
-                        "./src/migrations",
-                    ),
-                    "@pages": resolve(import.meta.dirname, "./src/pages"),
-                    "@stores": resolve(import.meta.dirname, "./src/stores"),
-                    "@utils": resolve(import.meta.dirname, "./src/utils"),
-                    "@place-internal": resolve(
-                        import.meta.dirname,
-                        "./src/components/Place/internal",
-                    ),
-                },
-            }),
             preact({ devToolsEnabled: true, devtoolsInProd: false }),
             preload(backend),
             projectLicenses(sourceUrl),
@@ -148,20 +138,9 @@ export default defineConfig(({ mode }) => {
             },
             include: ["src/**/*.test.ts"],
             setupFiles: ["./src/test-setup.ts"],
-            // The react -> preact/compat aliases above come from
-            // @rollup/plugin-alias, which vitest does not consult when
-            // resolving a bare "react" out of node_modules (react-colorful
-            // does exactly that). Without these, importing any component that
-            // reaches the ColorPicker fails to load at all.
-            alias: {
-                react: "preact/compat",
-                "react-dom": "preact/compat",
-            },
             server: {
                 deps: {
-                    // react-colorful is here so the alias above reaches it:
-                    // an externalized dep is resolved by Node, which knows
-                    // nothing about vite's aliases.
+                    // Inline react-colorful so Vite resolves React through Preact.
                     inline: ["zustand", "react-colorful"],
                 },
             },

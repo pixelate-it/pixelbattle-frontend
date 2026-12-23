@@ -37,7 +37,6 @@
     "devDependencies": {
         "@bufbuild/protoc-gen-es": "^2.17.0",
         "@preact/preset-vite": "^2.10.6",
-        "@rollup/plugin-alias": "^6.1.0",
         "@types/node": "26.6.12",
         "browserslist": "^4.29.6",
         "jsdom": "^31.2.0",
