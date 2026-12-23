@@ -98,6 +98,7 @@ try {
                 "--no-first-run",
                 "--disable-background-networking",
                 "--enable-precise-memory-info",
+                "--js-flags=--expose-gc",
                 "--window-size=960,800",
                 "--user-data-dir=" + join(temp, String(size)),
                 "--force-device-scale-factor=" + dpr,

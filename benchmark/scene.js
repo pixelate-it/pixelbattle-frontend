@@ -23,13 +23,33 @@ function percentiles(values) {
     );
 }
 
-async function fixture(side, color) {
+function painted(side, color) {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = side;
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = color;
     ctx.fillRect(0, 0, side, side);
-    return AppImage.fromCanvas(canvas, false);
+    return canvas;
+}
+
+function fixture(side, color) {
+    return AppImage.fromCanvas(painted(side, color), false);
+}
+
+async function heatmap(size) {
+    const blob = await new Promise((resolve) => {
+        painted(size, "#d3582d").toBlob(resolve);
+    });
+
+    const image = new Image();
+    image.src = URL.createObjectURL(blob);
+
+    try {
+        await image.decode();
+        return image;
+    } finally {
+        URL.revokeObjectURL(image.src);
+    }
 }
 
 export async function run() {
@@ -38,9 +58,9 @@ export async function run() {
     usePlaceStore.setState({ image, isLoading: false });
     useInfoStore.setState({ info: { canvas: { width: size, height: size } } });
     useCoordinatesStore.setState({ fetchInfo: async () => {} });
-    const heat = await fixture(size, "#d3582d");
+    const heat = await heatmap(size);
     AppFetch.heatmap = async (etag) =>
-        etag ? null : { image: heat.canvas, etag: "fixture" };
+        etag ? null : { image: heat, etag: "fixture" };
     const overlay = await fixture(64, "#2579c0");
     const mount = async () => {
         const canvas = document.body.appendChild(
@@ -185,7 +205,16 @@ export async function run() {
             heap: performance.memory?.usedJSHeapSize,
         };
     }
+    function retainedHeap() {
+        if (!window.gc) return null;
+
+        window.gc();
+
+        return performance.memory?.usedJSHeapSize ?? null;
+    }
+
     await measure("idle");
+    result.idle.retainedHeap = retainedHeap();
     const wheel = (dy) =>
         canvas.dispatchEvent(
             new WheelEvent("wheel", {
@@ -297,6 +326,7 @@ export async function run() {
     frameView(size / 2, size / 2, 8);
     await measure("layers", move);
     await measure("layersIdle");
+    result.layersIdle.retainedHeap = retainedHeap();
     // Keep correctness checks outside the timed scenarios. Read before
     // presentation, as the default framebuffer is discarded after compositing.
     useGridStore.getState().toggle();
