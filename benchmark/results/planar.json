@@ -1,9 +1,9 @@
 {
   "renderer": "planar",
   "sizes": {
-    "raw": 460336,
-    "gzip": 150297,
-    "brotli": 129645
+    "raw": 458634,
+    "gzip": 149536,
+    "brotli": 129033
   },
   "results": [
     {
@@ -17,9 +17,9 @@
       "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
       "gpu": "ANGLE (AMD, Vulkan 1.4.363 (AMD Radeon RX 570 Series (RADV POLARIS10) (0x000067DF)), radv)",
       "timer": true,
-      "initMs": 22.900000002235174,
+      "initMs": 24.199999999254942,
       "idle": {
-        "ms": 1000.1000000014901,
+        "ms": 1000.0999999977648,
         "frames": 0,
         "rafCallbacks": 0,
         "draws": 0,
@@ -29,11 +29,11 @@
         "cpu": null,
         "gpu": null,
         "input": null,
-        "heap": 6593757,
-        "retainedHeap": 6423192
+        "heap": 6584456,
+        "retainedHeap": 6416795
       },
       "motion": {
-        "ms": 1509,
+        "ms": 1512.1000000014901,
         "frames": 90,
         "rafCallbacks": 182,
         "draws": 270,
@@ -41,25 +41,25 @@
         "bytes": 0,
         "interval": [
           16.7,
-          16.7,
+          16.8,
           16.8
         ],
         "cpu": [
           0.1,
           0.2,
-          1.3
+          1.2
         ],
         "gpu": [
           0.041,
-          0.082,
-          1.017
+          0.043,
+          0.967
         ],
         "input": [
           0.1,
           0.2,
-          1.2
+          1.3
         ],
-        "heap": 7037321
+        "heap": 7029384
       },
       "zoom": 1.0792282365044272,
       "sparse": {
@@ -71,7 +71,7 @@
         "bytes": 720,
         "interval": [
           16.7,
-          16.8,
+          16.7,
           16.8
         ],
         "cpu": [
@@ -80,7 +80,7 @@
           0.5
         ],
         "gpu": [
-          0.054,
+          0.052,
           0.055,
           0.107
         ],
@@ -89,10 +89,10 @@
           0.1,
           0.5
         ],
-        "heap": 7488170
+        "heap": 7482411
       },
       "batch": {
-        "ms": 1516.0999999977648,
+        "ms": 1515.8999999985099,
         "frames": 90,
         "rafCallbacks": 182,
         "draws": 270,
@@ -110,15 +110,15 @@
         ],
         "gpu": [
           0.049,
-          0.051,
-          0.198
+          0.05,
+          0.051
         ],
         "input": [
           0.1,
           0.2,
-          2
+          1.8
         ],
-        "heap": 7595738
+        "heap": 7574199
       },
       "composite": {
         "stencil": [
@@ -136,7 +136,7 @@
         "grid": true
       },
       "layers": {
-        "ms": 1516.3999999985099,
+        "ms": 1516.5999999977648,
         "frames": 88,
         "rafCallbacks": 180,
         "draws": 440,
@@ -144,7 +144,7 @@
         "bytes": 0,
         "interval": [
           16.7,
-          16.7,
+          16.8,
           16.8
         ],
         "cpu": [
@@ -153,16 +153,16 @@
           0.2
         ],
         "gpu": [
-          0.091,
-          0.097,
-          0.184
+          0.062,
+          0.092,
+          0.094
         ],
         "input": [
-          0.1,
+          0,
           0.2,
-          0.2
+          0.4
         ],
-        "heap": 7364434
+        "heap": 7340415
       },
       "layersIdle": {
         "ms": 1000.1999999992549,
@@ -175,17 +175,17 @@
         "cpu": null,
         "gpu": null,
         "input": null,
-        "heap": 7366609,
-        "retainedHeap": 6873737
+        "heap": 7342590,
+        "retainedHeap": 6860638
       },
       "restored": true,
       "tools": true,
       "observer": {
         "idle": {
           "frames": 20,
-          "ms": 2000.199999999255,
+          "ms": 2000.0999999977648,
           "edits": 250,
-          "fps": 9.999000099993726
+          "fps": 9.999500025009924
         },
         "unfocused": {
           "frames": 9,
@@ -207,7 +207,7 @@
       "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
       "gpu": "ANGLE (AMD, Vulkan 1.4.363 (AMD Radeon RX 570 Series (RADV POLARIS10) (0x000067DF)), radv)",
       "timer": true,
-      "initMs": 36.599999997764826,
+      "initMs": 36.100000001490116,
       "idle": {
         "ms": 1000.0999999977648,
         "frames": 0,
@@ -219,11 +219,11 @@
         "cpu": null,
         "gpu": null,
         "input": null,
-        "heap": 19011020,
-        "retainedHeap": 19003532
+        "heap": 19000799,
+        "retainedHeap": 18996147
       },
       "motion": {
-        "ms": 1506.699999999255,
+        "ms": 1508.5,
         "frames": 90,
         "rafCallbacks": 182,
         "draws": 270,
@@ -231,25 +231,25 @@
         "bytes": 0,
         "interval": [
           16.7,
-          16.7,
+          16.8,
           16.8
         ],
         "cpu": [
           0.1,
           0.2,
-          1.1
+          1.2
         ],
         "gpu": [
-          0.074,
+          0.116,
           0.118,
-          1.024
+          0.857
         ],
         "input": [
           0.1,
           0.2,
-          1.2
+          1
         ],
-        "heap": 19616757
+        "heap": 19866476
       },
       "zoom": 1.0792282365044272,
       "sparse": {
@@ -261,28 +261,28 @@
         "bytes": 720,
         "interval": [
           16.7,
-          16.8,
+          16.7,
           16.8
         ],
         "cpu": [
           0,
-          0.1,
-          0.4
+          0.2,
+          0.2
         ],
         "gpu": [
-          0.084,
-          0.132,
+          0.083,
+          0.131,
           0.132
         ],
         "input": [
           0,
           0.1,
-          0.5
+          0.6
         ],
-        "heap": 20073832
+        "heap": 20062277
       },
       "batch": {
-        "ms": 1516.1000000014901,
+        "ms": 1516.2000000029802,
         "frames": 90,
         "rafCallbacks": 182,
         "draws": 270,
@@ -290,25 +290,25 @@
         "bytes": 1474560,
         "interval": [
           16.7,
-          16.7,
+          16.8,
           16.8
         ],
         "cpu": [
-          0,
+          0.1,
           0.1,
           0.2
         ],
         "gpu": [
-          0.079,
+          0.123,
           0.125,
-          0.125
+          0.252
         ],
         "input": [
           0.1,
           0.2,
-          1.3
+          1.2
         ],
-        "heap": 20185472
+        "heap": 19797441
       },
       "composite": {
         "stencil": [
@@ -326,7 +326,7 @@
         "grid": true
       },
       "layers": {
-        "ms": 1516.3999999985099,
+        "ms": 1516.5,
         "frames": 88,
         "rafCallbacks": 180,
         "draws": 440,
@@ -334,28 +334,28 @@
         "bytes": 0,
         "interval": [
           16.7,
-          16.7,
+          16.8,
           16.8
         ],
         "cpu": [
-          0.1,
-          0.1,
+          0,
+          0.2,
           0.2
         ],
         "gpu": [
-          0.292,
-          0.323,
-          0.328
+          0.305,
+          0.328,
+          0.329
         ],
         "input": [
           0,
-          0.2,
-          0.3
+          0.1,
+          0.4
         ],
-        "heap": 19949100
+        "heap": 20165137
       },
       "layersIdle": {
-        "ms": 1000.1999999992549,
+        "ms": 1000.0999999977648,
         "frames": 0,
         "rafCallbacks": 0,
         "draws": 0,
@@ -365,8 +365,8 @@
         "cpu": null,
         "gpu": null,
         "input": null,
-        "heap": 19951280,
-        "retainedHeap": 19456069
+        "heap": 20167313,
+        "retainedHeap": 19443770
       },
       "restored": true,
       "tools": true,
