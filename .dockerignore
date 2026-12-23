@@ -9,6 +9,7 @@
 !proto/
 !shared/
 !i18n/
+!planar/
 !public/
 !*.html
 !LICENSE
