@@ -65,22 +65,25 @@ export class CameraControls {
         this.lastZoom = this.camera.zoom;
     }
 
-    private sync = () => {
+    get view() {
         const size = usePlaceStore.getState().image?.size;
-        if (!size) return;
+        const x = Math.floor(this.camera.x);
+        const y = Math.floor(this.camera.y);
 
         const center = fromRender(
-            {
-                x: clamp(Math.floor(this.camera.x), 0, size.x - 1),
-                y: clamp(Math.floor(this.camera.y), 0, size.y - 1),
-            },
+            size
+                ? { x: clamp(x, 0, size.x - 1), y: clamp(y, 0, size.y - 1) }
+                : { x, y },
             displayedCorner(),
         );
 
-        const url = writeViewParams(
-            { ...center, zoom: this.camera.zoom },
-            location.search,
-        );
+        return { ...center, zoom: this.camera.zoom };
+    }
+
+    private sync = () => {
+        if (!usePlaceStore.getState().image) return;
+
+        const url = writeViewParams(this.view, location.search);
 
         if (url !== location.search)
             history.replaceState(history.state, "", url);

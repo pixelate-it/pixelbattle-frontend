@@ -91,8 +91,14 @@ export class PlaceApp {
 
                 return this.tools.down(event, screen);
             },
-            up: (event, screen, cancelled) =>
-                this.tools.up(event, screen, cancelled),
+            up: (event, screen, cancelled) => {
+                this.tools.up(event, screen, cancelled);
+
+                if (cancelled || event.pointerType === "touch")
+                    this.cursor.leave();
+
+                this.canvas.style.cursor = "";
+            },
             move: this.move,
             tap: this.tap,
         });
@@ -121,6 +127,10 @@ export class PlaceApp {
         canvas.addEventListener("pointerleave", this.cursor.leave);
         canvas.addEventListener("contextmenu", this.contextMenu);
         window.addEventListener("resize", this.resize);
+    }
+
+    get view() {
+        return this.controls.view;
     }
 
     load(place: PlaceState) {
@@ -194,7 +204,9 @@ export class PlaceApp {
 
         this.tools.move(event.pointerId, screen, p);
 
-        const cursor = this.tools.selection.cursor(p, camera.zoom);
+        const grip = this.tools.selection.cursor(p, camera.zoom);
+        const dragging = event.buttons === 1 && this.input.options.pan;
+        const cursor = grip || (dragging ? "grabbing" : "");
         if (this.canvas.style.cursor !== cursor)
             this.canvas.style.cursor = cursor;
 
@@ -245,7 +257,7 @@ export class PlaceApp {
 
     setSquare(point: Point, color: AppColor) {
         usePlaceStore.getState().image?.setPixel(point, color);
-        this.cursor.hover(point);
+        this.cursor.move(point);
         useCooldownStore.getState().start();
     }
 

@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { usePlaceStore, useKeyboardStore } from "@stores";
+import { usePlaceStore, useKeyboardStore, type PlaceState } from "@stores";
 import { PlaceApp } from "@place-renderer";
 import styles from "./index.module.css";
+
+interface CanvasApp {
+    load(place: PlaceState): void;
+    destroy(): void;
+}
 
 export function Place() {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const isLoading = usePlaceStore((state) => state.isLoading);
     const keyboard = useKeyboardStore();
-    const [app, setApp] = useState<PlaceApp | null>(null);
+    const [app, setApp] = useState<CanvasApp | null>(null);
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -22,10 +27,10 @@ export function Place() {
         const preventDefault = (event: TouchEvent) => event.preventDefault();
 
         canvas.addEventListener("touchstart", preventDefault, {
-            passive: false
+            passive: false,
         });
         canvas.addEventListener("touchmove", preventDefault, {
-            passive: false
+            passive: false,
         });
 
         return () => {
@@ -36,15 +41,13 @@ export function Place() {
 
     useEffect(() => {
         let cancelled = false;
-        let instance: PlaceApp | null = null;
+        let instance: CanvasApp | null = null;
 
         (async () => {
             try {
                 instance = await PlaceApp.create(canvasRef);
             } catch (err) {
-                // Pixi's own init (WebGL context creation, ...) can fail
-                // outright - without this the rejection went unhandled, since
-                // nothing awaits this IIFE.
+                // A browser can refuse WebGL context creation.
                 console.error("Failed to initialize the canvas", err);
                 return;
             }

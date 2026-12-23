@@ -9,7 +9,7 @@ import {
     useTimeTravelStore,
 } from "@stores";
 import { canvasCorner, fromRender } from "@utils";
-import type { PlaceView } from "./PlaceView";
+import type { AppColor } from "@classes";
 import { isOutsideCanvas } from "./canvasBounds";
 import { ErrorCode } from "@proto";
 
@@ -21,8 +21,13 @@ export type Reason =
     | "NoConnection"
     | "TimeTravel";
 
+interface PixelTarget {
+    setSquare(point: Point, color: AppColor): void;
+    revertSquare(point: Point, color: AppColor): void;
+}
+
 export function placePixel(
-    view: Pick<PlaceView, "setSquare" | "revertSquare">,
+    view: PixelTarget,
     point: Point,
 ): Reason | undefined {
     const cooldownStore = useCooldownStore.getState();

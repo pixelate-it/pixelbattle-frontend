@@ -1,4 +1,4 @@
-import type { PointData } from "pixi.js";
+import type { Coordinate } from "@utils/coordinates";
 
 /**
  * Whether `point` falls outside a canvas of `size`.
@@ -10,6 +10,6 @@ import type { PointData } from "pixi.js";
  * PlacePixelPlacer.placePixel) before this, which is how the `>`/`>=` fix
  * once needed doing four times over.
  */
-export function isOutsideCanvas(point: PointData, size: PointData): boolean {
+export function isOutsideCanvas(point: Coordinate, size: Coordinate): boolean {
     return point.x < 0 || point.x >= size.x || point.y < 0 || point.y >= size.y;
 }
