@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Place benchmark</title>
+<style>
+    body {
+        margin: 0;
+    }
+    canvas {
+        width: 800px;
+        height: 600px;
+    }
+</style>
+<script type="module">
+    const endpoint = "/result" + location.search;
+    const report = (result) =>
+        fetch(endpoint, {
+            method: "POST",
+            body: JSON.stringify(result),
+        });
+    window.onunhandledrejection = (e) =>
+        report({ error: String(e.reason?.stack || e.reason) });
+    window.onerror = (message, _, line, col, error) =>
+        report({ error: error?.stack || message });
+    import("./scene.js").then((m) => m.run()).then(report);
+</script>
