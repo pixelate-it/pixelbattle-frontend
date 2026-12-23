@@ -67,12 +67,14 @@ export async function run() {
     let stats;
     const renderer = app.app.renderer;
     const render = renderer.render.bind(renderer);
+    let sample;
     let first = true;
     renderer.render = (...args) => {
         const q = stats && ext && gl.createQuery();
         if (q) gl.beginQuery(ext.TIME_ELAPSED_EXT, q);
         const before = performance.now();
         render(...args);
+        sample?.();
         if (first) result.initMs = performance.now() - start;
         first = false;
         if (stats) stats.cpu.push(performance.now() - before);
@@ -236,6 +238,66 @@ export async function run() {
     });
     await measure("layers", move);
     await measure("layersIdle");
+    // Keep correctness checks outside the timed scenarios. Read before
+    // presentation, as the default framebuffer is discarded after compositing.
+    useGridStore.getState().toggle();
+    useHeatmapStore.getState().hide();
+    useOverlayStore.setState({ current: -1, overlays: [] });
+    const small = await fixture(128, "#182638");
+    usePlaceStore.setState({ image: small });
+    useInfoStore.setState({ info: { canvas: { width: 128, height: 128 } } });
+    bus.emit("place:reload", small);
+    canvas.style.width = "640px";
+    window.dispatchEvent(new Event("resize"));
+    app.viewport.setZoom(5.5, true);
+    app.viewport.moveCenter(64.5, 64.5);
+    app.viewport.emit("moved", { viewport: app.viewport, type: "animate" });
+    document.dispatchEvent(
+        new PointerEvent("pointermove", { pointerType: "mouse" }),
+    );
+    const check = async (label, expected) => {
+        let color;
+        sample = () => {
+            const rgba = new Uint8Array(4);
+            gl.readPixels(
+                canvas.width / 2,
+                canvas.height / 2,
+                1,
+                1,
+                gl.RGBA,
+                gl.UNSIGNED_BYTE,
+                rgba,
+            );
+            color = Array.from(rgba).join();
+        };
+        await frame();
+        await frame();
+        sample = null;
+        if (color !== expected) throw Error(label + " got " + color);
+    };
+    await check("resize", "24,38,56,255");
+    bus.emit("socket:pixel", { x: 64, y: 64, color: 0xff0022 });
+    await check("partial", "255,0,34,255");
+    const loss = gl.getExtension("WEBGL_lose_context");
+    if (loss) {
+        const lost = new Promise((resolve) =>
+            canvas.addEventListener("webglcontextlost", resolve, {
+                once: true,
+            }),
+        );
+        const restored = new Promise((resolve) =>
+            canvas.addEventListener("webglcontextrestored", resolve, {
+                once: true,
+            }),
+        );
+        loss.loseContext();
+        await lost;
+        await wait(50);
+        loss.restoreContext();
+        await restored;
+        await check("restored", "255,0,34,255");
+        result.restored = true;
+    }
     app.destroy();
     for (let i = 0; i < 3; i++) {
         const next = await mount();
