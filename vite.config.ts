@@ -64,6 +64,38 @@ export default defineConfig(({ mode }) => {
                     ),
                 },
             }),
+            {
+                name: "renderer-metadata",
+                enforce: "post",
+                generateBundle(_, bundle) {
+                    const engines = new Set<string>();
+
+                    for (const output of Object.values(bundle)) {
+                        if (output.type !== "chunk") continue;
+
+                        for (const id of output.moduleIds) {
+                            if (id.endsWith("/Place/planar/PlaceApp.ts"))
+                                engines.add("planar");
+                            if (id.endsWith("/Place/internal/PlaceApp.ts"))
+                                engines.add("pixi");
+                        }
+                    }
+
+                    if (engines.size !== 1)
+                        this.error("Expected exactly one Place renderer");
+
+                    this.emitFile({
+                        type: "asset",
+                        fileName: "renderer.json",
+                        source: JSON.stringify({
+                            renderer: [...engines][0],
+                            scripts: Object.keys(bundle)
+                                .filter((file) => file.endsWith(".js"))
+                                .sort(),
+                        }),
+                    });
+                },
+            },
             preact({ devToolsEnabled: true, devtoolsInProd: false }),
             preload(backend),
             projectLicenses(sourceUrl),

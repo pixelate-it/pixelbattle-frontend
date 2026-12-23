@@ -58,6 +58,7 @@ export async function run() {
     const ext = gl.getExtension("EXT_disjoint_timer_query_webgl2");
     const result = {
         size,
+        renderer: app.renderer ? "planar" : "pixi",
         dpr: devicePixelRatio,
         buffer: [canvas.width, canvas.height],
         browser: navigator.userAgent,
@@ -247,6 +248,53 @@ export async function run() {
             ),
         ],
     });
+    // Validate the composited framebuffer before timing. A disabled stencil
+    // or a late heatmap must never produce a cheaper "layers" result.
+    await wait(250);
+    sample = () => {
+        const dpr = devicePixelRatio;
+        const read = (offset, width = 1) => {
+            const rgba = new Uint8Array(width * 4);
+
+            gl.readPixels(
+                canvas.width / 2 + offset * dpr,
+                canvas.height / 2 + 12 * dpr,
+                width,
+                1,
+                gl.RGBA,
+                gl.UNSIGNED_BYTE,
+                rgba,
+            );
+
+            return rgba;
+        };
+
+        const stencil = read(12);
+        const heat = read(300);
+        const row = read(300, 16 * dpr);
+        const grid = row.some((value, i) => i % 4 === 0 && value !== heat[0]);
+
+        result.composite = { stencil: [...stencil], heat: [...heat], grid };
+    };
+
+    frameView(size / 2 + 0.01, size / 2, 8);
+    await frame();
+    await frame();
+    sample = null;
+
+    const composite = result.composite;
+    const matches = (actual, expected) =>
+        expected.every((channel, i) => Math.abs(actual[i] - channel) <= 2);
+
+    if (
+        !composite?.grid ||
+        !matches(composite.heat, [211, 88, 45]) ||
+        !matches(composite.stencil, [124, 105, 119])
+    ) {
+        throw Error("Incomplete layers " + JSON.stringify(composite));
+    }
+
+    frameView(size / 2, size / 2, 8);
     await measure("layers", move);
     await measure("layersIdle");
     // Keep correctness checks outside the timed scenarios. Read before
