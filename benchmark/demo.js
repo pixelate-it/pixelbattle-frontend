@@ -51,6 +51,18 @@ usePlaceStore.setState({ image, isLoading: false });
 useInfoStore.setState({ info: { canvas: { width, height } } });
 useCoordinatesStore.setState({ fetchInfo: async () => {} });
 
+// Do not write fixture overlays to the browser's persisted stencil list.
+useOverlayStore.persist.setOptions({
+    storage: {
+        getItem: () => null,
+        setItem: () => {},
+        removeItem: () => {},
+    },
+});
+
+await useOverlayStore.persist.rehydrate();
+useOverlayStore.setState({ overlays: [], current: -1 });
+
 const app = await PlaceApp.create({ current: canvas });
 app.load(usePlaceStore.getState());
 
@@ -63,6 +75,44 @@ const reset = () => {
 
     camera.set(width / 2, height / 2 - 30 / zoom, zoom);
 };
+
+// Exact RGBA comparison at 1:1, independent of browser and screen DPR.
+function verifyPixels() {
+    const { renderer } = app;
+    const gl = canvas.getContext("webgl2");
+    const buffer = new Uint8Array(image.bytes.length);
+
+    renderer.resize(width, height, 1);
+    renderer.camera.set(width / 2, height / 2, 1);
+    renderer.render();
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, buffer);
+
+    let differences = 0;
+
+    for (let y = 0; y < height; y++) {
+        const first = (height - 1 - y) * width * 4;
+
+        for (let x = 0; x < width; x++) {
+            const source = (y * width + x) * 4;
+            const target = first + x * 4;
+
+            for (let c = 0; c < 4; c++) {
+                if (buffer[target + c] !== image.bytes[source + c]) {
+                    differences++;
+                    break;
+                }
+            }
+        }
+    }
+
+    renderer.resize(canvas.clientWidth, canvas.clientHeight);
+
+    console.log("RGBA mismatches", differences, "of", width * height);
+
+    if (differences) throw Error("Unexpected RGBA values");
+}
+
+if (new URLSearchParams(location.search).has("verify")) verifyPixels();
 
 reset();
 
