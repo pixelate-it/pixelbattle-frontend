@@ -85,20 +85,29 @@ that keep a dropped tab from burning its owner's strikes.
 
 ## Getting started
 
+Use Node 26, pnpm 11.25 and the Buf CLI on PATH. The source bundle contains `proto/`, `shared/` and `i18n/`. In a development checkout with a .gitmodules file run `git submodule update --init --recursive` first.
+
 ```bash
-pnpm install                # install deps (Node 26, see .nvmrc)
-cp .env.example .env        # point at your backend, see below
-pnpm dev                    # start the Vite dev server
+pnpm install --frozen-lockfile
+cp -n .env.example .env
+pnpm proto:generate
+pnpm dev
 ```
 
-Then open the printed `localhost` URL. Sign-in happens against whatever backend `VITE_BACKEND` points at — spin up [`pixelbattle-backend`](https://github.com/pixelate-it/pixelbattle-backend) locally, or point at a hosted instance.
+Open `http://localhost:9001`. Set the backend's `FRONTEND_URL` to that exact origin. The sample uses the API on port 8080 and the WebSocket on port 4080. With no OAuth provider configured the canvas is available to spectators. Players need an OAuth provider configured on the backend. Administrative game controls remain available to administrators independently of the optional staff list.
+
+The `proto/` submodule pins the shared schemas and close codes. `@protocol` imports the close codes. `@proto` exports generated bindings through `src/proto/index.ts`. Edit schemas in pixelbattle-protocol, pin the same commit in both apps and regenerate both bindings. From the sibling backend, run `bun run proto:check` to verify both pins and working trees.
 
 ### Environment
 
-| Variable       | Required | Purpose                                                                                                  |
-| -------------- | -------- | -------------------------------------------------------------------------------------------------------- |
-| `VITE_BACKEND` | yes      | Base URL of the REST API                                                                                 |
-| `VITE_SOCKET`  | no       | Base URL of the WebSocket endpoint, if it's served separately from the API. Falls back to `VITE_BACKEND` |
+- Set `FRONTEND_PORT` once for both Vite dev and preview. It defaults to 9001. For sibling checkouts you can source the backend's `workspace.env.example` in each terminal to share the public addresses. Keep OAuth secrets in the backend alone.
+
+- Set `VITE_BACKEND` to the HTTP or HTTPS API origin.
+- Set `VITE_SOCKET` to the HTTP or HTTPS origin serving `/socket`. Omit it for a shared origin.
+- Supply `VITE_HELP_URL` for your own rules, privacy policy and terms. Omit the trailing slash.
+- Vite embeds these public settings in the bundle. Keep secrets on the server.
+
+For production run `pnpm typecheck`, `pnpm test`, then `pnpm build`. Serve `dist/` over HTTPS with an index.html fallback for SPA routes including `/login` and `/admin`. Forward the API and socket to the backend and preserve upgrades. Use same-site origins for authenticated requests. When API and socket hosts differ, configure a trusted shared cookie domain on the backend.
 
 ### Scripts
 
@@ -109,22 +118,25 @@ Then open the printed `localhost` URL. Sign-in happens against whatever backend 
 | `pnpm preview`                  | Serve a production build locally                                                               |
 | `pnpm test` / `pnpm test:watch` | Vitest                                                                                         |
 | `pnpm typecheck`                | `tsc -b`, no emit                                                                              |
-| `pnpm proto:generate`           | Regenerate `src/proto/**` from the `proto/` submodule via `buf`                                |
+| `pnpm proto:generate`           | Regenerate `src/proto/generated/**` from `proto/` via `buf`                                |
 | `pnpm clear`                    | Remove `dist/`                                                                                 |
-
-### Submodules
-
-Two directories are git submodules and won't show up until initialized:
-
-```bash
-git submodule update --init --recursive
-```
-
-- **`proto/`** → protobuf schema for the WebSocket protocol, compiled by `pnpm proto:generate`.
-- **`shared/`** → TypeScript shared with the backend (Snowflake IDs, badge encoding) — imported via `@shared`.
 
 ## Related repositories
 
 - [`pixelbattle-backend`](https://github.com/pixelate-it/pixelbattle-backend) — Fastify + Bun API and WebSocket server this app talks to
-- [`pixelbattle-protobuf`](https://github.com/pixelate-it/pixelbattle-protobuf) — the wire protocol shared by both sides
+- [`pixelbattle-protocol`](https://github.com/pixelate-it/pixelbattle-protocol) — the wire protocol shared by both sides
 - [`pixelbattle-shared`](https://github.com/pixelate-it/pixelbattle-shared) — TypeScript shared between frontend and backend
+
+## License
+
+The frontend source code is available under the [Mozilla Public License 2.0](LICENSE).
+The [protocol](proto/LICENSE) and [shared utilities](shared/LICENSE) use MIT.
+The [translations](i18n/LICENSE) use CC0-1.0. Third-party assets retain their
+own terms, including [Bootstrap Icons](https://github.com/twbs/icons/blob/main/LICENSE)
+and the Montserrat font. [Additional notices](THIRD_PARTY_NOTICES.txt)
+cover protobuf and idb-keyval.
+
+When distributing a build, make its corresponding source available to recipients.
+Set `VITE_SOURCE_URL` to a public source archive or repository at the deployed
+revision. It appears in the Open Source dialog and in `dist/licenses.txt`.
+Keep that file and the generated `dist/dependencies.txt` with the deployed site.

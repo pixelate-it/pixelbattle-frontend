@@ -1,4 +1,5 @@
-import { Application } from "pixi.js";
+import { requestPlaceFrame, watchPlaceFrame } from "@utils/placeFrame";
+import { Application, EventsTicker, Ticker } from "pixi.js";
 import { Viewport } from "pixi-viewport";
 import type { RefObject } from "preact";
 import { clamp, debounce, type DebouncedFunction } from "es-toolkit";
@@ -33,6 +34,37 @@ export class PlaceApp {
     public app: Application;
     public viewport: Viewport;
     public container: PlaceContainer | null = null;
+
+    private readonly stopFrames: () => void;
+    private readonly canvas: HTMLCanvasElement;
+    private animating = false;
+    private advancing = false;
+    private keepMoving = false;
+
+    private readonly cameraChanged = () => {
+        if (this.advancing) this.keepMoving = true;
+        else requestPlaceFrame();
+    };
+
+    private readonly draw = (time: number) => {
+        // Pixi's system ticker only owns renderer housekeeping here. Advance
+        // it on real frames, leaving other users alone if one joins later.
+        if (!Ticker.system.started) Ticker.system.update(time);
+        const ticker = this.app.ticker;
+        if (!this.animating) ticker.lastTime = time - 1000 / 60;
+        this.keepMoving = false;
+        this.advancing = true;
+        ticker.update(time);
+        this.advancing = false;
+        this.animating = this.keepMoving;
+        if (this.animating) requestPlaceFrame();
+    };
+
+    private readonly advance = () => {
+        const { deltaMS, deltaTime } = this.app.ticker;
+        this.viewport.update(deltaMS);
+        if (this.container?.advance(deltaTime)) this.keepMoving = true;
+    };
 
     private cameraSync?: DebouncedFunction<() => void>;
     private urlSync?: () => void;
@@ -73,7 +105,9 @@ export class PlaceApp {
         (down: boolean) =>
         ({ key }: PlaceKeyEvent) => {
             if (key === KeyEventType.ZOOM_IN) this.zoomHeld.in = down;
-            if (key === KeyEventType.ZOOM_OUT) this.zoomHeld.out = down;
+            else if (key === KeyEventType.ZOOM_OUT) this.zoomHeld.out = down;
+            else return;
+            requestPlaceFrame();
         };
 
     private readonly onZoomDown = this.onZoomKey(true);
@@ -131,6 +165,7 @@ export class PlaceApp {
         // to the old dimensions even though the larger image already renders.
         this.viewport.worldWidth = image.size.x;
         this.viewport.worldHeight = image.size.y;
+        requestPlaceFrame();
     };
 
     private constructor(
@@ -140,6 +175,18 @@ export class PlaceApp {
     ) {
         this.app = app;
         this.viewport = viewport;
+        this.canvas = canvasRef.current!;
+        this.stopFrames = watchPlaceFrame(this.draw);
+        // No dynamic event targets. Native events still go through EventSystem.
+        if (EventsTicker.events === app.renderer.events) {
+            EventsTicker.removeTickerListener();
+            if (Ticker.system.count === 1 && app.renderer.scheduler)
+                Ticker.system.stop();
+        }
+        viewport.on("moved", this.cameraChanged);
+        viewport.on("zoomed", this.cameraChanged);
+        viewport.on("wheel-start", requestPlaceFrame);
+        this.canvas.addEventListener("webglcontextrestored", requestPlaceFrame);
 
         /* Applied here and not only on change: the store outlives the canvas,
          * so a viewport built after the lock was switched on - a remount, a
@@ -147,8 +194,10 @@ export class PlaceApp {
         applyViewportLock(this.viewport);
 
         this.unlisten = usePickerStore.subscribe((event, prev) => {
-            if (prev.isEnabled.lock !== event.isEnabled.lock)
+            if (prev.isEnabled.lock !== event.isEnabled.lock) {
                 applyViewportLock(this.viewport);
+                requestPlaceFrame();
+            }
         });
         usePickerStore.getState().subOnKeyboard();
         bus.on("place:reload", this.onReload);
@@ -156,6 +205,7 @@ export class PlaceApp {
         bus.on("place:key_down", this.onZoomDown);
         bus.on("place:key_up", this.onZoomUp);
         this.app.ticker.add(this.onZoomTick);
+        this.app.ticker.add(this.advance);
     }
 
     public static async create(
@@ -192,17 +242,12 @@ export class PlaceApp {
         // space, and that division no longer cancels out the DPR scaling
         // baked into the canvas's buffer size.
         await app.init({
+            autoStart: false,
             canvas,
             width: rect.width,
             height: rect.height,
             resolution: window.devicePixelRatio,
             backgroundColor: config.defaults.colors.background,
-            // Pixi's own order is webgl, webgpu, canvas, so this asks for
-            // nothing it would not already pick. Spelled out because it is a
-            // decision rather than an accident: nothing here is draw-call
-            // bound - the scene is a handful of sprites - and what it does
-            // cost is the canvas the pixels live on being re-uploaded whole,
-            // which is the same work under either backend.
             preference: "webgl",
             autoDensity: false,
             // Deliberately off. Pixi draws a sprite as two triangles, and on
@@ -234,7 +279,13 @@ export class PlaceApp {
             roundPixels: false,
         });
 
+        if (canvasRef.current !== canvas) {
+            app.destroy(false);
+            return null;
+        }
+
         const viewport = new Viewport({
+            noTicker: true,
             screenWidth: rect.width,
             screenHeight: rect.height,
             worldWidth: config.defaults.worldSize.x,
@@ -306,12 +357,7 @@ export class PlaceApp {
          * negative for anything in space an expansion added on the left or
          * top, and clamping before the conversion would fold that onto zero
          * and drop the camera in the corner. */
-        const render = shared
-            ? toRender(
-                  shared,
-                  displayedCorner(),
-              )
-            : null;
+        const render = shared ? toRender(shared, displayedCorner()) : null;
 
         const center = render
             ? {
@@ -330,6 +376,7 @@ export class PlaceApp {
         this.watchCamera();
 
         place.setContainer(container);
+        requestPlaceFrame();
     }
 
     /**
@@ -355,10 +402,7 @@ export class PlaceApp {
                 y: clamp(Math.floor(center.y), 0, size.y - 1),
             };
 
-            const point = fromRender(
-                render,
-                displayedCorner(),
-            );
+            const point = fromRender(render, displayedCorner());
 
             const next = writeViewParams(
                 { ...point, zoom: this.viewport.scale.x },
@@ -418,10 +462,7 @@ export class PlaceApp {
               }
             : { x: Math.floor(center.x), y: Math.floor(center.y) };
 
-        const point = fromRender(
-            render,
-            displayedCorner(),
-        );
+        const point = fromRender(render, displayedCorner());
 
         return {
             ...point,
@@ -436,7 +477,20 @@ export class PlaceApp {
         bus.off("place:key_down", this.onZoomDown);
         bus.off("place:key_up", this.onZoomUp);
         usePickerStore.getState().unsubOnKeyboard();
+        this.stopFrames();
+        this.canvas.removeEventListener(
+            "webglcontextrestored",
+            requestPlaceFrame,
+        );
+        this.viewport.off("moved", this.cameraChanged);
+        this.viewport.off("zoomed", this.cameraChanged);
+        this.viewport.off("wheel-start", requestPlaceFrame);
         this.app.ticker.remove(this.onZoomTick);
+        this.app.ticker.remove(this.advance);
+        const place = usePlaceStore.getState();
+        if (this.container && place.container === this.container)
+            place.setContainer(null);
+        this.container = null;
 
         /* Left subscribed, this outlives the viewport it closes over and
          * pauses plugins on a destroyed one after the next remount. */
@@ -464,20 +518,19 @@ export class PlaceApp {
          * detaches it from the stage, so by the time app.destroy() runs there
          * is nothing left under the stage to recurse into.
          *
-         * Deliberately not `texture: true`. PlaceOverlay.hide() parks the
-         * shared Texture.WHITE on itself and PlaceNotice warns about the same
-         * singletons - destroying those poisons every later mount. Each child
-         * disposes the textures it actually created. */
+         * Shared textures must outlive a mount. Each child disposes the
+         * textures it actually created. */
         this.viewport.destroy({ children: true });
         this.app.destroy(true);
     }
 
     private onResize = () => {
-        const rect = this.canvasRef.current!.getBoundingClientRect();
-
-        // resolution isn't passed here - resize() keeps whatever was set
-        // at init when omitted.
-        this.app.renderer.resize(rect.width, rect.height);
+        const rect = this.canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio;
+        if (dpr !== this.app.renderer.resolution)
+            this.container?.refreshDensity();
+        this.app.renderer.resize(rect.width, rect.height, dpr);
         this.viewport.resize(rect.width, rect.height);
+        requestPlaceFrame();
     };
 }

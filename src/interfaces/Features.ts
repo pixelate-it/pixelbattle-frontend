@@ -6,7 +6,11 @@
  * strings and only asks with these.
  */
 export type Feature =
-    "auth.discord" | "auth.google" | "auth.twitch" | "auth.github";
+    | "auth.discord"
+    | "auth.google"
+    | "auth.twitch"
+    | "auth.github"
+    | "moderation.flagged";
 
 export interface FeaturesResponse {
     features: string[];

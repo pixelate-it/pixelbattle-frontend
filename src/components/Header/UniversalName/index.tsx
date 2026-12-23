@@ -135,7 +135,7 @@ export function UniversalName() {
                 </>
             )}
             <div className={styles.icons}>
-                {Object.entries(config.media).map(([name, [href, title]]) => (
+                {Object.entries(config.media).filter(([, [href]]) => href).map(([name, [href, title]]) => (
                     <a
                         href={href}
                         target="_blank"

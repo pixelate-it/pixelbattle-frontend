@@ -1,12 +1,6 @@
-import {
-    Container,
-    Sprite,
-    Point,
-    Texture,
-    Ticker,
-    type DestroyOptions,
-} from "pixi.js";
-import { usePlaceStore, activeColor, useSettingsStore } from "@stores";
+import { requestPlaceFrame } from "@utils/placeFrame";
+import { Container, Sprite, Point, Texture } from "pixi.js";
+import { activeColor, useSettingsStore } from "@stores";
 import { config } from "@config";
 
 function getRandomArbitrary(min: number, max: number) {
@@ -37,9 +31,9 @@ export class PlacePointer extends Container {
     public border: Sprite;
     public background: Sprite;
     private isShaking: boolean = false;
-    /** Whether the pointer is on a pixel at all - see the ticker. */
+    /** Whether the pointer is on a pixel at all. */
     private hovering = false;
-    private ticker: Ticker = new Ticker();
+
     private targetPosition: Point = new Point();
     /** Where the shake returns to, and when it stops. */
     private shakeOrigin: Point = new Point();
@@ -49,50 +43,40 @@ export class PlacePointer extends Container {
         super();
         this.border = new Sprite(Texture.WHITE);
         this.background = new Sprite(Texture.WHITE);
-        this.targetPosition = this.position.clone();
 
         this.setup();
-        this.ticker.add((ticker) => {
-            this.advanceShake();
-
-            const { cursorMode } = useSettingsStore.getState();
-            /* `hovering`, not an unconditional `true`. The cursor is a
-             * highlight of the pixel under the pointer, and before the pointer
-             * has been over one there is no pixel to highlight - so the "Виден"
-             * mode used to open the page with the marker sitting on world
-             * (0, 0), half off the corner of the canvas, on top of nothing the
-             * player had pointed at. Same reason it has to go out again when
-             * the pointer leaves the canvas. */
-            if (cursorMode === "visible") this.visible = this.hovering;
-            if (cursorMode === "hidden") this.visible = false;
-            if (useSettingsStore.getState().cursorMode === "smooth-visible") {
-                if (
-                    Number.isNaN(this.targetPosition.x) ||
-                    Number.isNaN(this.targetPosition.y)
-                )
-                    return;
-                const step =
-                    1 -
-                    (1 - SMOOTHING_PER_FRAME) ** Math.max(ticker.deltaTime, 0);
-
-                this.x += (this.targetPosition.x - this.x) * step;
-                this.y += (this.targetPosition.y - this.y) * step;
-            } else this.position = this.targetPosition;
-        });
-
-        this.ticker.start();
     }
 
-    /**
-     * The ticker this container already runs drives the shake, rather than a
-     * requestAnimationFrame loop of its own.
-     *
-     * Two of those loops could be in the air at once - a second refused
-     * placement while the first was still shaking - and then the earlier one
-     * to expire would put the pointer back and clear `isShaking` out from
-     * under the later one, which went on jittering a pointer that had been
-     * declared still.
-     */
+    /** Return true only while a visible animation still needs another frame. */
+    public advance(deltaTime: number) {
+        this.advanceShake();
+        const { cursorMode } = useSettingsStore.getState();
+        this.visible = this.hovering && cursorMode !== "hidden";
+        if (!this.visible) return false;
+
+        const color = activeColor();
+        if (
+            this.background.tint !== color.toNumber() ||
+            this.border.tint === this.background.tint
+        ) {
+            this.background.tint = color;
+            this.border.tint = color.getReadableColor();
+        }
+        const dx = this.targetPosition.x - this.x;
+        const dy = this.targetPosition.y - this.y;
+        if (
+            cursorMode === "smooth-visible" &&
+            Math.max(Math.abs(dx), Math.abs(dy)) > 0.0001
+        ) {
+            const step = 1 - (1 - SMOOTHING_PER_FRAME) ** deltaTime;
+            this.x += dx * step;
+            this.y += dy * step;
+            return true;
+        }
+        this.position.copyFrom(this.targetPosition);
+        return this.isShaking;
+    }
+
     private advanceShake() {
         if (!this.isShaking) return;
 
@@ -118,19 +102,10 @@ export class PlacePointer extends Container {
          * still on its way there. */
         if (!this.isShaking) this.shakeOrigin.copyFrom(this.targetPosition);
 
+        if (!this.visible) return;
+        requestPlaceFrame();
         this.isShaking = true;
         this.shakeUntil = Date.now() + config.time.shake;
-    }
-
-    /**
-     * Pixi's teardown walks the display list, and this ticker is not on it -
-     * left running it goes on ticking against a destroyed container for the
-     * life of the page, one leak per remount.
-     */
-    public override destroy(options?: DestroyOptions) {
-        this.ticker.destroy();
-
-        super.destroy(options);
     }
 
     public setup() {
@@ -151,11 +126,14 @@ export class PlacePointer extends Container {
         const arriving = !this.hovering;
 
         this.hovering = true;
-        this.visible = cursorMode === "hidden" ? false : true;
+        this.visible = cursorMode !== "hidden";
 
-        if (this.isShaking) return;
+        if (this.isShaking) {
+            this.shakeOrigin.set(point.x + 0.5, point.y + 0.5);
+            return;
+        }
 
-        // this.position.set(point.x + 0.5, point.y + 0.5);
+        if (this.visible) requestPlaceFrame();
         this.targetPosition.set(point.x + 0.5, point.y + 0.5);
         this.scale.set(config.hover.scale);
 
@@ -171,17 +149,11 @@ export class PlacePointer extends Container {
          * a move the pointer really made, and those are what the easing is
          * for. */
         if (arriving) this.position.copyFrom(this.targetPosition);
-
-        if (usePlaceStore.getState().image === null) {
-            return;
-        }
-
-        const color = activeColor();
-        this.background.tint = color;
-        this.border.tint = color.getReadableColor();
     }
 
     public out() {
+        if (this.visible) requestPlaceFrame();
+        this.isShaking = false;
         this.hovering = false;
         this.visible = false;
         this.scale.set(1);

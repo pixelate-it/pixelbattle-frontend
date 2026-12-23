@@ -1,3 +1,4 @@
+import { requestPlaceFrame } from "@utils/placeFrame";
 import { Assets, Sprite, Texture, type FederatedPointerEvent } from "pixi.js";
 
 export class OverlayButton extends Sprite {
@@ -41,6 +42,7 @@ export class OverlayButton extends Sprite {
         if (this.destroyed) return;
 
         this.texture = texture;
+        requestPlaceFrame();
         this.width = 5;
         this.height = 5;
     }

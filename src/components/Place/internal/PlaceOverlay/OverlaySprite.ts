@@ -3,7 +3,6 @@ import { useOverlayStore } from "@stores";
 import { Sprite, Texture } from "pixi.js";
 
 export class OverlaySprite extends Sprite {
-    private retry: ReturnType<typeof setTimeout> | null = null;
     private id = 0;
     /** The image the current texture was built from, so show() can tell a
      * real change from the store simply having been written to again.
@@ -18,23 +17,9 @@ export class OverlaySprite extends Sprite {
         this.id = id;
     }
 
-    /**
-     * Sprites are dropped whenever an overlay is removed, not only when the
-     * canvas tears down - so releasing the subscription matters twice over.
-     * Left attached, a removed overlay's sprite kept running update() (and
-     * rebuilding textures) on every store change for the life of the page.
-     */
     public override destroy(options?: Parameters<Sprite["destroy"]>[0]) {
-        if (this.retry !== null) {
-            clearTimeout(this.retry);
-            this.retry = null;
-        }
-
-        /* show() builds a texture per call, so this sprite owns whichever one
-         * is currently bound - unless it is the shared Texture.WHITE that
-         * hide() parks here, which must outlive every sprite. */
         const texture = this.texture;
-        const owned = texture && texture !== Texture.WHITE;
+        const owned = this.bound !== null;
 
         super.destroy(options);
 
@@ -42,19 +27,17 @@ export class OverlaySprite extends Sprite {
     }
 
     hide() {
+        // Keep the owned texture through visibility toggles. Pixi can evict
+        // its GPU data while hidden and show() reuses the same source.
         this.visible = false;
-
-        this.texture = Texture.WHITE;
-        /* Parking Texture.WHITE here is a texture change like any other, and
-         * show() skips its work when `bound` says the canvas behind the sprite
-         * has not moved. Left standing, that made the pair a one-way door:
-         * hide() swapped the picture for a white 1x1, show() saw the same
-         * canvas as before and returned, and the stencil came back as a white
-         * rectangle of the right size - which is exactly what cycling the view
-         * mode looked like, right down to the colors still being pickable
-         * (those are read from the store, not from this sprite) and a reload
-         * putting it back. */
-        this.bound = null;
+        if (
+            this.bound &&
+            this.bound !== useOverlayStore.getState().overlays[this.id]?.image
+        ) {
+            this.texture.destroy(true);
+            this.texture = Texture.EMPTY;
+            this.bound = null;
+        }
     }
 
     show() {
@@ -78,11 +61,14 @@ export class OverlaySprite extends Sprite {
          * AppImage). Nothing is lost by it either - an overlay's pixels never
          * change after it is loaded, so this uploads exactly once. */
         this.bound = image;
-        this.texture = Texture.from({
-            resource: image.canvas,
-            scaleMode: "nearest",
-        });
+        this.texture = Texture.from(
+            {
+                resource: image.canvas,
+                scaleMode: "nearest",
+            },
+            true,
+        );
 
-        if (previous && previous !== Texture.WHITE) previous.destroy(true);
+        if (previous && previous !== Texture.EMPTY) previous.destroy(true);
     }
 }

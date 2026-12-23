@@ -9,7 +9,13 @@ import {
 } from "./ModePicker";
 import { AppFetch } from "@classes";
 import { FlaggedPlayers } from "./FlaggedPlayers";
-import { useInfoStore, useNotificationsStore, useProfileStore } from "@stores";
+import {
+    canOpenAdmin,
+    useFeaturesStore,
+    useInfoStore,
+    useNotificationsStore,
+    useProfileStore,
+} from "@stores";
 import { bus } from "@utils/events";
 import {
     CANVAS_ANCHORS,
@@ -147,10 +153,7 @@ export default function Admin() {
     const [draftEnd, setDraftEnd] = useState("");
 
     const isAdmin = !!user && user.role >= UserRole.Admin;
-    /* The page itself only needs Academy+ now - the flagged-players triage
-     * section below is for that role, everything else on the page still
-     * checks isAdmin on its own. */
-    const isAcademy = !!user && user.role >= UserRole.Academy;
+    const flagged = useFeaturesStore(s => s.has("moderation.flagged"));
 
     // Forced: these fields are acted on, not just displayed, and a cached read
     // can be stale enough that "expand" posts the size the canvas already has
@@ -198,7 +201,7 @@ export default function Admin() {
         return <div className={styles.page}>{t("common.loading")}</div>;
     }
 
-    if (!isAcademy) {
+    if (!canOpenAdmin(user?.role, flagged)) {
         return (
             <div className={styles.page}>
                 <section className={styles.card}>
@@ -1476,7 +1479,7 @@ export default function Admin() {
                 </>
             )}
 
-            <FlaggedPlayers />
+            {flagged && <FlaggedPlayers />}
         </div>
     );
 }

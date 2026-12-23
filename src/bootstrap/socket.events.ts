@@ -1,3 +1,4 @@
+import { flushBeforePaint } from "@utils/placeFrame";
 import { bus } from "@utils/events";
 import type { Events } from "@utils/events/types";
 import {
@@ -370,7 +371,7 @@ bus.on("socket:user", (state) => {
 // Incoming pixels can arrive in bursts (e.g. a moderator fill replayed
 // pixel-by-pixel, or a busy canvas region), each of which would otherwise
 // trigger its own full-texture upload. Write them into the shared pixel
-// buffer via setPixelPending() and coalesce the repaint into a
+// buffer via setRgbPending() and coalesce the repaint into a
 // single flush per animation frame - rAF (rather than a fixed-interval
 // throttle) keeps this aligned to actual paint timing and is automatically
 // throttled by the browser when the tab is backgrounded.
@@ -380,16 +381,8 @@ bus.on("socket:user", (state) => {
 // swapped out from under a pending flush (see place.ts's "place:reload"),
 // and flushing a stale reference would strand the new image's pending
 // pixels undrawn until another one happened to arrive.
-let pixelFlushScheduled = false;
-
-function schedulePixelFlush() {
-    if (pixelFlushScheduled) return;
-    pixelFlushScheduled = true;
-
-    requestAnimationFrame(() => {
-        pixelFlushScheduled = false;
-        usePlaceStore.getState().image?.flushPending();
-    });
+function flushPixels() {
+    usePlaceStore.getState().image?.flushPending();
 }
 
 /**
@@ -464,11 +457,8 @@ function drawPixel({ x, y, color }: Events["socket:pixel"]) {
 
     const { image, corner } = target;
 
-    image.setPixelPending(
-        new Point(x - corner.x, y - corner.y),
-        new AppColor(color),
-    );
-    schedulePixelFlush();
+    image.setRgbPending(x - corner.x, y - corner.y, color);
+    flushBeforePaint(flushPixels);
 }
 
 function drawBatch({ pixels }: Events["socket:batch"]) {
@@ -480,13 +470,10 @@ function drawBatch({ pixels }: Events["socket:batch"]) {
     /* Same pending-buffer path as a single pixel, so a rollback of thousands
      * costs one putImageData and one texture upload rather than one each. */
     for (const { x, y, color } of pixels) {
-        image.setPixelPending(
-            new Point(x - corner.x, y - corner.y),
-            new AppColor(color),
-        );
+        image.setRgbPending(x - corner.x, y - corner.y, color);
     }
 
-    schedulePixelFlush();
+    flushBeforePaint(flushPixels);
 }
 
 function drawFill(fill: Events["socket:fill"]) {

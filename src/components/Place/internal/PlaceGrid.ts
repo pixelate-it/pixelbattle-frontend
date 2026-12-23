@@ -1,83 +1,68 @@
 import type { Viewport } from "pixi-viewport";
-import { Graphics, type DestroyOptions } from "pixi.js";
+import { Graphics } from "pixi.js";
 import { useGridStore, usePlaceStore } from "@stores";
-import { bus } from "@utils/events";
 
-/**
- * Below this many screen pixels per canvas pixel, a 1px-pitch grid has lines
- * closer together than a device pixel can resolve - they stop reading as a
- * grid and blend into a flat, dimmed wash over the whole canvas instead. The
- * geometry is still built at this zoom (so no redraw is needed once the
- * player zooms back in), only its visibility is gated on scale.
- */
 const MIN_SCALE = 4;
+const PAD = 32;
 
-/**
- * The 1px pixel grid, toggled from the Utilities panel.
- *
- * Drawn in the image's own coordinates, same as PlaceFrame - a line per row
- * and column of the canvas as it currently is, redrawn whenever that size
- * changes (`place:reload`) rather than converted, since nothing here is
- * shared or persisted. `pixelLine` keeps every line a single device pixel
- * wide regardless of the viewport's zoom - without it the stroke width scales
- * with the same transform as the lines' spacing, so past 1x zoom each line
- * grows wider than the cell it is meant to outline.
- */
+/** Cache a padded visible rectangle so a pan needn't rebuild every line. */
 export class PlaceGrid extends Graphics {
-    private unsubscribe: (() => void) | null = null;
-    private readonly onZoomed = () => this.applyVisibility();
+    private left = 0;
+    private top = 0;
+    private right = 0;
+    private bottom = 0;
+    private worldWidth = 0;
+    private worldHeight = 0;
 
     constructor(private readonly viewport: Viewport) {
         super();
-
-        // Purely a reading aid over the canvas; everything interactive is below it.
         this.eventMode = "none";
-
-        this.unsubscribe = useGridStore.subscribe(this.redraw);
-        bus.on("place:reload", this.redraw);
-        viewport.on("zoomed", this.onZoomed);
-
-        this.redraw();
+        this.visible = false;
     }
 
-    private redraw = () => {
-        this.clear();
-
-        const enabled = useGridStore.getState().visible;
+    public sync() {
+        const v = this.viewport;
         const size = usePlaceStore.getState().image?.size;
-
-        if (!enabled || !size) {
+        if (
+            !size ||
+            !useGridStore.getState().visible ||
+            v.scale.x < MIN_SCALE
+        ) {
             this.visible = false;
             return;
         }
+        const x0 = Math.max(0, Math.floor(v.left));
+        const y0 = Math.max(0, Math.floor(v.top));
+        const x1 = Math.min(size.x, Math.ceil(v.right));
+        const y1 = Math.min(size.y, Math.ceil(v.bottom));
+        this.visible = x0 < x1 && y0 < y1;
+        if (!this.visible) return;
+        if (
+            size.x === this.worldWidth &&
+            size.y === this.worldHeight &&
+            x0 >= this.left &&
+            x1 <= this.right &&
+            y0 >= this.top &&
+            y1 <= this.bottom
+        )
+            return;
 
-        for (let x = 0; x <= size.x; x++) {
-            this.moveTo(x, 0);
-            this.lineTo(x, size.y);
-        }
-        for (let y = 0; y <= size.y; y++) {
-            this.moveTo(0, y);
-            this.lineTo(size.x, y);
-        }
-
-        this.stroke({ width: 1, color: 0x888888, alpha: 0.35, pixelLine: true });
-
-        this.applyVisibility();
-    };
-
-    private applyVisibility() {
-        this.visible =
-            useGridStore.getState().visible &&
-            !!usePlaceStore.getState().image?.size &&
-            this.viewport.scale.x >= MIN_SCALE;
-    }
-
-    public override destroy(options?: DestroyOptions) {
-        this.unsubscribe?.();
-        this.unsubscribe = null;
-        bus.off("place:reload", this.redraw);
-        this.viewport.off("zoomed", this.onZoomed);
-
-        super.destroy(options);
+        this.worldWidth = size.x;
+        this.worldHeight = size.y;
+        this.left = Math.max(0, x0 - PAD);
+        this.right = Math.min(size.x, x1 + PAD);
+        this.top = Math.max(0, y0 - PAD);
+        this.bottom = Math.min(size.y, y1 + PAD);
+        this.clear();
+        for (let x = this.left; x <= this.right; x++)
+            this.moveTo(x, this.top).lineTo(x, this.bottom);
+        for (let y = this.top; y <= this.bottom; y++)
+            this.moveTo(this.left, y).lineTo(this.right, y);
+        this.stroke({
+            width: 1,
+            color: 0x888888,
+            alpha: 0.35,
+            pixelLine: true,
+        });
     }
 }

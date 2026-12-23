@@ -6,3 +6,8 @@ dist
 vite.config.ts.*.mjs
 bun.lock
 bun.lockb
+.env.*
+!.env.example
+*.pem
+*.key
+/.codex-progress.md

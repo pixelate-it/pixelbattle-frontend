@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { loginProvider } from "./Login";
+import { loginProvider } from "@stores/features";
 
 describe("loginProvider", () => {
     const only =
@@ -19,7 +19,7 @@ describe("loginProvider", () => {
         );
     });
 
-    it("falls back to Discord when none is reported", () => {
-        expect(loginProvider(only())).toBe("discord");
+    it("offers no redirect for a spectator-only deployment", () => {
+        expect(loginProvider(only())).toBeNull();
     });
 });

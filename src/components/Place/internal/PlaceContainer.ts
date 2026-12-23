@@ -1,3 +1,4 @@
+import { requestPlaceFrame } from "@utils/placeFrame";
 import { Viewport } from "pixi-viewport";
 import type { DragEvent } from "pixi-viewport/dist/types";
 import {
@@ -9,6 +10,12 @@ import {
 import { type RefObject } from "preact";
 import {
     usePickerStore,
+    useSettingsStore,
+    usePaletteStore,
+    useModesStore,
+    useGridStore,
+    useNoticeStore,
+    useLocaleStore,
     useNotificationsStore,
     usePlaceStore,
     useCooldownStore,
@@ -45,6 +52,30 @@ import { isOutsideCanvas } from "./canvasBounds";
 import { bus } from "@utils/events";
 
 export class PlaceContainer extends Container {
+    private readonly subscriptions = [
+        useSettingsStore.subscribe((state, prev) => {
+            if (state.cursorMode !== prev.cursorMode) requestPlaceFrame();
+        }),
+        usePaletteStore.subscribe((state, prev) => {
+            if (state.selected !== prev.selected) requestPlaceFrame();
+        }),
+        useModesStore.subscribe(requestPlaceFrame),
+        useGridStore.subscribe(requestPlaceFrame),
+        useNoticeStore.subscribe(requestPlaceFrame),
+        useLocaleStore.subscribe(requestPlaceFrame),
+        useOverlayStore.subscribe(requestPlaceFrame),
+        useSnapshotStore.subscribe(requestPlaceFrame),
+    ];
+
+    public advance(deltaTime: number) {
+        this.grid.sync();
+        return this.pointer.advance(deltaTime);
+    }
+
+    public refreshDensity() {
+        this.notice.redraw();
+    }
+
     private pointer = new PlacePointer();
     private place: PlaceView;
     private overlay: PlaceOverlays;
@@ -271,6 +302,7 @@ export class PlaceContainer extends Container {
         this.viewport.off("drag-start", this.boundDragStart);
         this.viewport.off("drag-end", this.boundDragEnd);
 
+        for (const unsubscribe of this.subscriptions) unsubscribe();
         this.notice.destroy();
         this.frame.destroy();
         this.grid.destroy();

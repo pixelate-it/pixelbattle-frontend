@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { AppFetch } from "@classes/AppFetch";
-import { useFeaturesStore } from "./features";
+import { UserRole } from "@interfaces";
+import { loginProvider, canOpenAdmin, useFeaturesStore } from "./features";
 
 describe("useFeaturesStore", () => {
     beforeEach(() => {
@@ -8,10 +9,33 @@ describe("useFeaturesStore", () => {
         useFeaturesStore.setState({ features: null });
     });
 
-    /* Unknown is not "nothing": an older backend has no /features, and it
-       has every feature this build knows of. */
-    it("answers yes to everything until the backend has said", () => {
-        expect(useFeaturesStore.getState().has("auth.github")).toBe(true);
+    it("keeps legacy login but never assumes staff tools exist", () => {
+        const { has } = useFeaturesStore.getState();
+        expect(loginProvider(has)).toBe("discord");
+        expect(has("moderation.flagged")).toBe(false);
+    });
+
+    it("keeps game administration independent from read-only staff tools", () => {
+        expect(canOpenAdmin(undefined, true)).toBe(false);
+        expect(canOpenAdmin(UserRole.User, true)).toBe(false);
+        expect(canOpenAdmin(UserRole.Admin, false)).toBe(true);
+        for (const role of [UserRole.Academy, UserRole.Moderator]) {
+            expect(canOpenAdmin(role, false)).toBe(false);
+            expect(canOpenAdmin(role, true)).toBe(true);
+        }
+    });
+
+    it("drops a stale staff feature without losing the configured login", async () => {
+        vi.spyOn(AppFetch, "features").mockResolvedValue([
+            "auth.github",
+            "moderation.flagged",
+        ]);
+        await useFeaturesStore.getState().fetch();
+        const { has, disableFlagged } = useFeaturesStore.getState();
+        expect(has("moderation.flagged")).toBe(true);
+        disableFlagged();
+        expect(has("moderation.flagged")).toBe(false);
+        expect(loginProvider(has)).toBe("github");
     });
 
     it("answers from what the backend reported once it has", async () => {

@@ -1,4 +1,6 @@
+import { requestPlaceFrame } from "@utils/placeFrame";
 import { AppColor, type AppImage } from "@classes";
+import type { DirtyTexels } from "@classes/DirtyTexels";
 import { usePlaceStore } from "@stores";
 import { bus } from "@utils/events";
 import type { RefObject } from "preact";
@@ -40,6 +42,9 @@ export class PlaceView extends Sprite {
     private observed: AppImage | null = null;
     /** Whether the last move put the pointer on a real pixel of the canvas. */
     private inside = false;
+    private readonly local = new Point();
+    private lastX = -1;
+    private lastY = -1;
 
     constructor(private canvasRef: RefObject<HTMLCanvasElement | null>) {
         super();
@@ -77,14 +82,14 @@ export class PlaceView extends Sprite {
         this.observed?.removeEventListener("update", this.boundPixelUpdate);
         this.observed = null;
 
+        const texture = this.texture;
         super.destroy(options);
+        texture.destroy(true);
     }
 
     private bindImage(image: AppImage) {
-        if (this.observed === image) {
-            this.texture.source.update();
-            return;
-        }
+        // An in-place reload already announced a full update.
+        if (this.observed === image) return;
 
         this.observed?.removeEventListener("update", this.boundPixelUpdate);
 
@@ -149,7 +154,8 @@ export class PlaceView extends Sprite {
         const image = usePlaceStore.getState().image;
         if (!image) return;
 
-        const position = event.getLocalPosition(this);
+        if (!onCanvas && !this.inside) return;
+        const position = event.getLocalPosition(this, this.local);
 
         const outside = !onCanvas || isOutsideCanvas(position, image.size);
 
@@ -165,15 +171,19 @@ export class PlaceView extends Sprite {
             return;
         }
 
+        const x = Math.floor(position.x),
+            y = Math.floor(position.y);
+        if (this.inside && x === this.lastX && y === this.lastY) return;
         this.inside = true;
-
-        const point = new Point(Math.floor(position.x), Math.floor(position.y));
-
-        this.emit("hover", point);
+        this.lastX = x;
+        this.lastY = y;
+        this.emit("hover", new Point(x, y));
     }
 
-    private onPixelUpdate() {
-        this.texture.source.update();
+    private onPixelUpdate(event: Event) {
+        const dirty = (event as CustomEvent<DirtyTexels>).detail;
+        dirty.upload(this.texture.source as BufferImageSource);
+        requestPlaceFrame();
     }
 
     public setSquare(pos: Point, color: AppColor) {
