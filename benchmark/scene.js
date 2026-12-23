@@ -304,7 +304,9 @@ export async function run() {
     useOverlayStore.setState({ current: -1, overlays: [] });
     const small = await fixture(128, "#182638");
     usePlaceStore.setState({ image: small });
-    useInfoStore.setState({ info: { canvas: { width: 128, height: 128 } } });
+    useInfoStore.setState({
+        info: { cooldown: 100, canvas: { width: 128, height: 128 } },
+    });
     bus.emit("place:reload", small);
     canvas.style.width = "640px";
     window.dispatchEvent(new Event("resize"));
@@ -355,6 +357,13 @@ export async function run() {
         await check("restored", "255,0,34,255");
         result.restored = true;
     }
+    if (camera) {
+        const { checkPlanar } = await import("./planar-checks.js");
+
+        await checkPlanar(app, canvas, small, overlay, check);
+        result.tools = true;
+    }
+
     app.destroy();
     for (let i = 0; i < 3; i++) {
         const next = await mount();

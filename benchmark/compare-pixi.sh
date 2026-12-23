@@ -16,7 +16,7 @@ compare_pixi_revision() (
 
     git archive "$revision" | tar -x -C "$tree"
     cp vite.config.ts "$tree/"
-    cp benchmark/{run.mjs,scene.js,index.html} "$tree/benchmark/"
+    cp benchmark/{run.mjs,scene.js,index.html,planar-checks.js} "$tree/benchmark/"
     cp -R src/proto/generated "$tree/src/proto/"
 
     for module in proto shared i18n; do
@@ -30,7 +30,7 @@ compare_pixi_revision() (
     fi
 
     cd "$tree"
-    sed -i 's|@classes/Point|pixi.js|' benchmark/scene.js
+    sed -i 's|@classes/Point|pixi.js|' benchmark/scene.js benchmark/planar-checks.js
 
     # The unmodified original predates the context recovery checks.
     if [[ "$name" == pixi-original ]]; then
