@@ -80,14 +80,27 @@ export class Tools {
 
             this.slop = Math.min(this.slop, camera.zoom * 0.75);
 
-            this.timer = window.setTimeout(() => {
-                const state = useOverlayStore.getState();
+            const target = overlays.overlays[index];
 
-                if (state.overlays[index] !== overlays.overlays[index]) return;
+            this.timer = window.setTimeout(() => {
+                this.timer = undefined;
+
+                const state = useOverlayStore.getState();
+                const start = camera.screenToWorld(
+                    this.origin.x,
+                    this.origin.y,
+                );
+
+                if (
+                    state.overlays[index] !== target ||
+                    this.stencils.hit(start) !== index
+                )
+                    return;
 
                 state.pickUp(index);
+                this.stencils.begin(start);
+                this.owner = event.pointerId;
                 this.input.capture(event.pointerId);
-                this.timer = undefined;
             }, config.time.overlayPress);
             return;
         }
