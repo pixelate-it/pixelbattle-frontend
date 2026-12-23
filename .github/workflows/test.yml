@@ -3,7 +3,7 @@ name: Run vitest
 on:
   pull_request:
   push:
-    branches: [next, main]
+    branches: [next, main, planar]
 
 permissions:
   contents: read
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - run: git submodule update --init -- proto shared i18n
+      - run: git submodule update --init -- proto shared i18n planar
 
       - uses: pnpm/action-setup@v6
 

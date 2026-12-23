@@ -26,6 +26,7 @@ export default defineConfig(({ mode }) => {
                 entries: {
                     react: "preact/compat",
                     "react-dom": "preact/compat",
+                    "@pixelate-it/planar": resolve(import.meta.dirname, "./planar/src/index.ts"),
                     "@proto": resolve(import.meta.dirname, "./src/proto"),
                     "@shared": resolve(import.meta.dirname, "./shared"),
                     "@protocol": resolve(import.meta.dirname, "./proto"),

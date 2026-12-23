@@ -7,3 +7,6 @@
 [submodule "i18n"]
 	path = i18n
 	url = https://github.com/pixelate-it/pixelbattle-i18n.git
+[submodule "planar"]
+	path = planar
+	url = https://github.com/pixelate-it/planar.git
