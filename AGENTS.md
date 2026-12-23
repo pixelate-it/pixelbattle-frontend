@@ -43,7 +43,7 @@ If these directories appear empty, they likely need `git submodule update --init
 
 ### Path aliases
 
-The codebase uses `@`-prefixed import aliases (defined in both `vite.config.ts` via `@rollup/plugin-alias` and `tsconfig.app.json` — keep both in sync when adding one): `@proto`, `@shared`, `@config`, `@classes`, `@components`, `@hooks`, `@interfaces`, `@pages`, `@stores`, `@utils`, `@utils/*`, `@pixelate-it/planar`, `@locales`. Always import through these rather than relative paths across top-level directories.
+The codebase uses `@`-prefixed import aliases (defined in both `vite.config.ts` via `resolve.alias` and `tsconfig.app.json` — keep both in sync when adding one): `@proto`, `@shared`, `@config`, `@classes`, `@components`, `@hooks`, `@interfaces`, `@pages`, `@stores`, `@utils`, `@utils/*`, `@pixelate-it/planar`, `@locales`. Always import through these rather than relative paths across top-level directories.
 
 Note: `react` and `react-dom` are aliased to `preact/compat` — this is a Preact app, not React, even though component code looks like React/JSX (`jsxImportSource: preact`).
 
