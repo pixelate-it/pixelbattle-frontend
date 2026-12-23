@@ -1,7 +1,8 @@
 FROM node:26-bookworm-slim AS build
 WORKDIR /app
-COPY package.json pnpm-lock.yaml ./
-RUN npm install -g pnpm@11.25.0 @bufbuild/buf@1.75.0 && pnpm install --frozen-lockfile
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN npm install -g "$(node -p 'require("./package.json").packageManager')" @bufbuild/buf@1.75.0 \
+    && pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm proto:generate
 

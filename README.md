@@ -101,7 +101,9 @@ that keep a dropped tab from burning its owner's strikes.
 
 ## Getting started
 
-Use Node 26, pnpm 11.25 and the Buf CLI on PATH. The source bundle contains `proto/`, `shared/`, `i18n/` and `planar/`. In a development checkout with a .gitmodules file run `git submodule update --init --recursive` first.
+Use Node 26, pnpm 12 and the Buf CLI on PATH. On NixOS, run `nix develop` to get all three. Local pnpm commands use the installed version without downloading a replacement. CI and Docker use the exact version from `package.json`.
+
+The source bundle contains `proto/`, `shared/`, `i18n/` and `planar/`. In a development checkout with a .gitmodules file run `git submodule update --init --recursive` first.
 
 ```bash
 pnpm install --frozen-lockfile
