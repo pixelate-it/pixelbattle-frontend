@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { Point } from "pixi.js";
+import { Point } from "@classes/Point";
 import { placePixel } from "./PlacePixelPlacer";
 import { AppColor, appWebSocket } from "@classes";
 import {
@@ -12,7 +12,6 @@ import {
 import type { AppImage } from "@classes";
 import type { ProfileInfo } from "@interfaces";
 import type { GameInfo } from "@interfaces";
-import type { PlaceView } from "./PlaceView";
 
 const SELECTED_COLOR = new AppColor("#123456");
 const EXISTING_COLOR = new AppColor("#654321");
@@ -28,9 +27,6 @@ function fakeView() {
     return {
         setSquare: vi.fn(),
         revertSquare: vi.fn(),
-    } as unknown as PlaceView & {
-        setSquare: ReturnType<typeof vi.fn>;
-        revertSquare: ReturnType<typeof vi.fn>;
     };
 }
 
@@ -189,9 +185,7 @@ describe("placePixel", () => {
         const point = new Point(1, 1);
 
         placePixel(view, point);
-        // Simulate the cooldown that PlaceContainer's "place"-event listener
-        // would have started as a side effect of the (real, non-reverting)
-        // optimistic paint above - placePixel itself doesn't start it.
+        // Simulate the cooldown started by the optimistic paint.
         useCooldownStore.setState({
             reqId: 1,
             until: Date.now() + 1000,

@@ -33,9 +33,7 @@ const CANVAS_GAP_RATIO = 0.02;
 
 export const ALLOW_COLLAPSE = true;
 
-// How much of the closed tab's own width tucks in behind the canvas
-// edge (hidden - see the z-order note on PlaceNotice below), leaving the
-// remainder peeking out past it.
+// Fraction of the closed tab hidden behind the board.
 const TAB_OVERLAP_RATIO = 0.4;
 
 // Rounded corners temporarily removed per request. Restore with 8 for
@@ -44,9 +42,7 @@ const TAB_OVERLAP_RATIO = 0.4;
 const CARD_CORNER_RADIUS_CSS = 0;
 const CLOSED_CORNER_RADIUS_CSS = 0;
 
-// Extra supersampling on top of devicePixelRatio, since this sprite
-// scales up with the viewport's zoom (up to 50x) - without headroom the
-// text would visibly blur/pixelate well before max zoom.
+// Keep the text sharp as the camera zooms in.
 const SUPERSAMPLE = 3;
 
 // A sticky-note yellow instead of the app's usual dark UI chrome - this

@@ -1,3 +1,4 @@
+import { config } from "@config";
 import { AppColor } from "@classes";
 import { Point } from "@classes/Point";
 import { AppOverlay } from "@classes/AppOverlay";
@@ -46,8 +47,14 @@ export async function checkPlanar(app, canvas, image, stencil, check) {
     useOverlayStore.setState({ current: 0, overlays: [overlay] });
     await check("stencil at 5.5x", "37,121,192,255");
 
-    useOverlayStore.getState().pickUp(0);
     pointer("pointerdown", 65, 65);
+    await new Promise((resolve) =>
+        setTimeout(resolve, config.time.overlayPress + 20),
+    );
+
+    if (!useOverlayStore.getState().draggingMode)
+        throw Error("Long press did not pick up the stencil");
+
     pointer("pointermove", 68, 71);
     pointer("pointerup", 68, 71);
 

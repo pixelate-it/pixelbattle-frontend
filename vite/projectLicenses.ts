@@ -5,6 +5,7 @@ import type { Plugin } from "vite";
 // Vite collects bundled npm licenses separately. Submodules and static
 // assets can be absent from the JS module graph.
 const notices = {
+    "Planar (https://github.com/pixelate-it/planar)": "planar/LICENSE",
     "pixelbattle-frontend": "LICENSE",
     "pixelbattle-protocol": "proto/LICENSE",
     "pixelbattle-shared": "shared/LICENSE",
@@ -14,7 +15,7 @@ const notices = {
     "Additional dependency notices": "THIRD_PARTY_NOTICES.txt",
 };
 
-export function projectLicenses(sourceUrl: string, planar = false): Plugin {
+export function projectLicenses(sourceUrl: string): Plugin {
     const url = new URL(sourceUrl);
     if (
         !["http:", "https:"].includes(url.protocol) ||
@@ -33,15 +34,6 @@ export function projectLicenses(sourceUrl: string, planar = false): Plugin {
                 `Source code: ${sourceUrl}`,
                 "Bundled dependencies: dependencies.txt",
             ];
-            if (planar) {
-                sections.push(
-                    "Planar (https://github.com/pixelate-it/planar)",
-                    readFileSync(
-                        resolve(import.meta.dirname, "../planar/LICENSE"),
-                        "utf8",
-                    ).trim(),
-                );
-            }
 
             for (const [name, path] of Object.entries(notices)) {
                 const file = resolve(import.meta.dirname, "..", path);

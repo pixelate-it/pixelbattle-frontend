@@ -11,11 +11,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        renderer: [pixi, planar]
     env:
-      VITE_RENDERER: ${{ matrix.renderer }}
       NODE_VERSION: "26"
     steps:
       - uses: actions/checkout@v7
@@ -44,6 +40,7 @@ jobs:
       - name: Check distribution notices
         run: |
           grep -Fq 'Mozilla Public License Version 2.0' dist/licenses.txt
+          grep -Fq 'Planar (https://github.com/pixelate-it/planar)' dist/licenses.txt
           grep -Fq 'Pixelate It!' dist/licenses.txt
           grep -Fq 'Buf Technologies' dist/licenses.txt
           grep -Fq 'Copyright 2008 Google Inc.' dist/licenses.txt

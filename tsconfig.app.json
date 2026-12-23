@@ -10,7 +10,6 @@
             "react": ["./node_modules/preact/compat/"],
             "react-dom": ["./node_modules/preact/compat/"],
 
-            "@place-renderer": ["./src/components/Place/planar/PlaceApp.ts"],
             "@pixelate-it/planar": ["./planar/src/index.ts"],
             "@proto": ["./src/proto"],
             "@shared": ["./shared"],
@@ -28,9 +27,7 @@
             "@stores": ["./src/stores"],
             "@stores/*": ["./src/stores/*"],
             "@utils": ["./src/utils/index"],
-            "@utils/*": ["./src/utils/*"],
-
-            "@place-internal": ["./src/components/Place/internal"]
+            "@utils/*": ["./src/utils/*"]
         },
 
         /* Bundler mode */

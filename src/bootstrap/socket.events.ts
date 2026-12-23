@@ -368,19 +368,9 @@ bus.on("socket:user", (state) => {
         };
     });
 });
-// Incoming pixels can arrive in bursts (e.g. a moderator fill replayed
-// pixel-by-pixel, or a busy canvas region), each of which would otherwise
-// trigger its own full-texture upload. Write them into the shared pixel
-// buffer via setRgbPending() and coalesce the repaint into a
-// single flush per animation frame - rAF (rather than a fixed-interval
-// throttle) keeps this aligned to actual paint timing and is automatically
-// throttled by the browser when the tab is backgrounded.
-//
-// The image to flush is re-read from the store when the rAF actually fires
-// rather than captured at schedule time - usePlaceStore's image can be
-// swapped out from under a pending flush (see place.ts's "place:reload"),
-// and flushing a stale reference would strand the new image's pending
-// pixels undrawn until another one happened to arrive.
+
+// Board edits reach the shared bytes immediately. Flush the last row before
+// drawing, reading the current image in case a resize replaced the buffer.
 function flushPixels() {
     usePlaceStore.getState().image?.flushPending();
 }
@@ -467,8 +457,7 @@ function drawBatch({ pixels }: Events["socket:batch"]) {
 
     const { image, corner } = target;
 
-    /* Same pending-buffer path as a single pixel, so a rollback of thousands
-     * costs one putImageData and one texture upload rather than one each. */
+    // Group adjacent writes before Planar merges rows into rectangles.
     for (const { x, y, color } of pixels) {
         image.setRgbPending(x - corner.x, y - corner.y, color);
     }

@@ -24,16 +24,6 @@ import { join } from "path";
  * on a new one is real and will not announce itself the way a type error
  * does. This is the guard for exactly that: it does not require anyone to
  * remember the incident, only to run the test suite.
- *
- * One thing this deliberately does NOT catch: `stores/place.ts` needs
- * `@place-internal` (`PlaceContainer`), whose own component tree imports the
- * `@stores` barrel freely and correctly - that is a real, wider path back
- * into the cycle that no directory-scoped rule like this one can see. It is
- * closed today by `AppWebSocket.onOpen`'s dynamic `import("@stores/place")`
- * rather than by anything this test enforces. If a *third* domain ever ends
- * up on both sides of this the way `components/Place/internal` did, this
- * test will pass while the app still crashes in dev - checked by actually
- * running `yarn dev` fresh, not by this file alone.
  */
 
 const SRC = join(import.meta.dirname);

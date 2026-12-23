@@ -1,30 +1,8 @@
 import { Point } from "@classes/Point";
-import { DirtyTexels } from "./DirtyTexels";
 import { AppColor } from "./AppColor";
 
-/**
- * The canvas' pixels, as a plain RGBA buffer.
- *
- * The buffer is the source of truth, and it is the very array Pixi uploads from
- * (see `PlaceView`, which wraps it in a `BufferImageSource`) - so a write here
- * lands in the texture's resource directly and there is no publish step in
- * between. What used to sit in between was a 2D canvas: every write was copied
- * into it with `putImageData`, and every repaint made the browser snapshot that
- * canvas on the way to the GPU.
- *
- * A canvas is still built for the consumers that need a drawable source rather
- * than bytes - snapshot export, overlay sprites - but lazily, off the hot path,
- * and refreshed only when something has actually changed since they last looked
- * (see the `canvas` getter).
- *
- * Alpha is **not** premultiplied, which is the convention `ImageData` uses and
- * what the texture source has to be told (`alphaMode: "no-premultiply-alpha"`).
- * Nothing would premultiply it on the way to the GPU either: WebGL ignores
- * `UNPACK_PREMULTIPLY_ALPHA` for an `ArrayBufferView` upload, unlike a canvas
- * one. That is correct for the place canvas, which is opaque - a translucent
- * image (a stencil) must keep going through the canvas path instead.
- */
-export class AppImage extends EventTarget {
+/** Straight-alpha RGBA shared with Planar. Exports use a lazy canvas copy. */
+export class AppImage {
     public readonly size: Point;
 
     /**
@@ -35,19 +13,9 @@ export class AppImage extends EventTarget {
      */
     public readonly buffer: Uint8ClampedArray;
 
-    /**
-     * The same memory as `buffer`, viewed as a plain `Uint8Array`.
-     *
-     * This is what goes to the GPU. WebGL 2 accepts a `Uint8ClampedArray` for
-     * an `UNSIGNED_BYTE` upload, but WebGL 1 does not and Pixi falls back to
-     * it - so the view is not a formality. Aliasing the same `ArrayBuffer`
-     * costs nothing and keeps the two from ever drifting apart.
-     */
+    /** A zero-copy view for WebGL uploads. */
     public readonly bytes: Uint8Array;
 
-    private readonly dirty: DirtyTexels;
-
-    /** A rectangle-aware renderer can batch writes before rows are combined. */
     private region?: (
         x: number,
         y: number,
@@ -104,10 +72,7 @@ export class AppImage extends EventTarget {
         private readonly isAlpha = true,
         public readonly blob?: Blob,
     ) {
-        super();
-
         this.size = new Point(image.width, image.height);
-        this.dirty = new DirtyTexels(image.width, image.width * image.height);
         this.buffer = AppImage.decode(image, this.size, isAlpha);
         this.bytes = new Uint8Array(
             this.buffer.buffer,
@@ -141,15 +106,7 @@ export class AppImage extends EventTarget {
         return ctx.getImageData(0, 0, size.x, size.y).data;
     }
 
-    /**
-     * A 2D canvas holding the same pixels, built on first use and rewritten
-     * only when something has been drawn since it was last read.
-     *
-     * The renderer never comes through here - it reads `bytes`. This is for
-     * snapshot export and for the overlay sprites, neither of which runs per
-     * frame, and an overlay never changes after it is loaded so its canvas is
-     * written exactly once.
-     */
+    /** Materialize the canvas lazily for export. */
     public get canvas(): HTMLCanvasElement {
         if (!this.exportCanvas) {
             this.exportCanvas = document.createElement("canvas");
@@ -204,21 +161,28 @@ export class AppImage extends EventTarget {
     }
 
     public update(image: HTMLImageElement): AppImage {
-        /* Copied into the existing array rather than swapped for a new one:
-         * `bytes` aliases it and the texture source holds the same reference,
-         * so a reassignment here would leave the GPU uploading from the buffer
-         * nothing writes to any more. */
+        // Keep the buffer shared with the current surface.
         this.buffer.set(AppImage.decode(image, this.size, this.isAlpha));
 
         const journal = this.journal;
         this.journal = null;
-        if (journal) for (const write of journal) write();
 
+        // The full upload includes pending rows and all edits replayed below.
         this.row = -1;
-        this.region?.(0, 0, this.size.x, this.size.y);
-        this.dirty.all();
         this.exportStale = true;
-        this.commit();
+
+        if (journal?.length) {
+            const region = this.region;
+            this.region = undefined;
+
+            try {
+                for (const write of journal) write();
+            } finally {
+                this.region = region;
+            }
+        }
+
+        this.region?.(0, 0, this.size.x, this.size.y);
 
         return this;
     }
@@ -258,11 +222,7 @@ export class AppImage extends EventTarget {
         return this.fromBlob(blob, isAlpha);
     }
 
-    // The canvas this backs is always rendered with Pixi's "nearest"
-    // scaleMode (correct for real placed pixels), which makes text drawn
-    // onto it look blocky once zoomed - so instead of text, this draws a
-    // 160x80 pixel-art warning icon, which is designed to read correctly
-    // under blocky nearest-neighbor scaling.
+    // Pixel art stays legible when magnified with nearest-neighbor sampling.
     public static async placeholder(size: Point) {
         const canvas = document.createElement("canvas");
         canvas.width = size.x;
@@ -321,15 +281,6 @@ export class AppImage extends EventTarget {
         }
     }
 
-    /** Listeners consume the borrowed ranges synchronously, before reuse. */
-    private commit(): void {
-        if (!this.dirty.changed) return;
-
-        this.flushRow();
-        this.dispatchEvent(new CustomEvent("update", { detail: this.dirty }));
-        this.dirty.reset();
-    }
-
     private writePixel(point: Point, color: AppColor): void {
         this.write(point.x, point.y, color.toNumber(), color.alpha * 255);
     }
@@ -361,9 +312,6 @@ export class AppImage extends EventTarget {
             }
 
             this.right = x + 1;
-            if (!this.dirty.changed) this.dirty.all();
-        } else {
-            this.dirty.add(index, index + 1);
         }
 
         this.exportStale = true;
@@ -383,9 +331,7 @@ export class AppImage extends EventTarget {
     public setPixel(point: Point, color: AppColor): void {
         this.writePixel(point, color);
         this.recordPixel(point, color);
-        // Announces anything written via setPixelPending() and not yet flushed
-        // along with it - they share the same dirty ranges.
-        this.commit();
+        this.flushRow();
     }
 
     // Writes into the shared buffer without announcing a repaint - use this
@@ -405,7 +351,7 @@ export class AppImage extends EventTarget {
     }
 
     public flushPending(): void {
-        this.commit();
+        this.flushRow();
     }
 
     public fillRect(start: Point, end: Point, color: AppColor): void {
@@ -427,9 +373,7 @@ export class AppImage extends EventTarget {
             this.record(() => this.writeRect(from, to, color));
         }
 
-        // One announcement for the whole region instead of routing through
-        // setPixel per cell, which would re-upload the texture once per pixel.
-        this.commit();
+        this.flushRow();
     }
 
     private writeRect(start: Point, end: Point, color: AppColor): void {
@@ -444,16 +388,10 @@ export class AppImage extends EventTarget {
 
         if (minX > maxX || minY > maxY) return;
         this.exportStale = true;
-        if (this.region) {
-            this.region(minX, minY, maxX - minX + 1, maxY - minY + 1);
-            this.dirty.all();
-        }
-
         for (let y = minY; y <= maxY; y++) {
             const row = y * this.size.x;
-            if (!this.region) this.dirty.add(row + minX, row + maxX + 1);
             for (let x = minX; x <= maxX; x++) {
-                const index = (x + y * this.size.x) * 4;
+                const index = (row + x) * 4;
 
                 data[index] = r;
                 data[index + 1] = g;
@@ -461,5 +399,7 @@ export class AppImage extends EventTarget {
                 data[index + 3] = a;
             }
         }
+
+        this.region?.(minX, minY, maxX - minX + 1, maxY - minY + 1);
     }
 }

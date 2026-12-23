@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { Point } from "pixi.js";
+import { Point } from "@classes/Point";
 import type { AppImage } from "@classes";
 import type { GameInfo, ProfileInfo } from "@interfaces";
 import { GameStatus, UserRole } from "@interfaces";

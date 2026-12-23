@@ -39,7 +39,7 @@ This repository is the **frontend**: a [Preact](https://preactjs.com) single-pag
 |              |                                                                                                                                            |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | **UI**       | [Preact](https://preactjs.com) (React-shaped JSX via `preact/compat`) + [preact-iso](https://github.com/preactjs/preact-iso) for routing   |
-| **Canvas**   | [Planar](https://github.com/pixelate-it/planar) or [Pixi.js](https://pixijs.com) with pixi-viewport, selected at build time |
+| **Canvas**   | [Planar](https://github.com/pixelate-it/planar) (WebGL 2) |
 | **Realtime** | Raw WebSocket, [protobuf](https://github.com/bufbuild/protobuf-es)-encoded messages, proof-of-work handshake solved in a Web Worker        |
 | **State**    | [Zustand](https://github.com/pmndrs/zustand), one store per concern                                                                        |
 | **Build**    | [Vite](https://vitejs.dev), `lightningcss` for CSS Modules                                                                                 |
@@ -58,13 +58,9 @@ Initialize the pinned source with `git submodule update --init -- proto shared i
 Vite and TypeScript resolve `@pixelate-it/planar` directly from that checkout.
 No separate package installation or library build is required.
 
-1. Run `VITE_RENDERER=planar pnpm dev` for WebGL 2 or `VITE_RENDERER=pixi pnpm dev` for the default renderer.
-2. Restart Vite to change engines. Production builds use the same switch with `pnpm build`.
-3. Check `dist/renderer.json` for the actual renderer and list of JavaScript assets.
-
-Each build includes one engine. The Planar build requires WebGL 2. Pixi remains
-available for A/B testing and devices outside that target. See the
-[benchmark and local PNG demo](./benchmark/README.md) for standalone testing.
+Run `pnpm dev` for local development or `pnpm build` for production. The canvas
+requires WebGL 2. See the [benchmark and local PNG demo](./benchmark/README.md)
+to test the renderer without a backend.
 
 Planar draws only when the scene changes. After 15 seconds without input,
 it groups live updates into at most 10 frames per second. A visible window

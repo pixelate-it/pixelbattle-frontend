@@ -17,7 +17,7 @@ import { round } from "es-toolkit";
  *
  * Negative values are legal: anything in space an expansion added on the left
  * or top sits before the origin. `zoom` is the viewport scale. Kept pure so
- * both the reader and the writer can be unit-tested without a Pixi viewport.
+ * both the reader and the writer can be unit-tested without creating a camera.
  */
 export interface ViewParams {
     x: number;

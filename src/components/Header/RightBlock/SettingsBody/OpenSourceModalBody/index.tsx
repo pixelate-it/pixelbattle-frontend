@@ -68,27 +68,12 @@ export const DEPENDENCIES = [
         license: "MIT",
         url: "https://github.com/kaimallea/isMobile",
     },
-    ...(import.meta.env.VITE_RENDERER === "planar"
-        ? ([
-              {
-                  name: "@pixelate-it/planar",
-                  npm: false,
-                  license: "MPL-2.0",
-                  url: "https://github.com/pixelate-it/planar",
-              },
-          ] as const)
-        : ([
-              {
-                  name: "pixi.js",
-                  license: "MIT",
-                  url: "https://github.com/pixijs/pixijs",
-              },
-              {
-                  name: "pixi-viewport",
-                  license: "MIT",
-                  url: "https://github.com/davidfig/pixi-viewport",
-              },
-          ] as const)),
+    {
+        name: "@pixelate-it/planar",
+        npm: false,
+        license: "MPL-2.0",
+        url: "https://github.com/pixelate-it/planar",
+    },
     {
         name: "zustand",
         license: "MIT",

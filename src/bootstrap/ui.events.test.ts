@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { Point } from "pixi.js";
+import { Point } from "@classes/Point";
 import { useNotificationsStore } from "@stores";
 import { bus } from "@utils/events";
 import { config } from "@config";
@@ -71,7 +71,9 @@ describe("ui:notify", () => {
         const [notification] = useNotificationsStore.getState().notifications;
 
         expect(notification.vars).toEqual({ duration: "5 минут" });
-        expect(notification.action?.label).toBe("notifications.reload_the_page");
+        expect(notification.action?.label).toBe(
+            "notifications.reload_the_page",
+        );
         expect(notification.action?.onClick).toBe(onClick);
     });
 

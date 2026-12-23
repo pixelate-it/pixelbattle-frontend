@@ -23,12 +23,7 @@ export const OVERLAY_STORE_VERSION = 2;
 
 export interface StoredOverlay {
     imageName: string;
-    /**
-     * The stencil's top-left corner, as a pixel coordinate, from
-     * `OVERLAY_STORE_VERSION` 2 on. The pixi sprite converts it to a render
-     * position on the way out and back on drop; nothing in between should hold
-     * the render value.
-     */
+    /** Canonical top-left pixel since OVERLAY_STORE_VERSION 2. */
     position: Point;
     opacity: number;
     blob: Blob;
@@ -226,11 +221,7 @@ export const useOverlayStore = create<OverlayState>()(
                 );
                 set({ overlays: [...state.overlays] });
             },
-            /* Guarded because `current` is -1 whenever there is no stencil, and
-             * the buttons that call this outlive the overlay they belong to by
-             * a frame or two - reading position off `undefined` threw out of a
-             * pointer handler, which leaves the drag mode half-entered and the
-             * canvas holding a paused viewport plugin. */
+            // A button event can arrive just after its stencil was removed.
             toggleDraggingMode: () => {
                 const state = get();
                 const currentOverlay = state.overlays[state.current];

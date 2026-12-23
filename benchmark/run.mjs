@@ -25,14 +25,7 @@ if (
     );
 }
 
-if (process.env.VITE_RENDERER && process.env.VITE_RENDERER !== renderer) {
-    throw Error(
-        "Renderer mismatch. Rebuild the app for " + process.env.VITE_RENDERER,
-    );
-}
-
-// Pin the benchmark fixture to the renderer actually present in the measured JS.
-process.env.VITE_RENDERER = renderer;
+if (renderer !== "planar") throw Error("Rebuild the frontend with Planar.");
 
 const sizes = { raw: 0, gzip: 0, brotli: 0 };
 for (const name of files) {

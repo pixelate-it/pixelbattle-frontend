@@ -28,8 +28,6 @@ vi.mock("@classes/AppImage", async (importOriginal) => ({
     },
 }));
 
-vi.mock("@place-internal", () => ({ PlaceContainer: class {} }));
-
 const { usePlaceStore } = await import("./place");
 
 const frame = { width: 10, height: 10 } as HTMLImageElement;
@@ -99,9 +97,7 @@ describe("fetchImage", () => {
             .mockResolvedValueOnce(taken(1_500))
             .mockResolvedValueOnce(taken(2_000));
 
-        const shown = usePlaceStore
-            .getState()
-            .fetchImage({ notBefore: 2_000 });
+        const shown = usePlaceStore.getState().fetchImage({ notBefore: 2_000 });
         await vi.runAllTimersAsync();
 
         expect(await shown).toBe(true);

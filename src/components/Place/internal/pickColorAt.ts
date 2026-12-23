@@ -16,8 +16,7 @@ export function pickColorAt(placePoint: Point): AppColor {
      * only coincide while the canvas' corner sits at (0, 0). Off that corner
      * (any season expanded left or up) comparing them directly either misses
      * a stencil that is visibly under the cursor or samples it offset by
-     * exactly the corner - see PlaceOverlay/index.ts, which converts the same
-     * field the same way to draw the stencil in the first place. */
+     * exactly the corner. Stencils.draw uses the same conversion. */
     const corner = displayedCorner();
 
     const getColorFromOverlay = (current: number) => {
@@ -34,11 +33,11 @@ export function pickColorAt(placePoint: Point): AppColor {
 
         const overlayPoint = new Point(
             placePoint.x - pos.x,
-            placePoint.y - pos.y
+            placePoint.y - pos.y,
         );
         const color = overlay.getPixel(
             overlayPoint,
-            image.getPixel(placePoint)
+            image.getPixel(placePoint),
         );
         if (img.getPixel(overlayPoint).alpha > 0) return color;
         return undefined;
