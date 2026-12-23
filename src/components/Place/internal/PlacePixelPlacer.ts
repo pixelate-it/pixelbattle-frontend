@@ -1,4 +1,4 @@
-import { Point } from "pixi.js";
+import { Point } from "@classes/Point";
 import { appWebSocket } from "@classes";
 import {
     activeColor,
@@ -21,7 +21,10 @@ export type Reason =
     | "NoConnection"
     | "TimeTravel";
 
-export function placePixel(view: PlaceView, point: Point): Reason | undefined {
+export function placePixel(
+    view: Pick<PlaceView, "setSquare" | "revertSquare">,
+    point: Point,
+): Reason | undefined {
     const cooldownStore = useCooldownStore.getState();
     const profileStore = useProfileStore.getState();
     const infoStore = useInfoStore.getState();

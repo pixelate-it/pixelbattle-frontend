@@ -1,8 +1,12 @@
 import { debounce } from "es-toolkit";
-import { Point } from "pixi.js";
+import { Point } from "@classes/Point";
 import { useCoordinatesStore } from "@stores";
 import { config } from "@config";
-import type { PlacePointer } from "./PlacePointer";
+
+interface PixelCursor {
+    hover(point: Point): void;
+    out(): void;
+}
 
 export class PixelInfoTracker {
     private lastPoint = new Point(-1, -1);
@@ -16,7 +20,7 @@ export class PixelInfoTracker {
         useCoordinatesStore.getState().fetchInfo();
     }, config.time.pixelInfo);
 
-    constructor(private pointer: PlacePointer) {}
+    constructor(private pointer: PixelCursor) {}
 
     public onHover(point: Point) {
         this.pointer.hover(point);
@@ -49,7 +53,7 @@ export class PixelInfoTracker {
          * just cleared never comes back, because `lastPoint` still names that
          * pixel and the equality check above short-circuits before the
          * fetch that would repopulate it. */
-        this.lastPoint.set(-1,-1);
+        this.lastPoint.set(-1, -1);
     }
 
     /* A hover just before teardown leaves a pending fetch that would land on a

@@ -1,4 +1,4 @@
-import { Point } from "pixi.js";
+import { Point } from "@classes/Point";
 import type { AppColor } from "@classes";
 import {
     OverlayViewMode,

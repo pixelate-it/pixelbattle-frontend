@@ -24,8 +24,10 @@
     "dependencies": {
         "@bufbuild/protobuf": "^2.17.0",
         "@fontsource/montserrat": "^5.3.1",
+        "colord": "2.14.1",
         "es-toolkit": "^1.53.2",
         "idb-keyval": "^6.3.0",
+        "ismobilejs": "1.1.1",
         "mitt": "^3.0.1",
         "pixi-viewport": "^6.0.3",
         "pixi.js": "^8.23.0",

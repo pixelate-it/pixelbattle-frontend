@@ -1,3 +1,4 @@
+import type { Point as Position } from "@classes/Point";
 import { useSnapshotStore, usePlaceStore, type SnapshotState } from "@stores";
 import { Viewport } from "pixi-viewport";
 import {
@@ -210,9 +211,9 @@ export class Snapshot extends Sprite {
 
     private moveFirstCapture(
         ev: FederatedPointerEvent,
-        position: Point,
+        position: Position,
         size: Size,
-    ): [Point, Size] {
+    ): [Position, Size] {
         const parentPos = ev.getLocalPosition(this.parent!);
 
         /* Both corners are rounded to a pixel *before* the rectangle between

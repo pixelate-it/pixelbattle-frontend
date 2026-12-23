@@ -1,9 +1,11 @@
-import { isMobile } from "pixi.js";
+import detectMobile from "ismobilejs";
 import { useEffect, useRef } from "preact/hooks";
 import { Icon } from "@components";
 import { useModalStore } from "@stores";
 import { useTranslation } from "@hooks";
 import styles from "./index.module.css";
+
+const isMobile = detectMobile(navigator);
 
 /**
  * Everything Tab can land on, in document order.

@@ -14,12 +14,18 @@ importers:
       '@fontsource/montserrat':
         specifier: ^5.3.1
         version: 5.3.1
+      colord:
+        specifier: 2.14.1
+        version: 2.14.1
       es-toolkit:
         specifier: ^1.53.2
         version: 1.53.2
       idb-keyval:
         specifier: ^6.3.0
         version: 6.3.0
+      ismobilejs:
+        specifier: 1.1.1
+        version: 1.1.1
       mitt:
         specifier: ^3.0.1
         version: 3.0.1

@@ -69,7 +69,12 @@ export class PlaceContainer extends Container {
 
     public advance(deltaTime: number) {
         this.grid.sync();
-        return this.pointer.advance(deltaTime);
+        const moving = this.pointer.advance(deltaTime);
+
+        // Corner handles pulse only while the selection is editable.
+        return (
+            moving || useSnapshotStore.getState().currentStep === "capturing"
+        );
     }
 
     public refreshDensity() {
@@ -111,7 +116,7 @@ export class PlaceContainer extends Container {
         this.grid = new PlaceGrid(viewport);
         this.notice = new PlaceNotice(viewport);
         this.longPressPicker = new PlaceLongPress(viewport, this, (point) =>
-            applyColorPick(this.pointer, pickColorAt(point)),
+            applyColorPick(pickColorAt(point)),
         );
         this.pixelInfoTracker = new PixelInfoTracker(this.pointer);
         this.setup();
@@ -150,7 +155,7 @@ export class PlaceContainer extends Container {
             }
 
             if (picker.isEnabled.color) {
-                applyColorPick(this.pointer, color);
+                applyColorPick(color);
                 return;
             }
             this.onWillPlace(placePoint);
@@ -158,7 +163,7 @@ export class PlaceContainer extends Container {
         }
 
         if (ev.button === 2) {
-            applyColorPick(this.pointer, color);
+            applyColorPick(color);
         }
     }
 
@@ -206,7 +211,7 @@ export class PlaceContainer extends Container {
             void copyPixelLink(position, displayedCorner());
         }
         if (key === KeyEventType.COLOR_PICK) {
-            applyColorPick(this.pointer, pickColorAt(position));
+            applyColorPick(pickColorAt(position));
         }
         if (key === KeyEventType.PROFILE_PICK) {
             openProfilePicker(position);

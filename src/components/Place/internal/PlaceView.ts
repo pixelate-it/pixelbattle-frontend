@@ -1,3 +1,4 @@
+import { Point } from "@classes/Point";
 import { requestPlaceFrame } from "@utils/placeFrame";
 import { AppColor, type AppImage } from "@classes";
 import type { DirtyTexels } from "@classes/DirtyTexels";
@@ -5,7 +6,6 @@ import { usePlaceStore } from "@stores";
 import { bus } from "@utils/events";
 import type { RefObject } from "preact";
 import {
-    Point,
     Sprite,
     FederatedPointerEvent,
     Texture,

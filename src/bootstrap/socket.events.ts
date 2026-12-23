@@ -14,7 +14,7 @@ import {
 import { AppColor } from "@classes";
 import { GameStatus, type CanvasSize } from "@interfaces";
 import { canvasCorner } from "@utils";
-import { Point } from "pixi.js";
+import { Point } from "@classes/Point";
 import { delay } from "es-toolkit";
 
 bus.on("socket:status", (status) => useWebsocketStore.setState({ status }));

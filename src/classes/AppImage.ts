@@ -1,4 +1,4 @@
-import { Point } from "pixi.js";
+import { Point } from "@classes/Point";
 import { DirtyTexels } from "./DirtyTexels";
 import { AppColor } from "./AppColor";
 

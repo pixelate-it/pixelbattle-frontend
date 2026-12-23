@@ -247,7 +247,7 @@ export class PlaceApp {
             width: rect.width,
             height: rect.height,
             resolution: window.devicePixelRatio,
-            backgroundColor: config.defaults.colors.background,
+            backgroundColor: config.defaults.colors.background.toNumber(),
             preference: "webgl",
             autoDensity: false,
             // Deliberately off. Pixi draws a sprite as two triangles, and on

@@ -1,9 +1,9 @@
-import { Point } from "pixi.js";
+import { Point } from "@classes/Point";
 import { create } from "zustand";
 import { delay } from "es-toolkit";
 import { AppFetch } from "@classes/AppFetch";
 import { AppImage } from "@classes/AppImage";
-import { PlaceContainer } from "@place-internal";
+import type { PlaceContainer } from "@place-internal";
 import { bus } from "@utils/events";
 import { dedupeInflight } from "@utils";
 import { config } from "@config";

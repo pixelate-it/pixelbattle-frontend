@@ -1,4 +1,4 @@
-import { Point } from "pixi.js";
+import { Point } from "@classes/Point";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { createStore, get, set, del } from "idb-keyval";

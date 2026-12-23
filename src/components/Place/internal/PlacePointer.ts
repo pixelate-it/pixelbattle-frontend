@@ -59,8 +59,8 @@ export class PlacePointer extends Container {
             this.background.tint !== color.toNumber() ||
             this.border.tint === this.background.tint
         ) {
-            this.background.tint = color;
-            this.border.tint = color.getReadableColor();
+            this.background.tint = color.toNumber();
+            this.border.tint = color.getReadableColor().toNumber();
         }
         const dx = this.targetPosition.x - this.x;
         const dy = this.targetPosition.y - this.y;
@@ -119,7 +119,7 @@ export class PlacePointer extends Container {
         this.addChild(this.border, this.background);
     }
 
-    public hover(point: Point) {
+    public hover(point: { x: number; y: number }) {
         const { cursorMode } = useSettingsStore.getState();
         /* Whether this is the pointer arriving on the canvas rather than
          * moving across it - see the snap below. */
