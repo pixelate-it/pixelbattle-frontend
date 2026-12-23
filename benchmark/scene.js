@@ -388,10 +388,18 @@ export async function run() {
         result.restored = true;
     }
     if (camera) {
-        const { checkPlanar } = await import("./planar-checks.js");
+        const { checkPlanar, checkObserver } =
+            await import("./planar-checks.js");
 
         await checkPlanar(app, canvas, small, overlay, check);
         result.tools = true;
+
+        if (size === 1024) {
+            frameView(64.5, 64.5, 5.5);
+            result.observer = await checkObserver(renderer, small, (color) => {
+                bus.emit("socket:pixel", { x: 64, y: 64, color });
+            });
+        }
     }
 
     app.destroy();

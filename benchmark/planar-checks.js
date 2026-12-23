@@ -106,3 +106,61 @@ export async function checkPlanar(app, canvas, image, stencil, check) {
     pinch();
     if (camera.zoom <= zoom) throw Error("Pinch did not zoom");
 }
+
+// Exercise the real inactivity deadline once, outside the comparative timings.
+// Headless Chromium has one window, so dispatch blur/focus explicitly.
+export async function checkObserver(renderer, image, send) {
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const render = renderer.render;
+    let frames = 0;
+
+    renderer.render = (time) => {
+        frames++;
+        render(time);
+    };
+
+    const pixel = new Point(64, 64);
+    async function stream(limit) {
+        frames = 0;
+        let edits = 0;
+        const start = performance.now();
+
+        const timer = setInterval(() => send(++edits), 8);
+        await wait(2000);
+        clearInterval(timer);
+
+        const ms = performance.now() - start;
+        const fps = (frames * 1000) / ms;
+
+        if (image.getPixel(pixel).toNumber() !== edits) {
+            throw Error("The CPU image fell behind socket traffic");
+        }
+
+        if (fps > limit + 0.5 || fps < limit * 0.7) {
+            throw Error("Unexpected observer rate " + fps);
+        }
+
+        return { frames, ms, edits, fps };
+    }
+
+    try {
+        window.dispatchEvent(new Event("focus"));
+        await wait(15_100);
+
+        const idle = await stream(10);
+        window.dispatchEvent(new Event("blur"));
+        const unfocused = await stream(5);
+
+        const before = frames;
+        window.dispatchEvent(new Event("focus"));
+        send(0xff0022);
+        await new Promise(requestAnimationFrame);
+
+        if (frames === before)
+            throw Error("Delayed frame did not wake on focus");
+
+        return { idle, unfocused };
+    } finally {
+        renderer.render = render;
+    }
+}
