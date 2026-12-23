@@ -79,75 +79,86 @@ configuration. These runs do not isolate the effect of DPR alone.
 
 The [original](results/pixi-original.json) uses frontend `4d7eb8d` (application
 code from `01218f4`). The [optimized Pixi](results/pixi-optimized.json) uses
-`593ae4c`. [Planar](results/planar.json) uses frontend `733199e` and engine
-`d105fd1`. The timing harness and distribution metadata are shared. Results
+`593ae4c`. [Planar](results/planar.json) uses frontend `db63c19` and engine
+`f5b5cbc`. The timing harness and distribution metadata are shared. Results
 are from one run per configuration on NixOS, headless Chromium 159, Radeon
 RX 570 via ANGLE Vulkan and RADV. This is hardware WebGL. It does not cover
 physical mobile devices, WebKit, live traffic or server latency.
 
 | Production JS bytes | Original Pixi | Optimized Pixi | Planar |
 | ------------------- | ------------: | -------------: | -----: |
-| raw                 |       1082444 |        1086738 | 459331 |
-| gzip                |        326176 |         327861 | 149959 |
-| brotli              |        281981 |         283274 | 129298 |
+| raw                 |       1082444 |        1086738 | 460336 |
+| gzip                |        326176 |         327861 | 150297 |
+| brotli              |        281981 |         283274 | 129645 |
 
 | 1024², DPR 1                    |         Original Pixi |        Optimized Pixi |                Planar |
 | ------------------------------- | --------------------: | --------------------: | --------------------: |
-| Initialization ms               |                  69.4 |                  69.5 |                  21.6 |
+| Initialization ms               |                  74.4 |                    68 |                  22.9 |
 | idle frames / second            |                    60 |                     0 |                     0 |
-| idle retained JS heap MiB       |                  8.33 |                  8.17 |                  6.12 |
+| idle retained JS heap MiB       |                  8.33 |                  8.17 |                  6.13 |
 | layersIdle frames / second      |                    60 |                     0 |                     0 |
-| layersIdle retained JS heap MiB |                 10.66 |                  9.49 |                  6.54 |
+| layersIdle retained JS heap MiB |                 10.65 |                  9.49 |                  6.56 |
 | sparse uploads / bytes          |        90 / 377487360 |             180 / 720 |             180 / 720 |
 | batch uploads / bytes           |        90 / 377487360 |        180 / 23247360 |          90 / 1474560 |
-| Batch input ms                  |         [1, 1.3, 3.9] |       [0.1, 0.2, 1.4] |       [0.1, 0.2, 1.9] |
+| Batch input ms                  |       [0.9, 1.5, 3.8] |       [0.1, 0.2, 1.8] |         [0.1, 0.2, 2] |
 | motion draws / frames           |              184 / 92 |              180 / 90 |              270 / 90 |
-| motion cpu ms                   |       [0.1, 0.2, 0.7] |       [0.1, 0.2, 0.7] |       [0.1, 0.2, 1.2] |
-| motion gpu ms                   | [0.048, 0.096, 0.098] | [0.048, 0.097, 0.577] | [0.041, 0.084, 0.954] |
-| motion interval ms              |    [16.7, 16.8, 16.8] |    [16.7, 16.7, 16.8] |    [16.7, 16.8, 16.8] |
+| motion cpu ms                   |       [0.1, 0.2, 0.6] |       [0.1, 0.3, 0.9] |       [0.1, 0.2, 1.3] |
+| motion gpu ms                   |  [0.049, 0.05, 0.098] |  [0.049, 0.05, 0.575] | [0.041, 0.082, 1.017] |
+| motion interval ms              |    [16.7, 16.7, 16.8] |    [16.7, 16.8, 16.8] |    [16.7, 16.7, 16.8] |
 | layers draws / frames           |              368 / 92 |              360 / 90 |              440 / 88 |
-| layers cpu ms                   |       [0.1, 0.2, 0.8] |       [0.1, 0.2, 0.2] |       [0.1, 0.1, 0.2] |
-| layers gpu ms                   | [0.126, 0.129, 0.268] |  [0.12, 0.125, 0.245] | [0.091, 0.096, 0.258] |
-| layers interval ms              |    [16.7, 16.7, 16.8] |    [16.7, 16.7, 16.8] |    [16.7, 16.8, 16.8] |
+| layers cpu ms                   |       [0.1, 0.2, 0.7] |       [0.1, 0.2, 0.3] |       [0.1, 0.2, 0.2] |
+| layers gpu ms                   | [0.126, 0.129, 0.291] | [0.121, 0.125, 0.244] | [0.091, 0.097, 0.184] |
+| layers interval ms              |    [16.7, 16.7, 16.8] |    [16.7, 16.7, 16.8] |    [16.7, 16.7, 16.8] |
 
 | 2048², DPR 2                    |         Original Pixi |        Optimized Pixi |                Planar |
 | ------------------------------- | --------------------: | --------------------: | --------------------: |
-| Initialization ms               |                  78.4 |                  79.8 |                    35 |
+| Initialization ms               |                  79.6 |                  80.4 |                  36.6 |
 | idle frames / second            |                    60 |                     0 |                     0 |
 | idle retained JS heap MiB       |                 20.33 |                 20.14 |                 18.12 |
 | layersIdle frames / second      |                    60 |                     0 |                     0 |
-| layersIdle retained JS heap MiB |                 23.79 |                 21.49 |                 18.54 |
+| layersIdle retained JS heap MiB |                 23.78 |                 21.49 |                 18.55 |
 | sparse uploads / bytes          |       90 / 1509949440 |             180 / 720 |             180 / 720 |
 | batch uploads / bytes           |       90 / 1509949440 |        180 / 46471680 |          90 / 1474560 |
-| Batch input ms                  |         [1, 1.6, 3.9] |       [0.1, 0.2, 1.4] |       [0.1, 0.2, 1.3] |
+| Batch input ms                  |       [1.1, 1.7, 3.9] |       [0.2, 0.3, 1.4] |       [0.1, 0.2, 1.3] |
 | motion draws / frames           |              184 / 92 |              180 / 90 |              270 / 90 |
-| motion cpu ms                   |       [0.1, 0.2, 0.5] |       [0.1, 0.2, 0.7] |         [0, 0.1, 1.1] |
-| motion gpu ms                   | [0.126, 0.127, 0.129] | [0.124, 0.127, 0.745] | [0.116, 0.118, 0.962] |
-| motion interval ms              |    [16.7, 16.7, 16.8] |    [16.7, 16.8, 16.8] |    [16.7, 16.7, 16.8] |
+| motion cpu ms                   |       [0.1, 0.3, 0.7] |       [0.1, 0.3, 0.8] |       [0.1, 0.2, 1.1] |
+| motion gpu ms                   | [0.068, 0.127, 0.128] | [0.079, 0.127, 0.644] | [0.074, 0.118, 1.024] |
+| motion interval ms              |    [16.7, 16.7, 16.8] |    [16.7, 16.7, 16.8] |    [16.7, 16.7, 16.8] |
 | layers draws / frames           |              368 / 92 |              360 / 90 |              440 / 88 |
-| layers cpu ms                   |       [0.1, 0.2, 0.6] |       [0.1, 0.2, 0.3] |       [0.1, 0.1, 0.2] |
-| layers gpu ms                   | [0.265, 0.378, 0.379] | [0.366, 0.376, 0.378] | [0.304, 0.328, 0.329] |
-| layers interval ms              |    [16.7, 16.7, 16.8] |    [16.7, 16.8, 16.8] |    [16.7, 16.8, 16.8] |
+| layers cpu ms                   |       [0.1, 0.2, 0.7] |       [0.1, 0.3, 0.3] |       [0.1, 0.1, 0.2] |
+| layers gpu ms                   | [0.271, 0.384, 0.385] | [0.257, 0.368, 0.374] | [0.292, 0.323, 0.328] |
+| layers interval ms              |    [16.7, 16.8, 16.8] |    [16.7, 16.7, 16.8] |    [16.7, 16.7, 16.8] |
 
 ## Reading the results
 
 Both demand-driven renderers reached zero idle frames and zero RAF callbacks
 after teardown. Both transferred 720 bytes for 180 sparse edits. Planar
-uploaded each dense 64×64 patch in a single call, reducing transfer bytes by
-31.5× on the larger board relative to optimized Pixi. Grouping consecutive
-writes before rectangle merging brought batch input p50 down to 0.1 ms in
-both configurations. The production JS gzip total fell by 54.3% relative
-to optimized Pixi.
+uploaded each dense 64×64 patch in a single call. Optimized Pixi transferred
+31.5 times as many bytes on the larger board. Planar's production JS total
+was 54.2% smaller in gzip than optimized Pixi's.
 
 Planar issued one additional draw per rendered frame in the motion and layer
-tests. Its cursor uses two shape passes. Motion CPU and GPU p99 were higher,
-and the DPR 2 layered GPU median fell between the two Pixi runs. The 60 Hz
+tests. Its cursor uses two shape passes. Motion CPU and GPU p99 were higher.
+At DPR 2, the layered GPU median increased from 0.257 to 0.292 ms compared
+with optimized Pixi, while p99 decreased from 0.374 to 0.328 ms. The 60 Hz
 RAF interval p99 stayed at 16.8 ms throughout. This experiment does not
-establish maximum FPS. The 88 Planar layer frames are render submissions
-over 90 scripted steps. The driver also counts browser callbacks that
-produce no new rendering.
+establish maximum FPS. Planar submitted 88 layer frames over 90 scripted
+steps. The driver also counts callbacks that produce no new rendering.
 
 The first-stage measurements remain available on the pinned next revision.
 This comparison reruns those source revisions with the common layer checks,
 a decoded heatmap PNG and explicit idle heap sampling. Results can move
 between runs with GPU power state, compilation and garbage collection.
+
+## Watching a live board
+
+The Planar run adds a separate check on the 1024² board after the comparative
+timings. Chromium waits 15.1 seconds without input, then receives one edit
+every 8 ms. Each two-second window delivered 250 edits. The renderer drew
+20 frames while focused (10 fps) and 9 after blur (4.5 fps). The CPU image
+held the latest edit in both windows. Focus promoted the next pending paint
+to the next animation frame.
+
+Headless Chromium received synthetic blur and focus events. Hidden-tab
+scheduling and wake-up on input are covered by unit tests. These results do
+not measure power consumption or browser throttling on a second monitor.

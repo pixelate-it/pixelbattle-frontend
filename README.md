@@ -66,6 +66,12 @@ Each build includes one engine. The Planar build requires WebGL 2. Pixi remains
 available for A/B testing and devices outside that target. See the
 [benchmark and local PNG demo](./benchmark/README.md) for standalone testing.
 
+Planar draws only when the scene changes. After 15 seconds without input,
+it groups live updates into at most 10 frames per second. A visible window
+that loses focus drops to at most 5. Input or focus restores normal rendering
+immediately. A hidden tab keeps applying edits to the CPU image and resumes
+drawing when visible. A static board needs no timer.
+
 ## How a pixel gets placed
 
 ```
