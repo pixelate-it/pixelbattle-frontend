@@ -82,7 +82,22 @@ export class DirtyTexels {
         this.count--;
     }
 
+    // A tall brush or fill can occupy dozens of short runs in consecutive
+    // rows. Once the budget is exhausted, submit each such cluster as one
+    // span. Retain gaps of a row or more between unrelated clusters.
+    private compactRows() {
+        let out = 0;
+        for (let i = 1; i < this.count; i++) {
+            if (this.starts[i] - this.ends[out] >= this.width) {
+                this.starts[++out] = this.starts[i];
+            }
+            this.ends[out] = this.ends[i];
+        }
+        this.count = out + 1;
+    }
+
     upload(target: UploadTarget) {
+        if (this.count === MAX_SPANS) this.compactRows();
         const { starts, ends, count, size, width } = this;
         let bytes = 0;
         let calls = 0;
