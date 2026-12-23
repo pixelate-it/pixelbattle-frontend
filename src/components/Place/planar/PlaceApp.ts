@@ -13,6 +13,7 @@ import {
     useModalStore,
     useModesStore,
     useNotificationsStore,
+    useNoticeStore,
     useOverlayStore,
     usePaletteStore,
     usePickerStore,
@@ -38,6 +39,9 @@ import { applyColorPick } from "../internal/PlaceColorPicker";
 import { placePixel } from "../internal/PlacePixelPlacer";
 import { openProfilePicker } from "../internal/PlaceProfilePicker";
 
+import { Tools } from "./Tools";
+import { Guides } from "./Guides";
+import { Notice } from "./Notice";
 import { Board } from "./Board";
 import { CameraControls } from "./CameraControls";
 import { Cursor } from "./Cursor";
@@ -49,6 +53,12 @@ export class PlaceApp {
     private readonly cursor = new Cursor();
     private readonly input: Input;
     private readonly subscriptions: (() => void)[] = [];
+
+    private readonly tools: Tools;
+    private readonly guides: Guides;
+    private readonly notice: Notice;
+    private readonly world = new Point();
+    private readonly hovered = new Point();
 
     private board?: Board;
 
@@ -76,10 +86,20 @@ export class PlaceApp {
         this.input = new Input(canvas, camera, {
             threshold: isTouchDevice() ? threshold.touch : threshold.mouse,
             zoom: this.controls.wheel,
-            down: () => this.controls.interrupt(),
+            down: (event, screen) => {
+                this.controls.interrupt();
+
+                return this.tools.down(event, screen);
+            },
+            up: (event, screen, cancelled) =>
+                this.tools.up(event, screen, cancelled),
             move: this.move,
             tap: this.tap,
         });
+
+        this.tools = new Tools(this.renderer, this.input);
+        this.guides = new Guides(this.renderer);
+        this.notice = new Notice(this.renderer);
 
         this.lock();
         this.subscriptions.push(
@@ -90,7 +110,7 @@ export class PlaceApp {
             useModesStore.subscribe(requestPlaceFrame),
             useGridStore.subscribe(requestPlaceFrame),
             useSnapshotStore.subscribe(requestPlaceFrame),
-            useOverlayStore.subscribe(requestPlaceFrame),
+            useNoticeStore.subscribe(requestPlaceFrame),
         );
 
         usePickerStore.getState().subOnKeyboard();
@@ -115,24 +135,37 @@ export class PlaceApp {
     }
 
     private compose = (ms: number) => {
-        if (!this.board) return false;
+        const size = usePlaceStore.getState().image?.size;
+
+        if (!this.board || !size) return false;
 
         const moving = this.controls.advance(ms);
         const { layers } = this.renderer;
 
         layers.length = 0;
+        this.notice.drawTab(size.x);
         this.board.draw();
+        this.guides.drawSectors(size);
         this.board.drawGrid();
+        this.guides.drawFrame();
+        this.tools.stencils.draw();
 
+        const selecting = this.tools.selection.draw(layers, size);
         const animating = this.cursor.draw(layers, ms);
 
-        return moving || animating;
+        this.notice.drawCard();
+
+        return moving || selecting || animating;
     };
 
     private shift = ({ x, y }: Position) => {
         const camera = this.renderer.camera;
 
         camera.set(camera.x + x, camera.y + y);
+        this.tools.selection.shift({ x, y });
+
+        const pixel = this.cursor.pixel;
+        if (pixel) this.cursor.move(new Point(pixel.x + x, pixel.y + y));
     };
 
     private lock = () => {
@@ -154,29 +187,38 @@ export class PlaceApp {
 
     private contextMenu = (event: Event) => event.preventDefault();
 
-    private pixel(screen: Position) {
-        const image = usePlaceStore.getState().image;
-        if (!image) return null;
+    private move = (event: PointerEvent, screen: Position) => {
+        const { camera } = this.renderer;
+        const p = camera.screenToWorld(screen.x, screen.y, this.world);
+        const size = usePlaceStore.getState().image?.size;
 
-        const p = this.renderer.camera.screenToWorld(screen.x, screen.y);
+        this.tools.move(event.pointerId, screen, p);
 
-        return isOutsideCanvas(p, image.size)
-            ? null
-            : new Point(Math.floor(p.x), Math.floor(p.y));
-    }
+        const cursor = this.tools.selection.cursor(p, camera.zoom);
+        if (this.canvas.style.cursor !== cursor)
+            this.canvas.style.cursor = cursor;
 
-    private move = (_event: PointerEvent, screen: Position) => {
-        const pixel = this.pixel(screen);
+        if (!size || isOutsideCanvas(p, size)) {
+            this.cursor.leave();
+            return;
+        }
 
-        if (pixel) this.cursor.move(pixel);
-        else this.cursor.leave();
+        this.cursor.move(this.hovered.set(Math.floor(p.x), Math.floor(p.y)));
     };
 
     private tap = (event: PointerEvent, screen: Position) => {
-        const point = this.pixel(screen);
+        const size = usePlaceStore.getState().image?.size;
+        const p = this.renderer.camera.screenToWorld(screen.x, screen.y);
+
+        if (!size || isOutsideCanvas(p, size)) {
+            if (event.button === 0) this.notice.tap(p);
+            return;
+        }
+
+        const point = new Point(Math.floor(p.x), Math.floor(p.y));
         const step = useSnapshotStore.getState().currentStep;
 
-        if (!point || step === "capturing" || step === "first_capture") return;
+        if (step === "capturing" || step === "first_capture") return;
         if (useOverlayStore.getState().draggingMode) return;
 
         const { profile, color } = usePickerStore.getState().isEnabled;
@@ -273,6 +315,10 @@ export class PlaceApp {
 
         for (const unsubscribe of this.subscriptions) unsubscribe();
 
+        this.canvas.style.cursor = "";
+        this.tools.destroy();
+        this.guides.destroy();
+        this.notice.destroy();
         this.cursor.destroy();
         this.input.destroy();
         this.controls.destroy();
