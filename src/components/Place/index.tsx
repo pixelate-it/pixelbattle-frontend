@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { usePlaceStore, useKeyboardStore } from "@stores";
-import { PlaceApp } from "./internal";
+import { PlaceApp } from "@place-renderer";
 import styles from "./index.module.css";
 
 export function Place() {

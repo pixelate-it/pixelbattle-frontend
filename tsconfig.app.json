@@ -10,6 +10,7 @@
             "react": ["./node_modules/preact/compat/"],
             "react-dom": ["./node_modules/preact/compat/"],
 
+            "@place-renderer": ["./src/components/Place/internal/PlaceApp.ts"],
             "@pixelate-it/planar": ["./planar/src/index.ts"],
             "@proto": ["./src/proto"],
             "@shared": ["./shared"],

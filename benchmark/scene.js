@@ -1,7 +1,7 @@
-import { PlaceApp } from "@place-internal";
+import { PlaceApp } from "@place-renderer";
 import { AppImage, AppFetch } from "@classes";
 import { AppOverlay } from "@classes/AppOverlay";
-import { Point } from "pixi.js";
+import { Point } from "@classes/Point";
 import {
     useInfoStore,
     usePlaceStore,
@@ -65,7 +65,20 @@ export async function run() {
         timer: !!ext,
     };
     let stats;
-    const renderer = app.app.renderer;
+    const renderer = app.renderer ?? app.app.renderer;
+    const camera = app.renderer?.camera;
+
+    function frameView(x, y, zoom) {
+        if (camera) {
+            camera.set(x, y, zoom);
+            return;
+        }
+
+        app.viewport.setZoom(zoom, true);
+        app.viewport.moveCenter(x, y);
+        app.viewport.emit("zoomed", { viewport: app.viewport, type: "wheel" });
+    }
+
     const render = renderer.render.bind(renderer);
     let sample;
     let first = true;
@@ -201,7 +214,7 @@ export async function run() {
         if (i === 89) pointer("pointerup", 378, 0);
     };
     await measure("motion", move);
-    result.zoom = app.viewport.scale.x;
+    result.zoom = camera?.zoom ?? app.viewport.scale.x;
     const pixels = Array.from({ length: 4096 }, (_, i) => ({
         x: i % 64,
         y: i >> 6,
@@ -219,9 +232,7 @@ export async function run() {
         for (const p of pixels) p.color ^= 0xffffff;
         bus.emit("socket:batch", { pixels });
     });
-    app.viewport.setZoom(8, true);
-    app.viewport.moveCenter(size / 2, size / 2);
-    app.viewport.emit("zoomed", { viewport: app.viewport, type: "wheel" });
+    frameView(size / 2, size / 2, 8);
     useGridStore.getState().toggle();
     useHeatmapStore.getState().toggle();
     useOverlayStore.setState({
@@ -249,9 +260,7 @@ export async function run() {
     bus.emit("place:reload", small);
     canvas.style.width = "640px";
     window.dispatchEvent(new Event("resize"));
-    app.viewport.setZoom(5.5, true);
-    app.viewport.moveCenter(64.5, 64.5);
-    app.viewport.emit("moved", { viewport: app.viewport, type: "animate" });
+    frameView(64.5, 64.5, 5.5);
     document.dispatchEvent(
         new PointerEvent("pointermove", { pointerType: "mouse" }),
     );

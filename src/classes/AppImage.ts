@@ -47,6 +47,22 @@ export class AppImage extends EventTarget {
 
     private readonly dirty: DirtyTexels;
 
+    /** A rectangle-aware renderer can batch writes before rows are combined. */
+    private region?: (
+        x: number,
+        y: number,
+        width: number,
+        height: number,
+    ) => void;
+
+    public trackRegions(callback: NonNullable<AppImage["region"]>) {
+        this.region = callback;
+
+        return () => {
+            if (this.region === callback) this.region = undefined;
+        };
+    }
+
     /**
      * Writes made since beginJournal(), replayed by the next update().
      *
@@ -181,6 +197,7 @@ export class AppImage extends EventTarget {
         this.journal = null;
         if (journal) for (const write of journal) write();
 
+        this.region?.(0, 0, this.size.x, this.size.y);
         this.dirty.all();
         this.exportStale = true;
         this.commit();
@@ -316,7 +333,13 @@ export class AppImage extends EventTarget {
         data[offset + 1] = (rgb >>> 8) & 255;
         data[offset + 2] = rgb & 255;
         data[offset + 3] = alpha;
-        this.dirty.add(index, index + 1);
+        if (this.region) {
+            this.region(x, y, 1, 1);
+            this.dirty.all();
+        } else {
+            this.dirty.add(index, index + 1);
+        }
+
         this.exportStale = true;
     }
 
@@ -395,9 +418,14 @@ export class AppImage extends EventTarget {
 
         if (minX > maxX || minY > maxY) return;
         this.exportStale = true;
+        if (this.region) {
+            this.region(minX, minY, maxX - minX + 1, maxY - minY + 1);
+            this.dirty.all();
+        }
+
         for (let y = minY; y <= maxY; y++) {
             const row = y * this.size.x;
-            this.dirty.add(row + minX, row + maxX + 1);
+            if (!this.region) this.dirty.add(row + minX, row + maxX + 1);
             for (let x = minX; x <= maxX; x++) {
                 const index = (x + y * this.size.x) * 4;
 
