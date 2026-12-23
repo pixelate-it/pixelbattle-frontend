@@ -55,11 +55,28 @@ export class AppImage extends EventTarget {
         height: number,
     ) => void;
 
+    private row = -1;
+    private left = 0;
+    private right = 0;
+
+    // A row-major WS batch only needs one rectangle per continuous run.
+    // The renderer can then coalesce adjacent rows into a single upload.
+    private flushRow() {
+        if (this.row < 0) return;
+
+        this.region?.(this.left, this.row, this.right - this.left, 1);
+        this.row = -1;
+    }
+
     public trackRegions(callback: NonNullable<AppImage["region"]>) {
+        this.row = -1;
         this.region = callback;
 
         return () => {
-            if (this.region === callback) this.region = undefined;
+            if (this.region !== callback) return;
+
+            this.row = -1;
+            this.region = undefined;
         };
     }
 
@@ -197,6 +214,7 @@ export class AppImage extends EventTarget {
         this.journal = null;
         if (journal) for (const write of journal) write();
 
+        this.row = -1;
         this.region?.(0, 0, this.size.x, this.size.y);
         this.dirty.all();
         this.exportStale = true;
@@ -306,6 +324,8 @@ export class AppImage extends EventTarget {
     /** Listeners consume the borrowed ranges synchronously, before reuse. */
     private commit(): void {
         if (!this.dirty.changed) return;
+
+        this.flushRow();
         this.dispatchEvent(new CustomEvent("update", { detail: this.dirty }));
         this.dirty.reset();
     }
@@ -334,8 +354,14 @@ export class AppImage extends EventTarget {
         data[offset + 2] = rgb & 255;
         data[offset + 3] = alpha;
         if (this.region) {
-            this.region(x, y, 1, 1);
-            this.dirty.all();
+            if (y !== this.row || x !== this.right) {
+                this.flushRow();
+                this.row = y;
+                this.left = x;
+            }
+
+            this.right = x + 1;
+            if (!this.dirty.changed) this.dirty.all();
         } else {
             this.dirty.add(index, index + 1);
         }

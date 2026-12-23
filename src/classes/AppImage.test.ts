@@ -112,6 +112,34 @@ describe("AppImage", () => {
         vi.restoreAllMocks();
     });
 
+    it("coalesces horizontal writes without filling gaps or losing the last run", () => {
+        const image = AppImage.fromImage(fakeImageSource(64, 64));
+        const region = vi.fn();
+        const stop = image.trackRegions(region);
+
+        for (let x = 1; x < 42; x++) image.setRgbPending(x, 6, 0xff00ff);
+        image.setRgbPending(63, 6, 0xabcdef);
+        image.setRgbPending(0, 7, 0xffffff);
+        image.flushPending();
+
+        expect(region.mock.calls).toEqual([
+            [1, 6, 41, 1],
+            [63, 6, 1, 1],
+            [0, 7, 1, 1],
+        ]);
+
+        image.setPixel(new Point(3, 5), new AppColor(0x224466));
+        expect(region).toHaveBeenLastCalledWith(3, 5, 1, 1);
+
+        image.setRgbPending(9, 0, 0);
+        image.update(fakeImageSource(64, 64));
+        expect(region).toHaveBeenLastCalledWith(0, 0, 64, 64);
+
+        stop();
+        image.fillRect(new Point(0, 0), new Point(9, 2), new AppColor(0));
+        expect(region).toHaveBeenCalledTimes(5);
+    });
+
     it("uploads clipped rows, optimistic writes and journal replay in texels", () => {
         const image = AppImage.fromImage(fakeImageSource(1024, 32));
         const update = vi.fn();
