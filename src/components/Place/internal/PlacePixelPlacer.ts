@@ -1,4 +1,4 @@
-import { Point } from "pixi.js";
+import { Point } from "@classes/Point";
 import { appWebSocket } from "@classes";
 import {
     activeColor,
@@ -9,7 +9,7 @@ import {
     useTimeTravelStore,
 } from "@stores";
 import { canvasCorner, fromRender } from "@utils";
-import type { PlaceView } from "./PlaceView";
+import type { AppColor } from "@classes";
 import { isOutsideCanvas } from "./canvasBounds";
 import { ErrorCode } from "@proto";
 
@@ -21,7 +21,15 @@ export type Reason =
     | "NoConnection"
     | "TimeTravel";
 
-export function placePixel(view: PlaceView, point: Point): Reason | undefined {
+interface PixelTarget {
+    setSquare(point: Point, color: AppColor): void;
+    revertSquare(point: Point, color: AppColor): void;
+}
+
+export function placePixel(
+    view: PixelTarget,
+    point: Point,
+): Reason | undefined {
     const cooldownStore = useCooldownStore.getState();
     const profileStore = useProfileStore.getState();
     const infoStore = useInfoStore.getState();

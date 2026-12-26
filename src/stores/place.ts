@@ -1,9 +1,8 @@
-import { Point } from "pixi.js";
+import { Point } from "@classes/Point";
 import { create } from "zustand";
 import { delay } from "es-toolkit";
 import { AppFetch } from "@classes/AppFetch";
 import { AppImage } from "@classes/AppImage";
-import { PlaceContainer } from "@place-internal";
 import { bus } from "@utils/events";
 import { dedupeInflight } from "@utils";
 import { config } from "@config";
@@ -11,7 +10,6 @@ import { useTimeTravelStore } from "./timetravel";
 
 export interface PlaceState {
     image: AppImage | null;
-    container: PlaceContainer | null;
     isLoading: boolean;
     error: string | null;
 
@@ -30,7 +28,6 @@ export interface PlaceState {
      * published in between, so one is retaken until it does not.
      */
     fetchImage: (options?: { notBefore?: number }) => Promise<boolean>;
-    setContainer: (container: PlaceContainer | null) => void;
 }
 
 // Home's mount effect and bootstrap()'s initial Promise.all both call
@@ -72,7 +69,6 @@ let inflightNotBefore = Number.NEGATIVE_INFINITY;
 
 export const usePlaceStore = create<PlaceState>((set, get) => ({
     image: null,
-    container: null,
     isLoading: true,
     error: null,
     fetchImage: async (options) => {
@@ -96,7 +92,6 @@ export const usePlaceStore = create<PlaceState>((set, get) => ({
             );
         });
     },
-    setContainer: (container) => set({ container }),
 }));
 
 /**
@@ -163,12 +158,8 @@ async function doFetchImage(
                  * would redraw into a canvas nothing is rendering any more. */
                 const current = get().image ?? image;
 
-                // AppImage sizes its pixel buffer once, at construction, and
-                // update() redraws within those bounds - so a canvas that grew
-                // (an admin expansion) would be silently cropped. Build a fresh
-                // AppImage at the new dimensions and swap it in instead;
-                // "place:reload" is what rebinds the Pixi texture and the
-                // viewport's world size to whichever instance is now current.
+                // Board rebinds its surface on place:reload if the buffer changed.
+                // Reuse the current buffer for same-size reloads.
                 const resized =
                     next.width !== current.size.x ||
                     next.height !== current.size.y;

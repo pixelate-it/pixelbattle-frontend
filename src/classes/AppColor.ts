@@ -1,4 +1,9 @@
-import { Color, type ColorSource } from "pixi.js";
+import { colord, extend, type AnyColor } from "colord";
+import names from "colord/plugins/names";
+
+extend([names]);
+
+type ColorSource = AnyColor | number | number[] | Uint8Array;
 
 /**
  * Luminance floor for a color used as text on the app's backgrounds.
@@ -9,13 +14,64 @@ import { Color, type ColorSource } from "pixi.js";
  */
 const MIN_LUMINANCE_ON_DARK = 0.175;
 
-export class AppColor extends Color {
+export class AppColor {
+    private readonly rgb: number;
+    public readonly alpha: number;
+
     constructor(value: ColorSource) {
-        super(value);
+        if (typeof value === "number") {
+            this.rgb = value & 0xffffff;
+            this.alpha = 1;
+            return;
+        }
+
+        if (value instanceof Uint8Array || Array.isArray(value)) {
+            const scale = value instanceof Uint8Array ? 1 : 255;
+            const r = Math.round(value[0] * scale);
+            const g = Math.round(value[1] * scale);
+            const b = Math.round(value[2] * scale);
+
+            this.rgb = (r << 16) | (g << 8) | b;
+            this.alpha = value.length > 3 ? (value[3] * scale) / 255 : 1;
+            return;
+        }
+
+        const parsed = colord(value);
+
+        if (!parsed.isValid()) throw new TypeError("Invalid color");
+
+        const { r, g, b, a } = parsed.toRgb();
+
+        this.rgb = (r << 16) | (g << 8) | b;
+        this.alpha = a;
     }
 
-    public equals(color: Color) {
-        return this.toNumber() === color.toNumber();
+    get red() {
+        return (this.rgb >>> 16) / 255;
+    }
+
+    get green() {
+        return ((this.rgb >>> 8) & 255) / 255;
+    }
+
+    get blue() {
+        return (this.rgb & 255) / 255;
+    }
+
+    public toUint8RgbArray() {
+        return [this.rgb >>> 16, (this.rgb >>> 8) & 255, this.rgb & 255];
+    }
+
+    public toNumber() {
+        return this.rgb;
+    }
+
+    public toHex() {
+        return "#" + this.rgb.toString(16).padStart(6, "0");
+    }
+
+    public equals(color: AppColor) {
+        return this.rgb === color.rgb;
     }
 
     public toRgbObject() {
@@ -23,8 +79,6 @@ export class AppColor extends Color {
         return { r, g, b };
     }
 
-    // Pixi's Color has no HSL getter (only HSL as an *input* format), so this
-    // is the standard RGB->HSL conversion, done by hand.
     public toHsl() {
         const [r, g, b] = this.toUint8RgbArray().map((v) => v / 255);
         const max = Math.max(r, g, b);

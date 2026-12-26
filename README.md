@@ -28,7 +28,7 @@
 
 PixelBattle is a real-time, collaborative pixel-art canvas — an r/place-style game. Anyone can drop in, claim a pixel, and watch the shared artwork evolve live as everyone else does the same.
 
-This repository is the **frontend**: a [Preact](https://preactjs.com) + [Pixi.js](https://pixijs.com) single-page app that renders a huge shared canvas at speed, streams state over a binary WebSocket protocol, and gates placement behind a proof-of-work challenge — no CAPTCHAs, no accounts required to spectate.
+This repository is the **frontend**: a [Preact](https://preactjs.com) single-page app that renders a huge shared canvas at speed, streams state over a binary WebSocket protocol, and gates placement behind a proof-of-work challenge — no CAPTCHAs, no accounts required to spectate.
 
 <div align="center">
 <img alt="mobile" src="./docs/images/screenshots/mobile.jpg" width="320">
@@ -39,7 +39,7 @@ This repository is the **frontend**: a [Preact](https://preactjs.com) + [Pixi.js
 |              |                                                                                                                                            |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | **UI**       | [Preact](https://preactjs.com) (React-shaped JSX via `preact/compat`) + [preact-iso](https://github.com/preactjs/preact-iso) for routing   |
-| **Canvas**   | [Pixi.js](https://pixijs.com) + [pixi-viewport](https://github.com/davidfig/pixi-viewport), driven imperatively outside the component tree |
+| **Canvas**   | [Planar](https://github.com/pixelate-it/planar) (WebGL 2) |
 | **Realtime** | Raw WebSocket, [protobuf](https://github.com/bufbuild/protobuf-es)-encoded messages, proof-of-work handshake solved in a Web Worker        |
 | **State**    | [Zustand](https://github.com/pmndrs/zustand), one store per concern                                                                        |
 | **Build**    | [Vite](https://vitejs.dev), `lightningcss` for CSS Modules                                                                                 |
@@ -51,6 +51,22 @@ A few things that make this app less ordinary than it looks:
 - **The URL is the share button.** Camera position and time-travel state live in the query string (`?x=&y=&zoom=&ts=`), debounced into `history.replaceState` — no dedicated "share" UI needed.
 - **Placement costs compute, not friction.** New connections solve a proof-of-work challenge off the main thread before they're allowed to place, instead of a CAPTCHA or a rate-limit wall the player has to think about.
 - **Reconnects are strike-aware.** The backend locks out an IP after repeated protocol violations, so the client is careful about _which_ close codes it's willing to retry on wake-up — a frozen tab shouldn't burn its owner's strikes.
+
+## Canvas renderer
+
+Initialize the pinned source with `git submodule update --init -- proto shared i18n planar`.
+Vite and TypeScript resolve `@pixelate-it/planar` directly from that checkout.
+No separate package installation or library build is required.
+
+Run `pnpm dev` for local development or `pnpm build` for production. The canvas
+requires WebGL 2. See the [benchmark and local PNG demo](./benchmark/README.md)
+to test the renderer without a backend.
+
+Planar draws only when the scene changes. After 15 seconds without input,
+it groups live updates into at most 10 frames per second. A visible window
+that loses focus drops to at most 5. Input or focus restores normal rendering
+immediately. A hidden tab keeps applying edits to the CPU image and resumes
+drawing when visible. A static board needs no timer.
 
 ## How a pixel gets placed
 
@@ -85,7 +101,9 @@ that keep a dropped tab from burning its owner's strikes.
 
 ## Getting started
 
-Use Node 26, pnpm 11.25 and the Buf CLI on PATH. The source bundle contains `proto/`, `shared/` and `i18n/`. In a development checkout with a .gitmodules file run `git submodule update --init --recursive` first.
+Use Node 26, pnpm 12 and the Buf CLI on PATH. On NixOS, run `nix develop` to get all three. Local pnpm commands use the installed version without downloading a replacement. CI and Docker use the exact version from `package.json`.
+
+The source bundle contains `proto/`, `shared/`, `i18n/` and `planar/`. In a development checkout with a .gitmodules file run `git submodule update --init --recursive` first.
 
 ```bash
 pnpm install --frozen-lockfile

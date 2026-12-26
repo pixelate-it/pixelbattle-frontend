@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { Point } from "pixi.js";
+import { Point } from "@classes/Point";
 import { pickColorAt } from "./pickColorAt";
 import { AppColor } from "@classes";
 import { OverlayViewMode, useOverlayStore, usePlaceStore } from "@stores";
@@ -15,7 +15,7 @@ const OVERLAY_COLOR = new AppColor("#eeeeee");
 function fakeImage(getPixel: (point: Point) => AppColor, size = 10) {
     return {
         size: new Point(size, size),
-        getPixel
+        getPixel,
     } as unknown as AppImage;
 }
 
@@ -35,19 +35,19 @@ function fakeOverlay(overrides: {
         // useOverlayStore's persist middleware serializes every overlay
         // via toJSON() on each setState - a real value isn't needed here,
         // just something that won't throw.
-        toJSON: () => ({})
+        toJSON: () => ({}),
     } as unknown as AppOverlay;
 }
 
 describe("pickColorAt", () => {
     beforeEach(() => {
         usePlaceStore.setState({
-            image: fakeImage(() => BASE_COLOR)
+            image: fakeImage(() => BASE_COLOR),
         });
         useOverlayStore.setState({
             overlays: [],
             current: -1,
-            viewMode: OverlayViewMode.Single
+            viewMode: OverlayViewMode.Single,
         });
     });
 
@@ -59,7 +59,7 @@ describe("pickColorAt", () => {
         useOverlayStore.setState({
             overlays: [fakeOverlay({})],
             current: 0,
-            viewMode: OverlayViewMode.Single
+            viewMode: OverlayViewMode.Single,
         });
 
         expect(pickColorAt(new Point(5, 5)).equals(OVERLAY_COLOR)).toBe(true);
@@ -69,7 +69,7 @@ describe("pickColorAt", () => {
         useOverlayStore.setState({
             overlays: [fakeOverlay({ position: new Point(20, 20) })],
             current: 0,
-            viewMode: OverlayViewMode.Single
+            viewMode: OverlayViewMode.Single,
         });
 
         expect(pickColorAt(new Point(5, 5)).equals(BASE_COLOR)).toBe(true);
@@ -79,7 +79,7 @@ describe("pickColorAt", () => {
         useOverlayStore.setState({
             overlays: [fakeOverlay({ overlayAlpha: 0 })],
             current: 0,
-            viewMode: OverlayViewMode.Single
+            viewMode: OverlayViewMode.Single,
         });
 
         expect(pickColorAt(new Point(5, 5)).equals(BASE_COLOR)).toBe(true);
@@ -89,7 +89,7 @@ describe("pickColorAt", () => {
         useOverlayStore.setState({
             overlays: [fakeOverlay({})],
             current: -1,
-            viewMode: OverlayViewMode.Single
+            viewMode: OverlayViewMode.Single,
         });
 
         expect(pickColorAt(new Point(5, 5)).equals(BASE_COLOR)).toBe(true);
@@ -106,7 +106,7 @@ describe("pickColorAt", () => {
         useOverlayStore.setState({
             overlays: [bottom, top],
             current: 0,
-            viewMode: OverlayViewMode.All
+            viewMode: OverlayViewMode.All,
         });
 
         expect(pickColorAt(new Point(5, 5)).equals(TOP_COLOR)).toBe(true);
@@ -119,7 +119,7 @@ describe("pickColorAt", () => {
         useOverlayStore.setState({
             overlays: [bottom, top],
             current: 0,
-            viewMode: OverlayViewMode.All
+            viewMode: OverlayViewMode.All,
         });
 
         expect(pickColorAt(new Point(5, 5)).equals(OVERLAY_COLOR)).toBe(true);

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { Point } from "pixi.js";
+import { Point } from "@classes/Point";
 import { AppImage } from "./AppImage";
 import { AppColor } from "./AppColor";
 
@@ -88,10 +88,9 @@ function drawn(image: AppImage, x: number, y: number) {
     return Array.from(context.data.slice(index, index + 4));
 }
 
-/** Counts "update" announcements from the moment it is called. */
 function watch(image: AppImage) {
     const handler = vi.fn();
-    image.addEventListener("update", handler);
+    image.trackRegions(handler);
 
     return handler;
 }
@@ -112,12 +111,38 @@ describe("AppImage", () => {
         vi.restoreAllMocks();
     });
 
-    it("uploads clipped rows, optimistic writes and journal replay in texels", () => {
+    it("coalesces horizontal writes without filling gaps or losing the last run", () => {
+        const image = AppImage.fromImage(fakeImageSource(64, 64));
+        const region = vi.fn();
+        const stop = image.trackRegions(region);
+
+        for (let x = 1; x < 42; x++) image.setRgbPending(x, 6, 0xff00ff);
+        image.setRgbPending(63, 6, 0xabcdef);
+        image.setRgbPending(0, 7, 0xffffff);
+        image.flushPending();
+
+        expect(region.mock.calls).toEqual([
+            [1, 6, 41, 1],
+            [63, 6, 1, 1],
+            [0, 7, 1, 1],
+        ]);
+
+        image.setPixel(new Point(3, 5), new AppColor(0x224466));
+        expect(region).toHaveBeenLastCalledWith(3, 5, 1, 1);
+
+        image.setRgbPending(9, 0, 0);
+        image.update(fakeImageSource(64, 64));
+        expect(region).toHaveBeenLastCalledWith(0, 0, 64, 64);
+
+        stop();
+        image.fillRect(new Point(0, 0), new Point(9, 2), new AppColor(0));
+        expect(region).toHaveBeenCalledTimes(5);
+    });
+
+    it("uploads clipped rows, optimistic writes and journal replay as rectangles", () => {
         const image = AppImage.fromImage(fakeImageSource(1024, 32));
         const update = vi.fn();
-        image.addEventListener("update", (e) =>
-            (e as CustomEvent).detail.upload({ update }),
-        );
+        image.trackRegions(update);
         const color = new AppColor(0x123456);
         image.setRgbPending(0, 0, 0xff0000);
         image.setPixel(new Point(1023, 31), color);
@@ -129,12 +154,11 @@ describe("AppImage", () => {
         image.flushPending();
         expect(pixel(image, 3, 3)).toEqual([18, 52, 86, 255]);
         expect(update.mock.calls).toEqual([
-            [0, 1],
-            [32767, 32768],
-            [32767, 32768],
-            [1024, 1032],
-            [2048, 2056],
-            [],
+            [0, 0, 1, 1],
+            [1023, 31, 1, 1],
+            [1023, 31, 1, 1],
+            [0, 1, 8, 2],
+            [0, 0, 1024, 32],
         ]);
     });
 
@@ -145,10 +169,6 @@ describe("AppImage", () => {
         expect(image.size.y).toBe(8);
     });
 
-    /* The whole point of the buffer: `bytes` is the array handed to Pixi as a
-     * BufferImageSource's resource, and it has to be a view onto the very
-     * memory setPixel writes into rather than a snapshot of it. A copy here
-     * would render as a canvas frozen at load time. */
     it("exposes the pixel buffer to the GPU without copying it", () => {
         const image = AppImage.fromImage(fakeImageSource(4, 4));
 
@@ -324,24 +344,20 @@ describe("AppImage", () => {
         expect(handler).toHaveBeenCalledTimes(1);
     });
 
-    /* setPixelPending exists to keep a burst of incoming pixels from costing
-     * one texture upload each. The writes themselves land immediately - they
-     * go straight into the buffer - so what is being deferred, and coalesced,
-     * is only the announcement. */
-    it("coalesces a burst of pending writes into a single announcement", () => {
+    it("coalesces adjacent pending writes until flush", () => {
         const image = AppImage.fromImage(fakeImageSource(8, 8));
         const handler = watch(image);
 
         image.setPixelPending(new Point(0, 0), new AppColor("#ff0000"));
-        image.setPixelPending(new Point(7, 6), new AppColor("#00ff00"));
+        image.setPixelPending(new Point(1, 0), new AppColor("#00ff00"));
 
         expect(handler).not.toHaveBeenCalled();
 
         image.flushPending();
 
         expect(pixel(image, 0, 0)).toEqual([255, 0, 0, 255]);
-        expect(pixel(image, 7, 6)).toEqual([0, 255, 0, 255]);
-        expect(handler).toHaveBeenCalledTimes(1);
+        expect(pixel(image, 1, 0)).toEqual([0, 255, 0, 255]);
+        expect(handler.mock.calls).toEqual([[0, 0, 2, 1]]);
     });
 
     it("a setPixel carries out whatever was left pending with it", () => {
@@ -353,7 +369,10 @@ describe("AppImage", () => {
 
         expect(pixel(image, 1, 1)).toEqual([255, 0, 0, 255]);
         expect(pixel(image, 6, 6)).toEqual([0, 255, 0, 255]);
-        expect(handler).toHaveBeenCalledTimes(1);
+        expect(handler.mock.calls).toEqual([
+            [6, 6, 1, 1],
+            [1, 1, 1, 1],
+        ]);
     });
 
     /* An upload is the expensive half of a repaint, so a flush with nothing
@@ -417,9 +436,6 @@ describe("AppImage", () => {
         expect(pixel(image, 1, 1)).toEqual([0, 255, 0, 255]);
     });
 
-    /* The renderer reads `bytes` and never comes through here, but snapshot
-     * export and the overlay sprites do, and they must not be handed a canvas
-     * showing the state at some earlier read. */
     it("materialises a canvas that reflects writes made since the last one", () => {
         const image = AppImage.fromImage(fakeImageSource(4, 4));
 

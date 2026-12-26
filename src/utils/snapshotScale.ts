@@ -1,4 +1,4 @@
-import type { Size } from "pixi.js";
+import type { Size } from "@classes/Point";
 
 /**
  * Ceiling on the RGBA bytes a rendered snapshot may occupy.

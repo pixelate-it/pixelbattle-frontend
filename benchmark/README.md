@@ -1,53 +1,150 @@
 # Place benchmark
 
-1. Install the pinned packages and generate the protocol as for the normal build.
-2. Run `pnpm build` from the frontend root.
-3. Run `node benchmark/run.mjs > result.json`. Set `CHROMIUM` to a Chromium
-   executable and `GPU_FLAGS` to any required space-separated GPU flags.
-   Use the same flags and check the reported GPU across runs.
+## Run locally
 
-The runner totals all JS assets in dist/assets (including lazy chunks, per-file
-gzip and Brotli), then builds a separate production fixture with the same Vite
-config. It uses disposable profiles on port 4197 and no game backend.
-Each 800×600 CSS viewport gets one second idle, 90 steps per active scenario
-(drag and wheel, two distant pixels, a 64×64 batch, drag and wheel with grid,
-heatmap and stencil), another second idle and three remounts. The socket bus
-receives decoded events. The fixture emulates an unchanged heatmap on poll.
+Initialize the submodules, install dependencies and run `pnpm proto:generate`.
+Run these commands from the frontend root with Chromium installed.
 
-Arrays are p50/p95/p99 in ms. CPU and disjoint-checked WebGL timer queries
-cover the renderer call only. Input measures synchronous scenario work.
-Interval is browser RAF cadence including the driver, not GPU completion.
-Initialization ends after the first render submission and excludes image
-decoding. Counts include actual WebGL draws and texture calls. Bytes assume
-RGBA8, the format used in these measured scenarios. Heap is Chromium's
-usedJSHeapSize in bytes, subject to GC and excluding GPU memory. Timer precision
-can round short CPU work to zero. Null denotes unavailable samples.
+```sh
+pnpm build
+node benchmark/run.mjs > /tmp/planar.json
+```
 
-## Pixi comparison
+The recorded Linux runs used the following environment variable.
 
-Run the original at `4d7eb8d` (benchmark only, application from `01218f4`).
-The optimized benchmark adds untimed pixel readbacks after the last measured
-scenario for resize, a one-pixel update at fractional zoom, and context recovery
-when WEBGL_lose_context is supported. It then remounts on the resized scene.
+```sh
+export GPU_FLAGS="--use-gl=angle --use-angle=vulkan --enable-features=Vulkan --ignore-gpu-blocklist"
+```
 
-Recorded on NixOS with Chromium 159, Radeon RX 570 via RADV, using
-`GPU_FLAGS="--use-gl=angle --use-angle=vulkan --enable-features=Vulkan --ignore-gpu-blocklist"`.
-Each file represents one run on one desktop. Mobile hardware and live network
-traffic were outside this test. Compare distributions and counts, especially
-for short GPU times sensitive to power state. Full JS size includes the
-unchanged Pixi fallback renderers, which are loaded on demand.
+Check the GPU string in the JSON before comparing runs. The runner checks
+the production JS list against `dist/renderer.json`. Before timing layers it
+verifies the grid, decoded heatmap and translucent stencil by reading pixels
+back from WebGL. Separate checks cover rollback, long-press dragging and
+cancellation, touch zoom, camera lock, alignment at 5.5× and PNG export.
 
-| Scenario | Original | Optimized |
-|---|---:|---:|
-| Idle frames per second, both DPRs, with and without layers | 60 | 0 |
-| Sparse upload bytes, 1024² / 2048² | 377487360 / 1509949440 | 720 / 720 |
-| Batch upload bytes, 1024² / 2048² | 377487360 / 1509949440 | 23247360 / 46471680 |
-| Batch input p50 ms, 1024² / 2048² | 1.0 / 1.1 | 0.2 / 0.1 |
-| Total JS gzip bytes | 326187 | 327856 |
+To reproduce the two historical baselines, use a separate checkout of
+[`c38a63c`](https://github.com/pixelate-it/pixelbattle-frontend/tree/c38a63c15ab822076cb4bef273adc40568d8a27f/benchmark)
+with its own lockfile and dependencies. Follow that revision's instructions
+to run `bash benchmark/compare-pixi.sh /tmp/place-comparison`. This keeps the
+old dependencies out of the current application.
 
-The revised uploader traded 90 large calls for 180 smaller ones per scenario.
-For the 64×64 batch this reduced 25 calls per step in an intermediate version
-to two by covering the rows between the first and last texels. Motion and
-layers both retained a 16.8 ms p99 RAF interval. Active GPU time did not
-consistently improve. The layered DPR 2 median increased from 0.268 to
-0.365 ms. See the JSON files for initialization, heap and timing details.
+## Interactive preview
+
+Run `node benchmark/demo.mjs` to sample the project's own pixel art, or
+`node benchmark/demo.mjs /path/to/board.png` for a local opaque board.
+Open <http://127.0.0.1:4198/benchmark/demo.html>. Drag to pan, zoom with
+wheel or pinch, toggle the grid at 4× or closer, hold a stencil to edit it,
+and drag out a selection. The demo uses the Planar frontend adapter without
+a backend. It serves the optional fixture on loopback until the process exits.
+Append `?verify` to compare every framebuffer pixel with the decoded image at
+1:1 in the browser console. Use an image that fits the WebGL drawing buffer.
+Stop the server with Ctrl+C.
+
+## What is measured
+
+Each browser uses a disposable profile, a loopback server and an 800×600 CSS
+viewport. The two configurations are 1024² at DPR 1 and 2048² at DPR 2.
+The second changes both surface size and DPR. Compare engines within a
+configuration. These runs do not isolate the effect of DPR alone.
+
+- Idle windows last one second. Active scenarios each drive 90 animation steps
+  of drag and wheel, two distant edits, a contiguous 64×64 batch and movement
+  with grid, opaque heatmap and a half-opacity stencil. The driver dispatches
+  decoded socket events. The heatmap uses a decoded PNG, then returns unchanged
+  on poll. Each browser exercises three remounts.
+- Arrays give p50, p95 and p99 in milliseconds. Each initialization is a single
+  sample from mount to first render submission, excluding image decode.
+  Input covers synchronous event dispatch. RAF interval measures browser
+  cadence. Static frames can be skipped during a gesture.
+- CPU timings and disjoint-checked WebGL timer queries cover the renderer call.
+  Planar composes layers inside that call. Pixi can update the viewport and
+  submit texture changes before it. The numbers omit work outside that
+  boundary. Timer precision can round short CPU work to zero. Null denotes
+  unavailable samples.
+- Draw counts and RGBA8 upload byte totals come from WebGL calls. Browser
+  usedJSHeapSize is sampled at the end of each scenario. The two idle windows
+  also report retainedHeap after an explicit collection outside the timed
+  section. Neither metric covers all browser-native memory or GPU storage.
+- Size totals include every production JS asset, including lazy chunks,
+  compressed separately with Node gzip and Brotli. They exclude the test
+  fixture, CSS and other non-JS files. Initial page transfer depends on which
+  chunks are loaded.
+
+## Recorded runs
+
+The [original](results/pixi-original.json) uses frontend `4d7eb8d` (application
+code from `01218f4`). The [optimized Pixi](results/pixi-optimized.json) uses
+`593ae4c`. [Planar](results/planar.json) uses frontend `329ba20` and engine
+`f5b5cbc`. The timed scenarios use the same inputs and layer checks. Results
+are from one run per configuration on NixOS, headless Chromium 159, Radeon
+RX 570 via ANGLE Vulkan and RADV. This is hardware WebGL. It does not cover
+physical mobile devices, WebKit, live traffic or server latency.
+
+| Production JS bytes | Original Pixi | Optimized Pixi | Planar |
+| ------------------- | ------------: | -------------: | -----: |
+| raw                 |       1082444 |        1086738 | 458634 |
+| gzip                |        326176 |         327861 | 149536 |
+| brotli              |        281981 |         283274 | 129033 |
+
+| 1024², DPR 1                    |         Original Pixi |        Optimized Pixi |                Planar |
+| ------------------------------- | --------------------: | --------------------: | --------------------: |
+| Initialization ms               |                  74.4 |                    68 |                  24.2 |
+| idle frames / second            |                    60 |                     0 |                     0 |
+| idle retained JS heap MiB       |                  8.33 |                  8.17 |                  6.12 |
+| layersIdle frames / second      |                    60 |                     0 |                     0 |
+| layersIdle retained JS heap MiB |                 10.65 |                  9.49 |                  6.54 |
+| sparse uploads / bytes          |        90 / 377487360 |             180 / 720 |             180 / 720 |
+| batch uploads / bytes           |        90 / 377487360 |        180 / 23247360 |          90 / 1474560 |
+| Batch input ms                  |       [0.9, 1.5, 3.8] |       [0.1, 0.2, 1.8] |       [0.1, 0.2, 1.8] |
+| motion draws / frames           |              184 / 92 |              180 / 90 |              270 / 90 |
+| motion cpu ms                   |       [0.1, 0.2, 0.6] |       [0.1, 0.3, 0.9] |       [0.1, 0.2, 1.2] |
+| motion gpu ms                   |  [0.049, 0.05, 0.098] |  [0.049, 0.05, 0.575] | [0.041, 0.043, 0.967] |
+| motion interval ms              |    [16.7, 16.7, 16.8] |    [16.7, 16.8, 16.8] |    [16.7, 16.8, 16.8] |
+| layers draws / frames           |              368 / 92 |              360 / 90 |              440 / 88 |
+| layers cpu ms                   |       [0.1, 0.2, 0.7] |       [0.1, 0.2, 0.3] |       [0.1, 0.2, 0.2] |
+| layers gpu ms                   | [0.126, 0.129, 0.291] | [0.121, 0.125, 0.244] | [0.062, 0.092, 0.094] |
+| layers interval ms              |    [16.7, 16.7, 16.8] |    [16.7, 16.7, 16.8] |    [16.7, 16.8, 16.8] |
+
+| 2048², DPR 2                    |         Original Pixi |        Optimized Pixi |                Planar |
+| ------------------------------- | --------------------: | --------------------: | --------------------: |
+| Initialization ms               |                  79.6 |                  80.4 |                  36.1 |
+| idle frames / second            |                    60 |                     0 |                     0 |
+| idle retained JS heap MiB       |                 20.33 |                 20.14 |                 18.12 |
+| layersIdle frames / second      |                    60 |                     0 |                     0 |
+| layersIdle retained JS heap MiB |                 23.78 |                 21.49 |                 18.54 |
+| sparse uploads / bytes          |       90 / 1509949440 |             180 / 720 |             180 / 720 |
+| batch uploads / bytes           |       90 / 1509949440 |        180 / 46471680 |          90 / 1474560 |
+| Batch input ms                  |       [1.1, 1.7, 3.9] |       [0.2, 0.3, 1.4] |       [0.1, 0.2, 1.2] |
+| motion draws / frames           |              184 / 92 |              180 / 90 |              270 / 90 |
+| motion cpu ms                   |       [0.1, 0.3, 0.7] |       [0.1, 0.3, 0.8] |       [0.1, 0.2, 1.2] |
+| motion gpu ms                   | [0.068, 0.127, 0.128] | [0.079, 0.127, 0.644] | [0.116, 0.118, 0.857] |
+| motion interval ms              |    [16.7, 16.7, 16.8] |    [16.7, 16.7, 16.8] |    [16.7, 16.8, 16.8] |
+| layers draws / frames           |              368 / 92 |              360 / 90 |              440 / 88 |
+| layers cpu ms                   |       [0.1, 0.2, 0.7] |       [0.1, 0.3, 0.3] |         [0, 0.2, 0.2] |
+| layers gpu ms                   | [0.271, 0.384, 0.385] | [0.257, 0.368, 0.374] | [0.305, 0.328, 0.329] |
+| layers interval ms              |    [16.7, 16.8, 16.8] |    [16.7, 16.7, 16.8] |    [16.7, 16.8, 16.8] |
+
+## Reading the results
+
+The Planar build used 54.4% less gzipped JS than the optimized baseline.
+Both drew zero frames on a static board and uploaded 720 bytes for 180 sparse
+edits. On the larger board the baseline transferred 31.5 times as many bytes
+for 90 dense patches.
+
+Planar issued an extra draw per rendered frame. Its motion CPU and GPU p99
+were higher in both configurations. At DPR 2, the layered GPU median rose
+from 0.257 to 0.305 ms. The frame interval p99 stayed at 16.8 ms in these
+60 Hz runs. The measurements do not establish maximum FPS.
+
+## Watching a live board
+
+The Planar run adds a separate check on the 1024² board after the comparative
+timings. Chromium waits 15.1 seconds without input, then receives one edit
+every 8 ms. Each two-second window delivered 250 edits. The renderer drew
+20 frames while focused (10 fps) and 9 after blur (4.5 fps). The CPU image
+held the latest edit in both windows. Focus promoted the next pending paint
+to the next animation frame.
+
+Headless Chromium received synthetic blur and focus events. Hidden-tab
+scheduling and wake-up on input are covered by unit tests. These results do
+not measure power consumption or browser throttling on a second monitor.

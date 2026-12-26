@@ -1,7 +1,7 @@
-import { PlaceApp } from "@place-internal";
+import { PlaceApp } from "../src/components/Place/planar/PlaceApp";
 import { AppImage, AppFetch } from "@classes";
 import { AppOverlay } from "@classes/AppOverlay";
-import { Point } from "pixi.js";
+import { Point } from "@classes/Point";
 import {
     useInfoStore,
     usePlaceStore,
@@ -23,13 +23,33 @@ function percentiles(values) {
     );
 }
 
-async function fixture(side, color) {
+function painted(side, color) {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = side;
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = color;
     ctx.fillRect(0, 0, side, side);
-    return AppImage.fromCanvas(canvas, false);
+    return canvas;
+}
+
+function fixture(side, color) {
+    return AppImage.fromCanvas(painted(side, color), false);
+}
+
+async function heatmap(size) {
+    const blob = await new Promise((resolve) => {
+        painted(size, "#d3582d").toBlob(resolve);
+    });
+
+    const image = new Image();
+    image.src = URL.createObjectURL(blob);
+
+    try {
+        await image.decode();
+        return image;
+    } finally {
+        URL.revokeObjectURL(image.src);
+    }
 }
 
 export async function run() {
@@ -38,9 +58,9 @@ export async function run() {
     usePlaceStore.setState({ image, isLoading: false });
     useInfoStore.setState({ info: { canvas: { width: size, height: size } } });
     useCoordinatesStore.setState({ fetchInfo: async () => {} });
-    const heat = await fixture(size, "#d3582d");
+    const heat = await heatmap(size);
     AppFetch.heatmap = async (etag) =>
-        etag ? null : { image: heat.canvas, etag: "fixture" };
+        etag ? null : { image: heat, etag: "fixture" };
     const overlay = await fixture(64, "#2579c0");
     const mount = async () => {
         const canvas = document.body.appendChild(
@@ -58,6 +78,7 @@ export async function run() {
     const ext = gl.getExtension("EXT_disjoint_timer_query_webgl2");
     const result = {
         size,
+        renderer: "planar",
         dpr: devicePixelRatio,
         buffer: [canvas.width, canvas.height],
         browser: navigator.userAgent,
@@ -65,7 +86,8 @@ export async function run() {
         timer: !!ext,
     };
     let stats;
-    const renderer = app.app.renderer;
+    const { renderer } = app;
+    const { camera } = renderer;
     const render = renderer.render.bind(renderer);
     let sample;
     let first = true;
@@ -171,7 +193,16 @@ export async function run() {
             heap: performance.memory?.usedJSHeapSize,
         };
     }
+    function retainedHeap() {
+        if (!window.gc) return null;
+
+        window.gc();
+
+        return performance.memory?.usedJSHeapSize ?? null;
+    }
+
     await measure("idle");
+    result.idle.retainedHeap = retainedHeap();
     const wheel = (dy) =>
         canvas.dispatchEvent(
             new WheelEvent("wheel", {
@@ -201,7 +232,7 @@ export async function run() {
         if (i === 89) pointer("pointerup", 378, 0);
     };
     await measure("motion", move);
-    result.zoom = app.viewport.scale.x;
+    result.zoom = camera.zoom;
     const pixels = Array.from({ length: 4096 }, (_, i) => ({
         x: i % 64,
         y: i >> 6,
@@ -219,9 +250,7 @@ export async function run() {
         for (const p of pixels) p.color ^= 0xffffff;
         bus.emit("socket:batch", { pixels });
     });
-    app.viewport.setZoom(8, true);
-    app.viewport.moveCenter(size / 2, size / 2);
-    app.viewport.emit("zoomed", { viewport: app.viewport, type: "wheel" });
+    camera.set(size / 2, size / 2, 8);
     useGridStore.getState().toggle();
     useHeatmapStore.getState().toggle();
     useOverlayStore.setState({
@@ -236,8 +265,56 @@ export async function run() {
             ),
         ],
     });
+    // Validate the composited framebuffer before timing. A disabled stencil
+    // or a late heatmap must never produce a cheaper "layers" result.
+    await wait(250);
+    sample = () => {
+        const dpr = devicePixelRatio;
+        const read = (offset, width = 1) => {
+            const rgba = new Uint8Array(width * 4);
+
+            gl.readPixels(
+                canvas.width / 2 + offset * dpr,
+                canvas.height / 2 + 12 * dpr,
+                width,
+                1,
+                gl.RGBA,
+                gl.UNSIGNED_BYTE,
+                rgba,
+            );
+
+            return rgba;
+        };
+
+        const stencil = read(12);
+        const heat = read(300);
+        const row = read(300, 16 * dpr);
+        const grid = row.some((value, i) => i % 4 === 0 && value !== heat[0]);
+
+        result.composite = { stencil: [...stencil], heat: [...heat], grid };
+    };
+
+    camera.set(size / 2 + 0.01, size / 2, 8);
+    await frame();
+    await frame();
+    sample = null;
+
+    const composite = result.composite;
+    const matches = (actual, expected) =>
+        expected.every((channel, i) => Math.abs(actual[i] - channel) <= 2);
+
+    if (
+        !composite?.grid ||
+        !matches(composite.heat, [211, 88, 45]) ||
+        !matches(composite.stencil, [124, 105, 119])
+    ) {
+        throw Error("Incomplete layers " + JSON.stringify(composite));
+    }
+
+    camera.set(size / 2, size / 2, 8);
     await measure("layers", move);
     await measure("layersIdle");
+    result.layersIdle.retainedHeap = retainedHeap();
     // Keep correctness checks outside the timed scenarios. Read before
     // presentation, as the default framebuffer is discarded after compositing.
     useGridStore.getState().toggle();
@@ -245,13 +322,13 @@ export async function run() {
     useOverlayStore.setState({ current: -1, overlays: [] });
     const small = await fixture(128, "#182638");
     usePlaceStore.setState({ image: small });
-    useInfoStore.setState({ info: { canvas: { width: 128, height: 128 } } });
+    useInfoStore.setState({
+        info: { cooldown: 100, canvas: { width: 128, height: 128 } },
+    });
     bus.emit("place:reload", small);
     canvas.style.width = "640px";
     window.dispatchEvent(new Event("resize"));
-    app.viewport.setZoom(5.5, true);
-    app.viewport.moveCenter(64.5, 64.5);
-    app.viewport.emit("moved", { viewport: app.viewport, type: "animate" });
+    camera.set(64.5, 64.5, 5.5);
     document.dispatchEvent(
         new PointerEvent("pointermove", { pointerType: "mouse" }),
     );
@@ -298,6 +375,18 @@ export async function run() {
         await check("restored", "255,0,34,255");
         result.restored = true;
     }
+    const { checkPlanar, checkObserver } = await import("./planar-checks.js");
+
+    await checkPlanar(app, canvas, small, overlay, check);
+    result.tools = true;
+
+    if (size === 1024) {
+        camera.set(64.5, 64.5, 5.5);
+        result.observer = await checkObserver(renderer, small, (color) => {
+            bus.emit("socket:pixel", { x: 64, y: 64, color });
+        });
+    }
+
     app.destroy();
     for (let i = 0; i < 3; i++) {
         const next = await mount();

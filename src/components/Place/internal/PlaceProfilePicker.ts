@@ -1,4 +1,4 @@
-import { Point } from "pixi.js";
+import { Point } from "@classes/Point";
 import { usePickerStore } from "@stores";
 import { bus } from "@utils/events";
 

@@ -1,4 +1,4 @@
-import { Point } from "pixi.js";
+import { Point } from "@classes/Point";
 import { useEffect, useState } from "preact/hooks";
 import { AppImage } from "@classes";
 import {

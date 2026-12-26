@@ -2,7 +2,7 @@
     "name": "pixelbattle-frontend",
     "license": "MPL-2.0",
     "type": "module",
-    "packageManager": "pnpm@11.25.0",
+    "packageManager": "pnpm@12.9.0",
     "scripts": {
         "clear": "rm -rf dist",
         "build": "vite build",
@@ -24,11 +24,11 @@
     "dependencies": {
         "@bufbuild/protobuf": "^2.17.0",
         "@fontsource/montserrat": "^5.3.1",
+        "colord": "2.14.1",
         "es-toolkit": "^1.54.0",
         "idb-keyval": "^6.3.0",
+        "ismobilejs": "1.1.1",
         "mitt": "^3.0.1",
-        "pixi-viewport": "^7.1.0",
-        "pixi.js": "^8.24.0",
         "preact": "^11.3.0",
         "preact-iso": "^2.12.2",
         "react-colorful": "^5.9.0",

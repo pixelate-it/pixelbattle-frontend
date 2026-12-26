@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { usePlaceStore, useKeyboardStore } from "@stores";
-import { PlaceApp } from "./internal";
+import { PlaceApp } from "./planar/PlaceApp";
 import styles from "./index.module.css";
 
 export function Place() {
@@ -13,19 +13,15 @@ export function Place() {
         const canvas = canvasRef.current;
         if (!canvas) return;
 
-        // touch-action: none (set both in CSS here and by Pixi's own
-        // EventSystem) should be enough per spec, but WebKit has a history
-        // of not fully honoring it for sustained touch-drags on real
-        // devices. Force it with a non-passive listener so the browser can
-        // never claim the gesture as a native scroll/rubber-band/pinch-zoom
-        // - JSX's onTouchMove would attach passively and couldn't do this.
+        // WebKit can still claim sustained drags for scrolling despite
+        // touch-action: none. Native non-passive listeners let us cancel it.
         const preventDefault = (event: TouchEvent) => event.preventDefault();
 
         canvas.addEventListener("touchstart", preventDefault, {
-            passive: false
+            passive: false,
         });
         canvas.addEventListener("touchmove", preventDefault, {
-            passive: false
+            passive: false,
         });
 
         return () => {
@@ -42,9 +38,7 @@ export function Place() {
             try {
                 instance = await PlaceApp.create(canvasRef);
             } catch (err) {
-                // Pixi's own init (WebGL context creation, ...) can fail
-                // outright - without this the rejection went unhandled, since
-                // nothing awaits this IIFE.
+                // A browser can refuse WebGL context creation.
                 console.error("Failed to initialize the canvas", err);
                 return;
             }

@@ -5,10 +5,5 @@
     display: block;
     width: 100% !important;
     height: 100% !important;
-    cursor: crosshair;
-    /* Pixi's EventSystem sets this same value via JS once it attaches
-       (after the async app.init()), but declaring it here too means it's
-       true from the very first paint instead of leaving a brief window
-       where a touch could be claimed by the browser as a native scroll. */
     touch-action: none;
 }

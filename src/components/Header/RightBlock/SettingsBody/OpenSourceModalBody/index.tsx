@@ -59,14 +59,20 @@ export const DEPENDENCIES = [
         url: "https://github.com/preactjs/preact-iso",
     },
     {
-        name: "pixi.js",
+        name: "colord",
         license: "MIT",
-        url: "https://github.com/pixijs/pixijs",
+        url: "https://github.com/omgovich/colord",
     },
     {
-        name: "pixi-viewport",
+        name: "ismobilejs",
         license: "MIT",
-        url: "https://github.com/davidfig/pixi-viewport",
+        url: "https://github.com/kaimallea/isMobile",
+    },
+    {
+        name: "@pixelate-it/planar",
+        npm: false,
+        license: "MPL-2.0",
+        url: "https://github.com/pixelate-it/planar",
     },
     {
         name: "zustand",

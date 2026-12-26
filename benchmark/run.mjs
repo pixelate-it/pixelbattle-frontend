@@ -9,9 +9,26 @@ import { join, resolve } from "node:path";
 import { gzipSync, brotliCompressSync } from "node:zlib";
 
 const assets = process.argv[2] ?? "dist/assets";
+const metadata = await readFile(join(assets, "..", "renderer.json"), "utf8");
+const { renderer, scripts } = JSON.parse(metadata);
+
+const files = (await readdir(assets))
+    .filter((name) => name.endsWith(".js"))
+    .sort();
+
+if (
+    JSON.stringify(files.map((file) => "assets/" + file)) !==
+    JSON.stringify(scripts)
+) {
+    throw Error(
+        "Missing or stale JavaScript. Rebuild into a clean dist directory.",
+    );
+}
+
+if (renderer !== "planar") throw Error("Rebuild the frontend with Planar.");
+
 const sizes = { raw: 0, gzip: 0, brotli: 0 };
-for (const name of await readdir(assets)) {
-    if (!name.endsWith(".js")) continue;
+for (const name of files) {
     const data = await readFile(join(assets, name));
     sizes.raw += data.length;
     sizes.gzip += gzipSync(data).length;
@@ -74,6 +91,7 @@ try {
                 "--no-first-run",
                 "--disable-background-networking",
                 "--enable-precise-memory-info",
+                "--js-flags=--expose-gc",
                 "--window-size=960,800",
                 "--user-data-dir=" + join(temp, String(size)),
                 "--force-device-scale-factor=" + dpr,
@@ -100,6 +118,12 @@ try {
                 }),
             ]);
             if (result.error) throw Error(result.error);
+            if (result.renderer !== renderer) {
+                throw Error(
+                    "The browser and the measured bundle used different renderers",
+                );
+            }
+
             results.push(result);
         } finally {
             clearTimeout(timer);
@@ -107,7 +131,7 @@ try {
             await exited;
         }
     }
-    console.log(JSON.stringify({ sizes, results }, null, 2));
+    console.log(JSON.stringify({ renderer, sizes, results }, null, 2));
 } finally {
     await server?.close();
     await rm(temp, { recursive: true, force: true, maxRetries: 3 });

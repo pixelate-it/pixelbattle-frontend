@@ -1,4 +1,4 @@
-import { Point, type Size } from "pixi.js";
+import { Point, type Size } from "@classes/Point";
 import { create } from "zustand";
 import { usePlaceStore } from "./place";
 import { useNotificationsStore } from "./notifications";

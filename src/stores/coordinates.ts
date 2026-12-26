@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { Point } from "pixi.js";
+import { Point } from "@classes/Point";
 import type { PixelInfo } from "@interfaces";
 import { AppFetch } from "@classes/AppFetch";
 import { fromRender } from "@utils";

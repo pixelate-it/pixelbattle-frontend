@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Point } from "pixi.js";
+import { Point } from "@classes/Point";
 
 /* The suite's own idb, rather than the shared in-memory one from test-setup:
  * these tests are about what is written back, so they need to read it. */
@@ -19,7 +19,7 @@ vi.mock("idb-keyval", () => ({
 }));
 
 vi.mock("@classes/AppOverlay", async (importOriginal) => {
-    const { Point } = await import("pixi.js");
+    const { Point } = await import("@classes/Point");
 
     /* Stands in for AppOverlay, whose real fromJSON decodes a Blob through
      * createImageBitmap - which jsdom has not got. All these tests need from it

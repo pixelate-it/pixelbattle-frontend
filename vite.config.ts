@@ -37,13 +37,39 @@ export default defineConfig(({ mode }) => {
                 "@pages": resolve(import.meta.dirname, "./src/pages"),
                 "@stores": resolve(import.meta.dirname, "./src/stores"),
                 "@utils": resolve(import.meta.dirname, "./src/utils"),
-                "@place-internal": resolve(
+                "@pixelate-it/planar": resolve(
                     import.meta.dirname,
-                    "./src/components/Place/internal",
+                    "./planar/src/index.ts",
                 ),
             },
         },
         plugins: [
+            {
+                name: "renderer-metadata",
+                enforce: "post",
+                generateBundle(_, bundle) {
+                    const hasPlanar = Object.values(bundle).some(
+                        (output) =>
+                            output.type === "chunk" &&
+                            output.moduleIds.some((id) =>
+                                id.endsWith("/planar/src/renderer.ts"),
+                            ),
+                    );
+
+                    if (!hasPlanar) this.error("Missing Planar renderer");
+
+                    this.emitFile({
+                        type: "asset",
+                        fileName: "renderer.json",
+                        source: JSON.stringify({
+                            renderer: "planar",
+                            scripts: Object.keys(bundle)
+                                .filter((file) => file.endsWith(".js"))
+                                .sort(),
+                        }),
+                    });
+                },
+            },
             preact({ devToolsEnabled: true, devtoolsInProd: false }),
             preload(backend),
             projectLicenses(sourceUrl),
@@ -69,17 +95,6 @@ export default defineConfig(({ mode }) => {
                     404: resolve(import.meta.dirname, "404.html"),
                 },
                 external: ["preact-render-to-string"],
-                // output: {
-                //     manualChunks(id) {
-                //         if (/node_modules\/.*preact.*/.test(id)) {
-                //             return "preact";
-                //         }
-
-                //         if (/node_modules\/.*pixi.*/.test(id)) {
-                //             return "render";
-                //         }
-                //     }
-                // }
             },
             chunkSizeWarningLimit: 1024,
             modulePreload: true,
@@ -97,45 +112,6 @@ export default defineConfig(({ mode }) => {
         },
         test: {
             environment: "jsdom",
-            /* Left at the default pool ("forks", isolate: true), which tears
-             * down and rebuilds a jsdom environment for every test file -
-             * 38 of them, 63% of the suite's own tracked time per vitest's
-             * own performance warning. Both alternatives it suggests turned
-             * out to cost more than that warning does:
-             *
-             * isolate: false (same pool, one shared environment and module
-             * registry per worker instead of one per file) passed locally
-             * but broke in CI: PlaceApp.test.ts and pickColorAt.test.ts,
-             * scheduled alongside PlaceOverlay/index.test.ts in the same
-             * worker, got a null 2D canvas context and a pixi texture
-             * source pixi itself no longer recognised. Nothing in this
-             * suite resets pixi's own module-level renderer/texture
-             * registries between files, so two files sharing one JS
-             * environment corrupted each other's - not caught locally only
-             * because the local run happened not to schedule those files
-             * together.
-             *
-             * pool: "vmThreads" keeps real per-file isolation (a fresh V8
-             * vm.Context, not merely a fresh jsdom) and fixed that, but
-             * broke on pixi's earcut dependency instead: earcut ships an ES
-             * module inside a CommonJS package, which a real per-file
-             * environment tolerates and a vm.Context does not - "Unexpected
-             * token 'export'". Neither server.deps.inline nor
-             * ssr.noExternal moved it; likely a vmThreads-specific gap in
-             * how it resolves dependencies, not something fixable from this
-             * config file. Not worth it for a suite this size - see
-             * fix/test-warnings for both attempts, if this is ever worth
-             * revisiting. */
-            // Both rejected above, so the hints that suggest them (one
-            // fires as "Environment", the other as "Isolate") have nothing
-            // left to say - silenced rather than reappearing on every run
-            // to point at a tradeoff already made.
-            experimental: {
-                diagnostics: {
-                    environment: false,
-                    isolate: false,
-                },
-            },
             include: ["src/**/*.test.ts"],
             setupFiles: ["./src/test-setup.ts"],
             server: {

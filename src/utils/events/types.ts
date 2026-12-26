@@ -10,7 +10,7 @@ import {
     type UserRole,
 } from "@interfaces";
 import type { AppImage } from "@classes";
-import type { Point } from "pixi.js";
+import type { Point } from "@classes/Point";
 
 export type Events = {
     "socket:status": WebSocketStatus;

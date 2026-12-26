@@ -1,9 +1,8 @@
 import { AppColor } from "@classes";
 import { useModesStore, usePaletteStore, usePickerStore } from "@stores";
 import { nearestColor } from "@utils";
-import type { PlacePointer } from "./PlacePointer";
 
-export function applyColorPick(pointer: PlacePointer, color: AppColor): void {
+export function applyColorPick(color: AppColor): void {
     usePickerStore.getState().disablePickModes();
 
     const allowed = useModesStore.getState().allowedColors();
@@ -17,9 +16,6 @@ export function applyColorPick(pointer: PlacePointer, color: AppColor): void {
         snapped === null || snapped === undefined
             ? color
             : new AppColor(snapped);
-
-    pointer.background.tint = picked;
-    pointer.border.tint = picked.getReadableColor();
 
     /* While a season restricts colors the choice lives in the mode layer, not
      * in the player's own palette: their saved colors outlive the season and

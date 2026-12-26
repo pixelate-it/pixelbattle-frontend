@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PixelBattle · Planar</title>
+    <style>
+        body {
+            margin: 0;
+            background: #161a23;
+            color: white;
+            font: 15px system-ui;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100dvh;
+            cursor: crosshair;
+        }
+        nav {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            right: 16px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        button,
+        strong {
+            font: inherit;
+            background: #171922;
+            color: white;
+            border: 1px solid #49566b;
+            border-radius: 8px;
+            padding: 8px 13px;
+        }
+        strong {
+            color: #84ffe1;
+            font-weight: bold;
+        }
+        button {
+            cursor: pointer;
+        }
+        button:hover,
+        button[aria-pressed="true"] {
+            background: #145d63;
+        }
+    </style>
+    <canvas></canvas>
+    <nav>
+        <strong>Planar · тестовое поле</strong>
+        <button id="grid">Сетка</button>
+        <button id="overlay">Трафарет</button>
+        <button id="capture">Выделение</button>
+        <button id="reset">В центр</button>
+    </nav>
+    <script type="module" src="./demo.js"></script>
+</html>
