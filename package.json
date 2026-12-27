@@ -32,21 +32,21 @@
         "preact": "^11.3.0",
         "preact-iso": "^2.12.2",
         "react-colorful": "^5.9.0",
-        "zustand": "^5.1.0"
+        "zustand": "^5.1.1"
     },
     "devDependencies": {
         "@bufbuild/protoc-gen-es": "^2.17.0",
         "@preact/preset-vite": "^2.10.6",
         "@types/node": "26.6.12",
-        "browserslist": "^4.29.6",
+        "browserslist": "^4.30.0",
         "jsdom": "^31.3.0",
         "lightningcss": "^1.33.0",
         "prettier": "^3.10.3",
         "typescript": "^7.1.2",
-        "vite": "^8.4.4",
+        "vite": "^8.4.6",
         "vitest": "^5.1.2"
     },
     "resolutions": {
-        "vite": "^8.4.4"
+        "vite": "^8.4.6"
     }
 }
